@@ -1,28 +1,91 @@
-# Angular specific
+# =========================
+# Angular
+# =========================
 /dist/
-/out-tsc/
 /tmp/
-/coverage/
-/e2e/test-output/
-/.angular/
+/out-tsc/
+/bazel-out/
+node_modules/
 .angular/
+.sass-cache/
+hs_err_pid*
+.npm
+.eslintcache
+.stylelintcache
 
-# Node modules and dependency files
-/node_modules/
-/package-lock.json
-/yarn.lock
+# =========================
+# Java / Maven / Gradle (Spring Boot)
+# =========================
+# Compiled class files
+*.class
 
-# Environment files
-/.env
+# Log files
+*.log
 
-# Angular CLI and build artefacts
-/.angular-cli.json
-/.ng/
+# Package archives
+*.jar
+*.war
+*.ear
+*.nar
 
-# TypeScript cache
-*.tsbuildinfo
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
 
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# =========================
+# Database & Environment Secrets
+# =========================
+# Local environment variables and DB connection overrides (PostgreSQL/PostGIS)
+.env
+*.env
+.env.local
+.env.*.local
+application-local.properties
+application-local.yml
+*.sql.bak
+*.dump
+
+# =========================
+# IDEs & Editors
+# =========================
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Eclipse / Spring Tool Suite
+.settings/
+.project
+.classpath
+bin/
+
+# VS Code (keeps shared workspace settings, ignores personal cache)
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+
+# =========================
+# Operating System Files
+# =========================
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
