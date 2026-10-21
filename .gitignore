@@ -76,9 +76,6 @@ bin/
 
 # VS Code (keeps shared workspace settings, ignores personal cache)
 .vscode/*
-!.vscode/settings.json
-!.vscode/extensions.json
-!.vscode/launch.json
 
 # =========================
 # Operating System Files
