@@ -103,7 +103,12 @@
             <version>0.13.0</version>
             <scope>runtime</scope>
         </dependency>
-
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.13</version>
+            <scope>runtime</scope>
+        </dependency>
         <!-- JSON Processor Extension (choose one: jjwt-jackson, jjwt-gson, or jjwt-orgjson) -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
@@ -116,7 +121,10 @@
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>3.1.1</version>
         </dependency>
-
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
