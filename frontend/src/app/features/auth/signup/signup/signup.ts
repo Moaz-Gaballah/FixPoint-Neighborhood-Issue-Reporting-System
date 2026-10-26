@@ -1,0 +1,94 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+
+import { AuthService } from '../../../../core/services/auth';
+
+interface SignupForm {
+  fullName: FormControl<string>;
+  email: FormControl<string>;
+  password: FormControl<string>;
+  acceptTerms: FormControl<boolean>;
+}
+
+const LETTER_AND_NUMBER = /^(?=.*[A-Za-z])(?=.*\d).+$/;
+
+@Component({
+  selector: 'app-signup',
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './signup.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Signup {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly showPassword = signal(false);
+  protected readonly isSubmitting = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+
+  protected readonly form = new FormGroup<SignupForm>({
+    fullName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(2)],
+    }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email],
+    }),
+    password: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(8), Validators.pattern(LETTER_AND_NUMBER)],
+    }),
+    acceptTerms: new FormControl(false, {
+      nonNullable: true,
+      validators: [Validators.requiredTrue],
+    }),
+  });
+
+  protected togglePasswordVisibility(): void {
+    this.showPassword.update((visible) => !visible);
+  }
+
+  protected onGoogleSignup(): void {
+    this.auth.loginWithGoogle();
+  }
+
+  protected onSubmit(): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const { fullName, email, password } = this.form.getRawValue();
+
+    this.errorMessage.set(null);
+    this.isSubmitting.set(true);
+
+    this.auth
+      .register({ fullName: fullName.trim(), email: email.trim(), password })
+      .pipe(
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => void this.router.navigate(['/map']),
+        error: (error: unknown) => this.errorMessage.set(this.toMessage(error)),
+      });
+  }
+
+  private toMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse && typeof error.error?.message === 'string') {
+      return error.error.message;
+    }
+    return 'We couldn’t create your account. Please try again.';
+  }
+}
