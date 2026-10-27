@@ -1,0 +1,66 @@
+package com.example.backend.service;
+
+
+import com.example.backend.dto.CreateStaffRequest;
+import com.example.backend.dto.UserResponse;
+import com.example.backend.exception.ApiException;
+import com.example.backend.model.Role;
+import com.example.backend.model.User;
+import com.example.backend.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+
+@Service
+public class UserService {
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public UserService(UserRepository userRepository,PasswordEncoder passwordEncoder){
+        this.passwordEncoder = passwordEncoder;
+        this.userRepository = userRepository;
+    }
+
+    private String cleanEmail(String email) {
+        return email.trim().toLowerCase();
+    }
+    private ApiException emailTaken() {
+        return new ApiException(HttpStatus.CONFLICT, "An account with this email already exists.");
+    }
+
+    public User createUser(String fullName, String email,String passsword, String phone, Role role){
+        String cleanEmail = cleanEmail(email);
+        if (userRepository.existsByEmail(cleanEmail)) {
+            throw emailTaken();
+        }
+        User user = new User(fullName.trim(),cleanEmail,passwordEncoder.encode(passsword),role);
+        user.setPhone((phone == null || phone.isBlank()) ? null : phone.trim());
+        try{
+            return userRepository.saveAndFlush(user);
+        }catch (DataIntegrityViolationException exception){
+            throw emailTaken();
+        }
+    }
+    public UserResponse createStaff(CreateStaffRequest request) {
+        User user = createUser(request.fullName(), request.email(), request.password(), request.phone(), request.role());
+        return UserResponse.from(user);
+    }
+
+    public Optional<User> findByEmail(String email) {
+        return userRepository.findByEmail(cleanEmail(email));
+    }
+    public User getById(Long id){
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,"This account no longer exists"));
+
+    }
+    public void recordLogin(User user) {
+        user.recordLogin();
+        userRepository.save(user);
+    }
+
+
+}
