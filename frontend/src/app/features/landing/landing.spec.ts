@@ -1,0 +1,173 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { LandingComponent } from './landing';
+import { AuthService } from '../../core/services/auth';
+
+describe('LandingComponent', () => {
+  let component: LandingComponent;
+  let fixture: ComponentFixture<LandingComponent>;
+  let compiled: HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [LandingComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting()
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(LandingComponent);
+    component = fixture.componentInstance;
+    compiled = fixture.nativeElement;
+    fixture.detectChanges();
+  });
+
+  describe('Component Initialization', () => {
+    it('should create', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should have current year', () => {
+      expect(component.currentYear).toBe(new Date().getFullYear());
+    });
+  });
+
+  describe('User Display', () => {
+    it('should show "Neighbour" when no user name is provided', () => {
+      const heading = compiled.querySelector('h1');
+      expect(heading?.textContent).toContain('Neighbour');
+    });
+  });
+
+  describe('getUserInitials()', () => {
+    it('should return "N" when no user', () => {
+      expect(component.getUserInitials()).toBe('N');
+    });
+  });
+
+  describe('Template Rendering', () => {
+    it('should render navigation bar', () => {
+      const nav = compiled.querySelector('nav');
+      expect(nav).toBeTruthy();
+    });
+
+    it('should render Fixpoint logo', () => {
+      const logo = compiled.querySelector('span.font-bold');
+      expect(logo?.textContent).toContain('fixpoint');
+    });
+
+    it('should render hero section', () => {
+      const hero = compiled.querySelector('section');
+      expect(hero).toBeTruthy();
+    });
+
+    it('should render tagline', () => {
+      expect(compiled.textContent).toContain('Better streets, together');
+    });
+
+    it('should render welcome headline', () => {
+      const headline = compiled.querySelector('h1');
+      expect(headline?.textContent).toContain('fix something today');
+    });
+
+    it('should render description', () => {
+      expect(compiled.textContent).toContain('Snap a photo, drop a pin');
+    });
+
+    it('should render Report an issue button', () => {
+      const content = compiled.textContent || '';
+      expect(content).toContain('Report an issue');
+    });
+
+    it('should render Track my reports button', () => {
+      const content = compiled.textContent || '';
+      expect(content).toContain('Track my reports');
+    });
+
+    it('should render How it works section', () => {
+      const section = compiled.querySelector('#how-it-works');
+      expect(section).toBeTruthy();
+    });
+
+    it('should render footer', () => {
+      const footer = compiled.querySelector('footer');
+      expect(footer).toBeTruthy();
+    });
+
+    it('should display current year in footer', () => {
+      const footer = compiled.querySelector('footer');
+      const currentYear = new Date().getFullYear();
+      expect(footer?.textContent).toContain(currentYear.toString());
+    });
+
+    it('should render privacy, terms, and help links', () => {
+      const privacyLink = compiled.querySelector('a[routerLink="/privacy"]');
+      const termsLink = compiled.querySelector('a[routerLink="/terms"]');
+      const helpLink = compiled.querySelector('a[routerLink="/help"]');
+
+      expect(privacyLink).toBeTruthy();
+      expect(termsLink).toBeTruthy();
+      expect(helpLink).toBeTruthy();
+    });
+  });
+
+  describe('Content', () => {
+    it('should display correct step numbers', () => {
+      const content = compiled.textContent || '';
+      expect(content).toContain('01');
+      expect(content).toContain('02');
+      expect(content).toContain('03');
+    });
+
+    it('should display step titles', () => {
+      const content = compiled.textContent || '';
+      
+      expect(content).toContain('Take a photo');
+      expect(content).toContain('Place a pin on the map');
+      expect(content).toContain('Describe it in one line');
+    });
+
+    it('should display guest reporting message', () => {
+      const content = compiled.textContent || '';
+      expect(content).toContain('No account needed to report as a guest');
+    });
+
+    it('should display security message', () => {
+      const content = compiled.textContent || '';
+      expect(content).toContain('Your details stay safe');
+    });
+  });
+
+  describe('Accessibility', () => {
+    it('should have semantic HTML structure', () => {
+      expect(compiled.querySelector('nav')).toBeTruthy();
+      expect(compiled.querySelector('section')).toBeTruthy();
+      expect(compiled.querySelector('footer')).toBeTruthy();
+    });
+
+    it('should have proper button types', () => {
+      const buttons = compiled.querySelectorAll('button[type="button"]');
+      expect(buttons.length).toBeGreaterThan(0);
+    });
+
+    it('should have aria-label on footer nav', () => {
+      const footerNav = compiled.querySelector('footer nav');
+      expect(footerNav?.getAttribute('aria-label')).toBe('Legal');
+    });
+
+    it('should have proper heading hierarchy', () => {
+      const h1 = compiled.querySelector('h1');
+      const h2 = compiled.querySelector('h2');
+      const h3 = compiled.querySelector('h3');
+
+      expect(h1).toBeTruthy();
+      expect(h2).toBeTruthy();
+      expect(h3).toBeTruthy();
+    });
+  });
+});
