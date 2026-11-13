@@ -28,7 +28,7 @@ public class AdminSeeder  implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (email.isBlank() || password.isBlank()) return;
         if (userService.findByEmail(email).isPresent()) return;
-        userService.createUser("City Admin", email, password, null, Role.ADMIN);
+        userService.createUser("City Admin", email, password, null, Role.RESIDENT);
         System.out.println("Created the first admin: " + email);
     }
 }
