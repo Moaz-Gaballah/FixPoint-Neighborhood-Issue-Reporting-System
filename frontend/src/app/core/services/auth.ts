@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, delay, of, tap, throwError } from 'rxjs';
 
-export type UserRole = 'USER' | 'SYSTEM_ADMIN' | 'OPERATOR';
+export type UserRole = 'RESIDENT' | 'ADMIN' | 'EMPLOYEE';
 
 export interface LoginRequest {
   email: string;

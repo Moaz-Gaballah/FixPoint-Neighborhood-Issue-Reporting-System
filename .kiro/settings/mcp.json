@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "figma": {
+      "command": "uvx",
+      "args": [
+        "mcp-figma",
+        "--figma-api-key=figd_yrx7dAuTyTxJV2zoc8jM2RYmUvjzcmo7bHrhWnve"
+      ],
+      "env": {
+        "FASTMCP_LOG_LEVEL": "ERROR"
+      },
+      "disabled": false
+    }
+  }
+}
