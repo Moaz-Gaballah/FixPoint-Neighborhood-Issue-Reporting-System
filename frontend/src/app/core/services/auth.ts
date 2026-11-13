@@ -28,7 +28,7 @@ export interface AuthResponse {
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/auth';
+  private readonly apiUrl = 'http://localhost:8080/auth';
 
   // Reactive state management using Angular signals
   private readonly currentUserSignal = signal<UserProfile | null>(this.getStoredUser());
