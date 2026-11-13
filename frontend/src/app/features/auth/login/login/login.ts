@@ -61,7 +61,7 @@ export class LoginComponent {
     }).subscribe({
       next: () => {
         this.isSubmitting.set(false);
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/landing']);
       },
       error: (err: Error) => {
         this.isSubmitting.set(false);

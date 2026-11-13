@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, delay, of, tap, throwError } from 'rxjs';
-
+import { Observable, catchError, tap, throwError , of } from 'rxjs';
+import { delay } from 'rxjs/operators';
 export interface LoginRequest {
   email: string;
   password: string;
@@ -37,37 +37,20 @@ export class AuthService {
 
   /**
    * Performs login request against the Spring Boot backend.
-   * Includes fallback mock handling for seamless local development.
+   * Validates email and password against the database.
    */
   login(credentials: LoginRequest): Observable<AuthResponse> {
-    const isMockMode = true; // Set to false to strictly call the live Spring Boot endpoint
-
-    if (isMockMode) {
-      const mockResponse: AuthResponse = {
-        accessToken: 'mock-jwt-token-fixpoint-xyz123',
-        tokenType: 'Bearer',
-        expiresInSeconds: 3600,
-        userResponse: {
-          id: 1,
-          email: credentials.email,
-          fullName: 'Community Member',
-          role: 'RESIDENT',
-          emailVerified: true
-        }
-      };
-
-      return of(mockResponse).pipe(
-        delay(600),
-        tap((res) => this.handleAuthSuccess(res, credentials.rememberMe))
-      );
-    }
-
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credentials).pipe(
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, {
+      email: credentials.email,
+      password: credentials.password
+    }).pipe(
       tap((res) => this.handleAuthSuccess(res, credentials.rememberMe)),
       catchError((error: HttpErrorResponse) => {
         let errorMsg = 'Invalid credentials or server unavailable.';
         if (error.status === 401) {
-          errorMsg = 'Incorrect email or password.';
+          errorMsg = error.error?.message || 'Incorrect email or password.';
+        } else if (error.status === 0) {
+          errorMsg = 'Cannot connect to server. Please ensure the backend is running on http://localhost:8080';
         } else if (error.error?.message) {
           errorMsg = error.error.message;
         }
@@ -76,10 +59,21 @@ export class AuthService {
     );
   }
 
-  register(payload: { fullName: string; email: string; password: string }): Observable<any> {
-    // Simulating a POST request to http://localhost:8080/api/auth/register
-    console.log('Mocking registration for:', payload.email);
-    return of({ success: true }).pipe(delay(1000));
+  register(payload: { fullName: string; email: string; password: string; phone?: string }): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, payload).pipe(
+      tap((res) => this.handleAuthSuccess(res, true)), // Auto-login after registration
+      catchError((error: HttpErrorResponse) => {
+        let errorMsg = 'Registration failed. Please try again.';
+        if (error.status === 409) {
+          errorMsg = error.error?.message || 'An account with this email already exists.';
+        } else if (error.status === 0) {
+          errorMsg = 'Cannot connect to server. Please ensure the backend is running.';
+        } else if (error.error?.message) {
+          errorMsg = error.error.message;
+        }
+        return throwError(() => new Error(errorMsg));
+      })
+    );
   }
 
   requestPasswordReset(email: string): Observable<any> {
