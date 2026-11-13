@@ -94,10 +94,6 @@ export class Signup {
     this.showPassword.update((visible) => !visible);
   }
 
-  protected onGoogleSignup(): void {
-    this.auth.loginWithGoogle();
-  }
-
   protected onSubmit(): void {
     if (this.isSubmitting()) {
       return;
@@ -136,5 +132,9 @@ export class Signup {
       return error.error.message;
     }
     return 'We couldn’t create your account. Please try again.';
+  }
+  onGoogleSignup(): void {
+    // Initiate federated SSO flow
+    window.location.href = 'http://localhost:8080/oauth2/authorization/google';
   }
 }
