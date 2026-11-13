@@ -9,16 +9,18 @@ export interface LoginRequest {
 }
 
 export interface UserProfile {
-  id: string;
+  id: number;
   email: string;
   fullName: string;
-  avatarUrl?: string;
+  role: string;
+  emailVerified: boolean;
 }
 
 export interface AuthResponse {
-  token: string;
-  refreshToken?: string;
-  user: UserProfile;
+  accessToken: string;
+  tokenType: string;
+  expiresInSeconds: number;
+  userResponse: UserProfile;
 }
 
 @Injectable({
@@ -42,12 +44,15 @@ export class AuthService {
 
     if (isMockMode) {
       const mockResponse: AuthResponse = {
-        token: 'mock-jwt-token-fixpoint-xyz123',
-        refreshToken: 'mock-refresh-token-456',
-        user: {
-          id: 'usr_01h8q01293',
+        accessToken: 'mock-jwt-token-fixpoint-xyz123',
+        tokenType: 'Bearer',
+        expiresInSeconds: 3600,
+        userResponse: {
+          id: 1,
           email: credentials.email,
-          fullName: 'Community Member'
+          fullName: 'Community Member',
+          role: 'RESIDENT',
+          emailVerified: true
         }
       };
 
@@ -98,11 +103,38 @@ export class AuthService {
     this.isAuthenticated.set(false);
   }
 
+  /**
+   * Handles OAuth2 token from callback URL
+   * Used after Google OAuth redirect
+   */
+  handleOAuthToken(token: string): void {
+    // Decode the JWT to extract user info (basic parsing without validation)
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const user: UserProfile = {
+        id: payload.userId || 0,
+        email: payload.sub || '',
+        fullName: payload.fullName || 'User',
+        role: payload.role || 'RESIDENT',
+        emailVerified: true
+      };
+      
+      // Store with rememberMe=true for OAuth users
+      localStorage.setItem('fixpoint_token', token);
+      localStorage.setItem('fixpoint_user', JSON.stringify(user));
+      this.currentUserSignal.set(user);
+      this.isAuthenticated.set(true);
+    } catch (error) {
+      console.error('Failed to parse OAuth token:', error);
+      throw new Error('Invalid authentication token');
+    }
+  }
+
   private handleAuthSuccess(response: AuthResponse, rememberMe: boolean): void {
     const storage = rememberMe ? localStorage : sessionStorage;
-    storage.setItem('fixpoint_token', response.token);
-    storage.setItem('fixpoint_user', JSON.stringify(response.user));
-    this.currentUserSignal.set(response.user);
+    storage.setItem('fixpoint_token', response.accessToken);
+    storage.setItem('fixpoint_user', JSON.stringify(response.userResponse));
+    this.currentUserSignal.set(response.userResponse);
     this.isAuthenticated.set(true);
   }
 
