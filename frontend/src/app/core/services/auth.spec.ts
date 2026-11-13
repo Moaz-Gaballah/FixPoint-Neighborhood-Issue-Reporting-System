@@ -47,7 +47,7 @@ describe('AuthService', () => {
 
   function loginWithResponse(credentials: LoginRequest): Promise<AuthResponse> {
     const result = firstValueFrom(service.login(credentials));
-    const request = httpMock.expectOne('http://localhost:8080/api/auth/login');
+    const request = httpMock.expectOne('http://localhost:8080/auth/login');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       email: credentials.email,
@@ -179,7 +179,7 @@ describe('AuthService', () => {
       };
 
       const result = firstValueFrom(service.register(payload));
-      const request = httpMock.expectOne('http://localhost:8080/api/auth/register');
+      const request = httpMock.expectOne('http://localhost:8080/auth/register');
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual(payload);
       request.flush(mockAuthResponse);
