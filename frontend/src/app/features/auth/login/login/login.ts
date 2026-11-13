@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../../core/services/auth';
+import { AuthService, UserRole } from '../../../../core/services/auth';
 
 interface LoginForm {
+  role: FormControl<UserRole>;
   email: FormControl<string>;
   password: FormControl<string>;
   rememberMe: FormControl<boolean>;
@@ -23,9 +24,18 @@ export class LoginComponent {
   readonly showPassword = signal<boolean>(false);
   readonly isSubmitting = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly roles: { value: UserRole; label: string }[] = [
+    { value: 'USER', label: 'User' },
+    { value: 'SYSTEM_ADMIN', label: 'System Admin' },
+    { value: 'OPERATOR', label: 'Operator' }
+  ];
 
   // Strictly typed reactive form
   readonly loginForm = new FormGroup<LoginForm>({
+    role: new FormControl<UserRole>('USER', {
+      nonNullable: true,
+      validators: [Validators.required]
+    }),
     email: new FormControl<string>('', {
       nonNullable: true,
       validators: [Validators.required, Validators.email]
@@ -57,6 +67,7 @@ export class LoginComponent {
     this.authService.login({
       email: formValues.email,
       password: formValues.password,
+      role: formValues.role,
       rememberMe: formValues.rememberMe
     }).subscribe({
       next: () => {
