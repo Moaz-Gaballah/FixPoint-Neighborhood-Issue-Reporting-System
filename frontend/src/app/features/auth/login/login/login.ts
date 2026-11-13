@@ -25,14 +25,14 @@ export class LoginComponent {
   readonly isSubmitting = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
   readonly roles: { value: UserRole; label: string }[] = [
-    { value: 'RESIDENT', label: 'User' },
-    { value: 'ADMIN', label: 'System Admin' },
-    { value: 'EMPLOYEE', label: 'Operator' }
+    { value: 'USER', label: 'User' },
+    { value: 'SYSTEM_ADMIN', label: 'System Admin' },
+    { value: 'OPERATOR', label: 'Operator' }
   ];
 
   // Strictly typed reactive form
   readonly loginForm = new FormGroup<LoginForm>({
-    role: new FormControl<UserRole>('RESIDENT', {
+    role: new FormControl<UserRole>('USER', {
       nonNullable: true,
       validators: [Validators.required]
     }),
