@@ -93,6 +93,72 @@
       }
     </div>
 
+    <!-- Phone number -->
+    @let phoneNumber = form.controls.phoneNumber;
+    @let phoneNumberInvalid = phoneNumber.invalid && phoneNumber.touched;
+    <div>
+      <label for="phoneNumber" class="mb-1.5 block text-[13px] font-semibold text-[#1c352b]">Phone number</label>
+      <input
+        id="phoneNumber"
+        type="tel"
+        formControlName="phoneNumber"
+        placeholder="e.g. 01012345678"
+        autocomplete="tel"
+        inputmode="numeric"
+        maxlength="11"
+        required
+        [attr.aria-invalid]="phoneNumberInvalid"
+        [attr.aria-describedby]="phoneNumberInvalid ? 'phoneNumber-error' : null"
+        class="block w-full rounded-lg border bg-white px-3.5 py-3 text-sm text-[#14261f] outline-none transition placeholder:text-[#8c9d95] focus:border-[#236650] focus:ring-2 focus:ring-[#236650]/20"
+        [class]="{ 'border-red-400': phoneNumberInvalid, 'border-[#76867e]': !phoneNumberInvalid }"
+      />
+      @if (phoneNumberInvalid) {
+        <p id="phoneNumber-error" class="mt-1 pl-1 text-[11px] text-red-600">
+          @if (phoneNumber.hasError('required')) {
+            Phone number is required.
+          } @else {
+            Enter an 11-digit phone number.
+          }
+        </p>
+      }
+    </div>
+
+    <!-- Governorate -->
+    @let governorate = form.controls.governorate;
+    @let governorateInvalid = governorate.invalid && governorate.touched;
+    <div class="w-full min-w-0">
+      <label for="governorate" class="mb-1.5 block text-[13px] font-semibold text-[#1c352b]">Governorate</label>
+      <div class="relative w-full min-w-0">
+        <select
+          id="governorate"
+          formControlName="governorate"
+          required
+          [attr.aria-invalid]="governorateInvalid"
+          [attr.aria-describedby]="governorateInvalid ? 'governorate-error' : null"
+          class="block w-full min-w-0 max-w-full appearance-none truncate rounded-lg border bg-white px-3.5 py-3 pr-10 text-sm text-[#14261f] outline-none transition focus:border-[#236650] focus:ring-2 focus:ring-[#236650]/20"
+          [class]="{ 'border-red-400': governorateInvalid, 'border-[#76867e]': !governorateInvalid }"
+        >
+          <option value="" disabled>Select your governorate</option>
+          @for (option of governorates; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+        <svg
+          class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5f7068]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+        </svg>
+      </div>
+      @if (governorateInvalid) {
+        <p id="governorate-error" class="mt-1 pl-1 text-[11px] text-red-600">Please select your governorate.</p>
+      }
+    </div>
+
     <!-- Password -->
     @let password = form.controls.password;
     @let passwordInvalid = password.invalid && password.touched;

@@ -10,11 +10,14 @@ import { AuthService } from '../../../../core/services/auth';
 interface SignupForm {
   fullName: FormControl<string>;
   email: FormControl<string>;
+  phoneNumber: FormControl<string>;
+  governorate: FormControl<string>;
   password: FormControl<string>;
   acceptTerms: FormControl<boolean>;
 }
 
 const LETTER_AND_NUMBER = /^(?=.*[A-Za-z])(?=.*\d).+$/;
+const PHONE_NUMBER = /^\d{11}$/;
 
 @Component({
   selector: 'app-signup',
@@ -30,6 +33,35 @@ export class Signup {
   protected readonly showPassword = signal(false);
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly governorates = [
+    'Cairo',
+    'Alexandria',
+    'Port Said',
+    'Suez',
+    'Damietta',
+    'Dakahlia',
+    'Sharqia',
+    'Qalyubia',
+    'Kafr El Sheikh',
+    'Gharbia',
+    'Monufia',
+    'Beheira',
+    'Ismailia',
+    'Giza',
+    'Beni Suef',
+    'Fayoum',
+    'Minya',
+    'Assiut',
+    'Sohag',
+    'Qena',
+    'Aswan',
+    'Luxor',
+    'Red Sea',
+    'New Valley',
+    'Matrouh',
+    'North Sinai',
+    'South Sinai',
+  ] as const;
 
   protected readonly form = new FormGroup<SignupForm>({
     fullName: new FormControl('', {
@@ -39,6 +71,14 @@ export class Signup {
     email: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.email],
+    }),
+    phoneNumber: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(PHONE_NUMBER)],
+    }),
+    governorate: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required],
     }),
     password: new FormControl('', {
       nonNullable: true,
@@ -68,13 +108,19 @@ export class Signup {
       return;
     }
 
-    const { fullName, email, password } = this.form.getRawValue();
+    const { fullName, email, phoneNumber, governorate, password } = this.form.getRawValue();
 
     this.errorMessage.set(null);
     this.isSubmitting.set(true);
 
     this.auth
-      .register({ fullName: fullName.trim(), email: email.trim(), password })
+      .register({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phoneNumber: phoneNumber.trim(),
+        governorate,
+        password,
+      })
       .pipe(
         finalize(() => this.isSubmitting.set(false)),
         takeUntilDestroyed(this.destroyRef),

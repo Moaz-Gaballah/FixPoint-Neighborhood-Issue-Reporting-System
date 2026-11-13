@@ -45,6 +45,19 @@ describe('AuthService', () => {
     sessionStorage.clear();
   });
 
+  function loginWithResponse(credentials: LoginRequest): Promise<AuthResponse> {
+    const result = firstValueFrom(service.login(credentials));
+    const request = httpMock.expectOne('http://localhost:8080/api/auth/login');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      email: credentials.email,
+      password: credentials.password,
+      role: credentials.role
+    });
+    request.flush(mockAuthResponse);
+    return result;
+  }
+
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
@@ -64,10 +77,11 @@ describe('AuthService', () => {
       const credentials: LoginRequest = {
         email: 'test@example.com',
         password: 'password123',
+        role: 'USER',
         rememberMe: false
       };
 
-      const result = await firstValueFrom(service.login(credentials));
+      const result = await loginWithResponse(credentials);
       
       expect(result).toBeDefined();
       expect(result.accessToken).toBeDefined();
@@ -79,10 +93,11 @@ describe('AuthService', () => {
       const credentials: LoginRequest = {
         email: 'test@example.com',
         password: 'password123',
+        role: 'USER',
         rememberMe: false
       };
 
-      await firstValueFrom(service.login(credentials));
+      await loginWithResponse(credentials);
       
       expect(sessionStorage.getItem('fixpoint_token')).toBeTruthy();
       expect(sessionStorage.getItem('fixpoint_user')).toBeTruthy();
@@ -93,10 +108,11 @@ describe('AuthService', () => {
       const credentials: LoginRequest = {
         email: 'test@example.com',
         password: 'password123',
+        role: 'USER',
         rememberMe: true
       };
 
-      await firstValueFrom(service.login(credentials));
+      await loginWithResponse(credentials);
       
       expect(localStorage.getItem('fixpoint_token')).toBeTruthy();
       expect(localStorage.getItem('fixpoint_user')).toBeTruthy();
@@ -107,12 +123,13 @@ describe('AuthService', () => {
       const credentials: LoginRequest = {
         email: 'test@example.com',
         password: 'password123',
+        role: 'USER',
         rememberMe: false
       };
 
       expect(service.currentUser()).toBeNull();
 
-      await firstValueFrom(service.login(credentials));
+      await loginWithResponse(credentials);
       
       const user = service.currentUser();
       expect(user).toBeDefined();
@@ -125,9 +142,10 @@ describe('AuthService', () => {
       const credentials: LoginRequest = {
         email: 'test@example.com',
         password: 'password123',
+        role: 'USER',
         rememberMe: true
       };
-      await firstValueFrom(service.login(credentials));
+      await loginWithResponse(credentials);
     });
 
     it('should clear authentication state', () => {
@@ -155,11 +173,19 @@ describe('AuthService', () => {
       const payload = {
         fullName: 'New User',
         email: 'newuser@example.com',
+        phoneNumber: '01012345678',
+        governorate: 'Cairo',
         password: 'password123'
       };
 
-      const result = await firstValueFrom(service.register(payload));
-      expect(result.success).toBeTruthy();
+      const result = firstValueFrom(service.register(payload));
+      const request = httpMock.expectOne('http://localhost:8080/api/auth/register');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual(payload);
+      request.flush(mockAuthResponse);
+
+      expect(await result).toEqual(mockAuthResponse);
+      expect(service.isAuthenticated()).toBeTruthy();
     });
   });
 

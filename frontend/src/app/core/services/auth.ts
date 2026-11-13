@@ -1,11 +1,22 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, tap, throwError , of } from 'rxjs';
-import { delay } from 'rxjs/operators';
+import { Observable, catchError, delay, of, tap, throwError } from 'rxjs';
+
+export type UserRole = 'USER' | 'SYSTEM_ADMIN' | 'OPERATOR';
+
 export interface LoginRequest {
   email: string;
   password: string;
+  role: UserRole;
   rememberMe: boolean;
+}
+
+export interface RegistrationRequest {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  governorate: string;
+  password: string;
 }
 
 export interface UserProfile {
@@ -42,7 +53,8 @@ export class AuthService {
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, {
       email: credentials.email,
-      password: credentials.password
+      password: credentials.password,
+      role: credentials.role
     }).pipe(
       tap((res) => this.handleAuthSuccess(res, credentials.rememberMe)),
       catchError((error: HttpErrorResponse) => {
@@ -59,7 +71,7 @@ export class AuthService {
     );
   }
 
-  register(payload: { fullName: string; email: string; password: string; phone?: string }): Observable<AuthResponse> {
+  register(payload: RegistrationRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/register`, payload).pipe(
       tap((res) => this.handleAuthSuccess(res, true)), // Auto-login after registration
       catchError((error: HttpErrorResponse) => {

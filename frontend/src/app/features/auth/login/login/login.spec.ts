@@ -36,7 +36,8 @@ describe('LoginComponent', () => {
       expect(component.loginForm.valid).toBeFalsy();
     });
 
-    it('should have email, password, and rememberMe controls', () => {
+    it('should have role, email, password, and rememberMe controls', () => {
+      expect(component.loginForm.controls.role).toBeDefined();
       expect(component.loginForm.controls.email).toBeDefined();
       expect(component.loginForm.controls.password).toBeDefined();
       expect(component.loginForm.controls.rememberMe).toBeDefined();
@@ -69,6 +70,16 @@ describe('LoginComponent', () => {
       const emailInput = compiled.querySelector('input[type="email"]');
       expect(emailInput).toBeTruthy();
       expect(emailInput?.getAttribute('placeholder')).toBe('you@example.com');
+    });
+
+    it('should render all sign-in roles', () => {
+      const options = Array.from(compiled.querySelectorAll('input[type="radio"][formControlName="role"]'));
+      expect(options.length).toBe(3);
+      expect(options.map((option) => option.parentElement?.textContent?.trim())).toEqual([
+        'User',
+        'System Admin',
+        'Operator'
+      ]);
     });
 
     it('should render password input field', () => {
@@ -138,6 +149,7 @@ describe('LoginComponent', () => {
 
     it('should mark form as valid when all fields are correct', () => {
       component.loginForm.patchValue({
+        role: 'USER',
         email: 'test@example.com',
         password: 'password123',
         rememberMe: false
