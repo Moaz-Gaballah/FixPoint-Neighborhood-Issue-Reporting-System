@@ -37,6 +37,10 @@ public class User {
     private String phone;
 
     @Setter
+    @Column(name = "governorate")
+    private String governorate;
+
+    @Setter
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;

@@ -40,6 +40,7 @@ public class AuthService {
                 request.email(),
                 request.password(),
                 request.phone(),
+                request.governorate(),
                 Role.RESIDENT);
         return buildResponse(user);
     }
@@ -55,7 +56,25 @@ public class AuthService {
         if (user == null || !passwordIsRight || !user.isActive()) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Incorrect email or password.");
         }
+
+        if (request.role() != null && !request.role().isBlank()) {
+            validateRoleMatch(user.getRole(), request.role().trim());
+        }
+
         userService.recordLogin(user);
         return buildResponse(user);
+    }
+
+    private void validateRoleMatch(Role actualRole, String requestedRole) {
+        String normalized = requestedRole.toUpperCase();
+        boolean matches = switch (normalized) {
+            case "USER", "RESIDENT" -> actualRole == Role.RESIDENT;
+            case "OPERATOR", "EMPLOYEE", "STAFF" -> actualRole == Role.EMPLOYEE;
+            case "SYSTEM_ADMIN", "ADMIN" -> actualRole == Role.ADMIN;
+            default -> actualRole.name().equalsIgnoreCase(normalized);
+        };
+        if (!matches) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "This account does not have access for role: " + requestedRole);
+        }
     }
 }

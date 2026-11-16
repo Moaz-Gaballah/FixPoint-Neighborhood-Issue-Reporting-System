@@ -9,6 +9,17 @@ public record LoginRequest(
         String email,
 
         @NotBlank(message = "Enter your password.")
-        String password
+        String password,
+
+        String role,
+
+        Boolean rememberMe
 ) {
+    public LoginRequest(String email, String password) {
+        this(email, password, null, null);
+    }
+
+    public LoginRequest(String email, String password, String role) {
+        this(email, password, role, null);
+    }
 }

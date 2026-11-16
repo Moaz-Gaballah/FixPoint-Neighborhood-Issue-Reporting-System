@@ -63,7 +63,7 @@ class AuthServiceTest {
         RegisterRequest req = new RegisterRequest("John Doe", "john@example.com", RAW_PASSWORD, "555-1234");
         User user = new User(req.fullName(), req.email(), ENCODED_PASSWORD, Role.RESIDENT);
 
-        when(userService.createUser(anyString(), anyString(), anyString(), anyString(), any(Role.class)))
+        when(userService.createUser(any(), any(), any(), any(), any(), any()))
                 .thenReturn(user);
         when(jwtService.createToken(user)).thenReturn(JWT_TOKEN);
         when(jwtService.getLifetimeSeconds()).thenReturn(900L);
@@ -73,7 +73,29 @@ class AuthServiceTest {
         assertNotNull(response);
         assertEquals(JWT_TOKEN, response.token());
         verify(userService).createUser(
-                eq(req.fullName()), eq(req.email()), eq(req.password()), eq(req.phone()), eq(Role.RESIDENT));
+                eq(req.fullName()), eq(req.email()), eq(req.password()), eq(req.phone()), eq(req.governorate()), eq(Role.RESIDENT));
+    }
+
+    @Test
+    void register_withGovernorate_createsUserAndReturnsToken() {
+        RegisterRequest req = new RegisterRequest("Jane Doe", "jane@example.com", RAW_PASSWORD, "01012345678", "Cairo");
+        User user = new User(req.fullName(), req.email(), ENCODED_PASSWORD, Role.RESIDENT);
+        user.setGovernorate("Cairo");
+        user.setPhone("01012345678");
+
+        when(userService.createUser(any(), any(), any(), any(), any(), any()))
+                .thenReturn(user);
+        when(jwtService.createToken(user)).thenReturn(JWT_TOKEN);
+        when(jwtService.getLifetimeSeconds()).thenReturn(900L);
+
+        AuthResponse response = authService.register(req);
+
+        assertNotNull(response);
+        assertEquals(JWT_TOKEN, response.token());
+        assertEquals("Cairo", response.userResponse().governorate());
+        assertEquals("01012345678", response.userResponse().phone());
+        verify(userService).createUser(
+                eq("Jane Doe"), eq("jane@example.com"), eq(RAW_PASSWORD), eq("01012345678"), eq("Cairo"), eq(Role.RESIDENT));
     }
 
     @Test
@@ -134,5 +156,41 @@ class AuthServiceTest {
 
         ApiException ex = assertThrows(ApiException.class, () -> authService.login(req));
         assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatus());
+    }
+
+    @Test
+    void login_roleMatch_successful() {
+        LoginRequest req = new LoginRequest("user@example.com", RAW_PASSWORD, "USER", false);
+
+        User user = new User();
+        user.setPasswordHash(ENCODED_PASSWORD);
+        user.setIsActive(true);
+        user.setRole(Role.RESIDENT);
+
+        when(userService.findByEmail(req.email())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
+        when(jwtService.createToken(user)).thenReturn(JWT_TOKEN);
+        when(jwtService.getLifetimeSeconds()).thenReturn(900L);
+
+        AuthResponse response = authService.login(req);
+
+        assertNotNull(response);
+        assertEquals(JWT_TOKEN, response.token());
+    }
+
+    @Test
+    void login_roleMismatch_throws403() {
+        LoginRequest req = new LoginRequest("user@example.com", RAW_PASSWORD, "SYSTEM_ADMIN", false);
+
+        User user = new User();
+        user.setPasswordHash(ENCODED_PASSWORD);
+        user.setIsActive(true);
+        user.setRole(Role.RESIDENT);
+
+        when(userService.findByEmail(req.email())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
+
+        ApiException ex = assertThrows(ApiException.class, () -> authService.login(req));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
     }
 }

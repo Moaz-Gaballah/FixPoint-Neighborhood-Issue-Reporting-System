@@ -1,5 +1,6 @@
 package com.example.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.*;
 
 /** JSON the app sends to POST /auth/register. */
@@ -17,6 +18,14 @@ public record RegisterRequest(
         @Size(min = 8, max = 72, message = "Use 8 to 72 characters.")
         String password,
 
+        @JsonAlias({"phoneNumber", "phone"})
         @Pattern(regexp = "^\\+?[0-9 ()-]{7,20}$", message = "Enter a valid phone number.")
-        String phone
-) { }
+        String phone,
+
+        @JsonAlias({"governorate", "governate"})
+        String governorate
+) {
+    public RegisterRequest(String fullName, String email, String password, String phone) {
+        this(fullName, email, password, phone, null);
+    }
+}
