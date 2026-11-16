@@ -1,0 +1,30 @@
+package com.example.backend.dto;
+
+import com.example.backend.model.Role;
+import com.example.backend.model.User;
+
+public record UserResponse(
+        Long id,
+        String fullName,
+        String email,
+        String phone,
+        String governorate,
+        Role role,
+        boolean emailVerified
+) {
+    public static UserResponse from(User user) {
+        return new UserResponse(
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getPhone(),
+                user.getGovernorate(),
+                user.getRole(),
+                user.isEmailVerified()
+        );
+    }
+
+    public UserResponse(Long id, String fullName, String email, Role role, boolean emailVerified) {
+        this(id, fullName, email, null, null, role, emailVerified);
+    }
+}
