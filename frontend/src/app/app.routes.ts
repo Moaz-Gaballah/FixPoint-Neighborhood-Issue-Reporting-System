@@ -30,6 +30,14 @@ export const routes: Routes = [
     title: 'Authenticating · Fixpoint'
   },
 
+  // How It Works page
+  {
+    path: 'how-it-works',
+    loadComponent: () =>
+      import('./features/how-it-works/how-it-works').then((m) => m.HowItWorksComponent),
+    title: 'How It Works · Fixpoint'
+  },
+
   // Wildcard route - redirect to login
   {
     path: '**',
