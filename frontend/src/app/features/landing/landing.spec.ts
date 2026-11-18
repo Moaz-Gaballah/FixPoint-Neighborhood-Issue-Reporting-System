@@ -170,9 +170,9 @@ describe('LandingComponent', () => {
       expect(content).toContain('Describe it in one line');
     });
 
-    it('should display guest reporting message', () => {
-      const content = compiled.textContent || '';
-      expect(content).toContain('No account needed to report as a guest');
+    it('should display link to how-it-works page', () => {
+      const howItWorksLink = compiled.querySelector('a[routerLink="/how-it-works"]');
+      expect(howItWorksLink).toBeTruthy();
     });
 
     it('should display security message', () => {
