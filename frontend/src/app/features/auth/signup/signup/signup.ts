@@ -122,19 +122,25 @@ export class Signup {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => void this.router.navigate(['/map']),
+        next: () => void this.router.navigate(['/landing']),
         error: (error: unknown) => this.errorMessage.set(this.toMessage(error)),
       });
   }
 
+  protected onGoogleSignup(): void {
+    this.auth.loginWithGoogle();
+  }
+
   private toMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse && typeof error.error?.message === 'string') {
-      return error.error.message;
+    if (error instanceof Error && error.message) {
+      return error.message;
+    }
+    if (error instanceof HttpErrorResponse) {
+      const detail = error.error?.detail || error.error?.message;
+      if (typeof detail === 'string' && detail.trim()) {
+        return detail;
+      }
     }
     return 'We couldn’t create your account. Please try again.';
-  }
-  onGoogleSignup(): void {
-    // Initiate federated SSO flow
-    window.location.href = 'http://localhost:8080/oauth2/authorization/google';
   }
 }

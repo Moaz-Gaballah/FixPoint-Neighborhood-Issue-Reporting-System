@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, delay, of, tap, throwError } from 'rxjs';
+import { Observable, catchError, tap, throwError } from 'rxjs';
 
 export type UserRole = 'USER' | 'SYSTEM_ADMIN' | 'OPERATOR';
 
@@ -25,6 +25,8 @@ export interface UserProfile {
   fullName: string;
   role: string;
   emailVerified: boolean;
+  phone?: string | null;
+  governorate?: string | null;
 }
 
 export interface AuthResponse {
@@ -34,70 +36,85 @@ export interface AuthResponse {
   userResponse: UserProfile;
 }
 
+export interface PasswordResetResponse {
+  message?: string;
+  success?: boolean;
+}
+
+interface ApiErrorPayload {
+  detail?: string;
+  message?: string;
+  errors?: Record<string, string>;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/auth';
+  private readonly backendOrigin = 'http://localhost:8080';
+  private readonly apiUrl = `${this.backendOrigin}/auth`;
 
-  // Reactive state management using Angular signals
   private readonly currentUserSignal = signal<UserProfile | null>(this.getStoredUser());
   readonly currentUser = this.currentUserSignal.asReadonly();
   readonly isAuthenticated = signal<boolean>(!!this.getStoredToken());
 
-  /**
-   * Performs login request against the Spring Boot backend.
-   * Validates email and password against the database.
-   */
   login(credentials: LoginRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, {
-      email: credentials.email,
-      password: credentials.password,
-      role: credentials.role
-    }).pipe(
-      tap((res) => this.handleAuthSuccess(res, credentials.rememberMe)),
-      catchError((error: HttpErrorResponse) => {
-        let errorMsg = 'Invalid credentials or server unavailable.';
-        if (error.status === 401) {
-          errorMsg = error.error?.message || 'Incorrect email or password.';
-        } else if (error.status === 0) {
-          errorMsg = 'Cannot connect to server. Please ensure the backend is running on http://localhost:8080';
-        } else if (error.error?.message) {
-          errorMsg = error.error.message;
-        }
-        return throwError(() => new Error(errorMsg));
+    return this.http
+      .post<AuthResponse>(`${this.apiUrl}/login`, {
+        email: credentials.email,
+        password: credentials.password,
+        role: credentials.role
       })
-    );
+      .pipe(
+        tap((res) => this.handleAuthSuccess(res, credentials.rememberMe)),
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(this.extractErrorMessage(error, 'login')))
+        )
+      );
   }
 
   register(payload: RegistrationRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/register`, payload).pipe(
-      tap((res) => this.handleAuthSuccess(res, true)), // Auto-login after registration
-      catchError((error: HttpErrorResponse) => {
-        let errorMsg = 'Registration failed. Please try again.';
-        if (error.status === 409) {
-          errorMsg = error.error?.message || 'An account with this email already exists.';
-        } else if (error.status === 0) {
-          errorMsg = 'Cannot connect to server. Please ensure the backend is running.';
-        } else if (error.error?.message) {
-          errorMsg = error.error.message;
-        }
-        return throwError(() => new Error(errorMsg));
-      })
+      tap((res) => this.handleAuthSuccess(res, true)),
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => new Error(this.extractErrorMessage(error, 'register')))
+      )
     );
   }
 
-  requestPasswordReset(email: string): Observable<any> {
-    // Simulating a POST request to http://localhost:8080/api/auth/reset-password
-    console.log('Mocking password reset request for:', email);
-    return of({ success: true }).pipe(delay(1000));
+  requestPasswordReset(email: string): Observable<PasswordResetResponse> {
+    return this.http
+      .post<PasswordResetResponse>(`${this.apiUrl}/forgot-password`, { email })
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(this.extractErrorMessage(error, 'reset')))
+        )
+      );
+  }
+
+  fetchCurrentUser(): Observable<UserProfile> {
+    return this.http.get<UserProfile>(`${this.apiUrl}/me`).pipe(
+      tap((user) => {
+        const storage = localStorage.getItem('fixpoint_token')
+          ? localStorage
+          : sessionStorage;
+        storage.setItem('fixpoint_user', JSON.stringify(user));
+        this.currentUserSignal.set(user);
+        this.isAuthenticated.set(true);
+      }),
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => new Error(this.extractErrorMessage(error, 'profile')))
+      )
+    );
   }
 
   loginWithGoogle(): void {
-    // Simulating a redirect to your backend's OAuth2 endpoint
-    console.log('Redirecting to Google OAuth...');
-    // e.g., window.location.href = 'http://localhost:8080/oauth2/authorization/google';
+    this.redirectTo(`${this.backendOrigin}/oauth2/authorization/google`);
+  }
+
+  getToken(): string | null {
+    return this.getStoredToken();
   }
 
   logout(): void {
@@ -109,23 +126,33 @@ export class AuthService {
     this.isAuthenticated.set(false);
   }
 
-  /**
-   * Handles OAuth2 token from callback URL
-   * Used after Google OAuth redirect
-   */
   handleOAuthToken(token: string): void {
-    // Decode the JWT to extract user info (basic parsing without validation)
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
+      const segment = token.split('.')[1];
+      if (!segment) {
+        throw new Error('Malformed token');
+      }
+      const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+      const payload = JSON.parse(atob(padded)) as Record<string, unknown>;
+      const sub = typeof payload['sub'] === 'string' ? payload['sub'] : '';
+      const parsedId = Number(payload['userId'] ?? sub);
       const user: UserProfile = {
-        id: payload.userId || 0,
-        email: payload.sub || '',
-        fullName: payload.fullName || 'User',
-        role: payload.role || 'RESIDENT',
+        id: Number.isFinite(parsedId) ? parsedId : 0,
+        email:
+          typeof payload['email'] === 'string'
+            ? payload['email']
+            : sub.includes('@')
+              ? sub
+              : '',
+        fullName:
+          typeof payload['fullName'] === 'string' && payload['fullName'].trim()
+            ? payload['fullName']
+            : 'Neighbour',
+        role: typeof payload['role'] === 'string' ? payload['role'] : 'RESIDENT',
         emailVerified: true
       };
-      
-      // Store with rememberMe=true for OAuth users
+
       localStorage.setItem('fixpoint_token', token);
       localStorage.setItem('fixpoint_user', JSON.stringify(user));
       this.currentUserSignal.set(user);
@@ -134,6 +161,98 @@ export class AuthService {
       console.error('Failed to parse OAuth token:', error);
       throw new Error('Invalid authentication token');
     }
+  }
+
+  protected redirectTo(url: string): void {
+    window.location.assign(url);
+  }
+
+  private extractErrorMessage(
+    error: HttpErrorResponse,
+    context: 'login' | 'register' | 'reset' | 'profile'
+  ): string {
+    if (error.status === 0) {
+      return `Cannot connect to server. Please ensure the backend is running on ${this.backendOrigin}.`;
+    }
+
+    const payload = this.parseErrorPayload(error.error);
+    const serverDetail = payload?.detail?.trim() || payload?.message?.trim() || '';
+
+    if (error.status === 429) {
+      const retryAfter = error.headers?.get('Retry-After')?.trim();
+      if (serverDetail) {
+        return serverDetail;
+      }
+      if (retryAfter && /^\d+$/.test(retryAfter)) {
+        return `Too many attempts. Please wait ${retryAfter} seconds and try again.`;
+      }
+      return 'Too many attempts. Please wait a moment and try again.';
+    }
+
+    if (payload?.errors && typeof payload.errors === 'object') {
+      const fieldMessages = Object.values(payload.errors)
+        .map((value) => (typeof value === 'string' ? value.trim() : ''))
+        .filter(Boolean);
+      if (fieldMessages.length > 0) {
+        return fieldMessages.join(' ');
+      }
+    }
+
+    if (serverDetail) {
+      return serverDetail;
+    }
+
+    if (error.status === 401) {
+      return context === 'login'
+        ? 'Incorrect email or password.'
+        : 'Your session is invalid or has expired. Please log in again.';
+    }
+
+    if (error.status === 403) {
+      return context === 'login'
+        ? 'This account does not have access for the selected role.'
+        : 'You do not have permission to perform this action.';
+    }
+
+    if (error.status === 409 && context === 'register') {
+      return 'An account with this email already exists.';
+    }
+
+    if (context === 'reset' && (error.status === 404 || error.status === 405 || error.status === 501)) {
+      return 'Password reset via email is not enabled on the server yet. Please contact Fixpoint support.';
+    }
+
+    if (error.status >= 500) {
+      return 'Something went wrong on the server. Please try again in a moment.';
+    }
+
+    if (context === 'login') {
+      return 'Invalid credentials or server unavailable.';
+    }
+    if (context === 'register') {
+      return 'Registration failed. Please try again.';
+    }
+    if (context === 'reset') {
+      return 'We couldn’t send the reset link. Please try again.';
+    }
+    return 'Unable to load your account details.';
+  }
+
+  private parseErrorPayload(raw: unknown): ApiErrorPayload | null {
+    if (!raw) {
+      return null;
+    }
+    if (typeof raw === 'string') {
+      try {
+        return JSON.parse(raw) as ApiErrorPayload;
+      } catch {
+        return { detail: raw };
+      }
+    }
+    if (typeof raw === 'object') {
+      return raw as ApiErrorPayload;
+    }
+    return null;
   }
 
   private handleAuthSuccess(response: AuthResponse, rememberMe: boolean): void {
@@ -145,7 +264,8 @@ export class AuthService {
   }
 
   private getStoredUser(): UserProfile | null {
-    const raw = localStorage.getItem('fixpoint_user') || sessionStorage.getItem('fixpoint_user');
+    const raw =
+      localStorage.getItem('fixpoint_user') || sessionStorage.getItem('fixpoint_user');
     try {
       return raw ? JSON.parse(raw) : null;
     } catch {

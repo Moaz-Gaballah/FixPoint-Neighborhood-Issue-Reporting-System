@@ -1,12 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ForgotPassword } from './forgot-password';
 
 describe('ForgotPassword', () => {
   let component: ForgotPassword;
   let fixture: ComponentFixture<ForgotPassword>;
+  let compiled: HTMLElement;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -20,10 +22,42 @@ describe('ForgotPassword', () => {
 
     fixture = TestBed.createComponent(ForgotPassword);
     component = fixture.componentInstance;
+    compiled = fixture.nativeElement;
+    httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    httpMock.verify();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should show confirmation banner when reset request succeeds', () => {
+    const form = (component as unknown as { form: ForgotPassword['form'] }).form;
+    form.setValue({ email: 'alex@example.com' });
+
+    (component as unknown as { onSubmit: () => void }).onSubmit();
+    const req = httpMock.expectOne('http://localhost:8080/auth/forgot-password');
+    req.flush({ success: true });
+    fixture.detectChanges();
+
+    const statusBanner = compiled.querySelector('[role="status"]');
+    expect(statusBanner?.textContent).toContain('alex@example.com');
+  });
+
+  it('should display rate-limit error message on 429', () => {
+    const form = (component as unknown as { form: ForgotPassword['form'] }).form;
+    form.setValue({ email: 'alex@example.com' });
+
+    (component as unknown as { onSubmit: () => void }).onSubmit();
+    const req = httpMock.expectOne('http://localhost:8080/auth/forgot-password');
+    req.flush({}, { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+
+    const alert = compiled.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Too many attempts');
   });
 });

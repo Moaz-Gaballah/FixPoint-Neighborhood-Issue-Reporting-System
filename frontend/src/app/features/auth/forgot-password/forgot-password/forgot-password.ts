@@ -59,8 +59,14 @@ export class ForgotPassword {
   }
 
   private toMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse && typeof error.error?.message === 'string') {
-      return error.error.message;
+    if (error instanceof Error && error.message) {
+      return error.message;
+    }
+    if (error instanceof HttpErrorResponse) {
+      const detail = error.error?.detail || error.error?.message;
+      if (typeof detail === 'string' && detail.trim()) {
+        return detail;
+      }
     }
     return 'We couldn’t send the reset link. Please try again.';
   }

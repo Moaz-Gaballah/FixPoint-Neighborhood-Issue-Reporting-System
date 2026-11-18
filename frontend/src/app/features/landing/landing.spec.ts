@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { LandingComponent } from './landing';
-import { AuthService } from '../../core/services/auth';
+import { AuthService, UserProfile } from '../../core/services/auth';
+import { vi } from 'vitest';
 
 describe('LandingComponent', () => {
   let component: LandingComponent;
@@ -94,6 +95,43 @@ describe('LandingComponent', () => {
       expect(section).toBeTruthy();
     });
 
+    it('should render Everyday places section', () => {
+      const content = compiled.textContent || '';
+      expect(content).toContain('Everyday places. Meaningful change.');
+      expect(content).toContain('Safer crossings.');
+      expect(content).toContain('Shared spaces.');
+      expect(content).toContain('Brighter walks home.');
+    });
+
+    it('should render Features section with all 6 cards', () => {
+      const section = compiled.querySelector('#features');
+      expect(section).toBeTruthy();
+      expect(section?.textContent).toContain('Everything you need to fix your street.');
+      expect(section?.textContent).toContain('Simple 3-step reporting');
+      expect(section?.textContent).toContain('Live status tracking');
+      expect(section?.textContent).toContain('Duplicate detection');
+      expect(section?.textContent).toContain('Support an existing report');
+      expect(section?.textContent).toContain('Privacy control');
+      expect(section?.textContent).toContain('Accessible for everyone');
+    });
+
+    it('should render Report tracking stepper section', () => {
+      const content = compiled.textContent || '';
+      expect(content).toContain("You'll always know where things stand.");
+      expect(content).toContain('Received');
+      expect(content).toContain('Assigned');
+      expect(content).toContain('In Progress');
+      expect(content).toContain('Resolved');
+    });
+
+    it('should render FAQ section and Bottom CTA banner', () => {
+      const content = compiled.textContent || '';
+      expect(content).toContain('Good questions.');
+      expect(content).toContain('What if someone has already reported it?');
+      expect(content).toContain('How can I follow what happens next?');
+      expect(content).toContain('A little local action goes a long way.');
+    });
+
     it('should render footer', () => {
       const footer = compiled.querySelector('footer');
       expect(footer).toBeTruthy();
@@ -126,7 +164,7 @@ describe('LandingComponent', () => {
 
     it('should display step titles', () => {
       const content = compiled.textContent || '';
-      
+
       expect(content).toContain('Take a photo');
       expect(content).toContain('Place a pin on the map');
       expect(content).toContain('Describe it in one line');
@@ -168,6 +206,63 @@ describe('LandingComponent', () => {
       expect(h1).toBeTruthy();
       expect(h2).toBeTruthy();
       expect(h3).toBeTruthy();
+    });
+  });
+
+  describe('Authenticated User Menu', () => {
+    it('should display first name, initials, and toggleable account menu', async () => {
+      TestBed.resetTestingModule();
+      const mockUserSignal = signal<UserProfile | null>({
+        id: 5,
+        email: 'alex@example.com',
+        fullName: 'Alex Morgan',
+        role: 'RESIDENT',
+        emailVerified: true
+      });
+      const logoutSpy = vi.fn();
+
+      await TestBed.configureTestingModule({
+        imports: [LandingComponent],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          {
+            provide: AuthService,
+            useValue: {
+              currentUser: mockUserSignal.asReadonly(),
+              logout: logoutSpy
+            }
+          }
+        ]
+      }).compileComponents();
+
+      const authFixture = TestBed.createComponent(LandingComponent);
+      const authComponent = authFixture.componentInstance;
+      const authEl = authFixture.nativeElement as HTMLElement;
+      const router = TestBed.inject(Router);
+      const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+      authFixture.detectChanges();
+
+      expect(authEl.querySelector('h1')?.textContent).toContain('Welcome, Alex.');
+      expect(authComponent.getUserInitials()).toBe('AM');
+
+      const menuTrigger = authEl.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+      expect(menuTrigger).toBeTruthy();
+      menuTrigger.click();
+      authFixture.detectChanges();
+
+      const menu = authEl.querySelector('[role="menu"]');
+      expect(menu).toBeTruthy();
+
+      const logoutBtn = Array.from(authEl.querySelectorAll('[role="menuitem"]')).find((el) =>
+        el.textContent?.includes('Log out')
+      ) as HTMLButtonElement;
+      expect(logoutBtn).toBeTruthy();
+      logoutBtn.click();
+
+      expect(logoutSpy).toHaveBeenCalled();
+      expect(navSpy).toHaveBeenCalledWith(['/login']);
     });
   });
 });

@@ -1,5 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { AuthService } from '../../../core/services/auth';
 
 @Component({
@@ -31,6 +33,7 @@ import { AuthService } from '../../../core/services/auth';
 export class OAuthCallbackComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
 
   readonly errorMessage = signal<string | null>(null);
@@ -50,8 +53,22 @@ export class OAuthCallbackComponent implements OnInit {
     }
 
     if (token) {
-      this.authService.handleOAuthToken(token);
-      this.router.navigate(['/landing']);
+      try {
+        this.authService.handleOAuthToken(token);
+      } catch {
+        this.errorMessage.set('Invalid authentication token received from provider.');
+        return;
+      }
+
+      this.authService
+        .fetchCurrentUser()
+        .pipe(
+          catchError(() => of(null)),
+          takeUntilDestroyed(this.destroyRef)
+        )
+        .subscribe(() => {
+          void this.router.navigate(['/landing']);
+        });
     } else {
       this.errorMessage.set('No authentication token received from provider.');
     }

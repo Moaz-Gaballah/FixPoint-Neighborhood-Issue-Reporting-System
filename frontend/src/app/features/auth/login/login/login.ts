@@ -20,7 +20,6 @@ export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  // Component state signals
   readonly showPassword = signal<boolean>(false);
   readonly isSubmitting = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
@@ -30,7 +29,6 @@ export class LoginComponent {
     { value: 'OPERATOR', label: 'Operator' }
   ];
 
-  // Strictly typed reactive form
   readonly loginForm = new FormGroup<LoginForm>({
     role: new FormControl<UserRole>('USER', {
       nonNullable: true,
@@ -54,6 +52,10 @@ export class LoginComponent {
   }
 
   onSubmit(): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -64,25 +66,30 @@ export class LoginComponent {
 
     const formValues = this.loginForm.getRawValue();
 
-    this.authService.login({
-      email: formValues.email,
-      password: formValues.password,
-      role: formValues.role,
-      rememberMe: formValues.rememberMe
-    }).subscribe({
-      next: () => {
-        this.isSubmitting.set(false);
-        this.router.navigate(['/landing']);
-      },
-      error: (err: Error) => {
-        this.isSubmitting.set(false);
-        this.errorMessage.set(err.message || 'Login failed. Please verify your credentials.');
-      }
-    });
+    this.authService
+      .login({
+        email: formValues.email.trim(),
+        password: formValues.password,
+        role: formValues.role,
+        rememberMe: formValues.rememberMe
+      })
+      .subscribe({
+        next: () => {
+          this.isSubmitting.set(false);
+          void this.router.navigate(['/landing']);
+        },
+        error: (err: unknown) => {
+          this.isSubmitting.set(false);
+          const message =
+            err instanceof Error && err.message
+              ? err.message
+              : 'Login failed. Please verify your credentials.';
+          this.errorMessage.set(message);
+        }
+      });
   }
 
   onGoogleLogin(): void {
-    // Initiate federated SSO flow
-    window.location.href = 'http://localhost:8080/oauth2/authorization/google';
+    this.authService.loginWithGoogle();
   }
 }

@@ -1,1 +1,0 @@
-import{b as M,ct as ve,rt as p,x as Mr}from"./main-4SPN7MYG.js";function w(t){t||(t=p(ve));let i=new M(e=>{if(t.destroyed){e.next();return}return t.onDestroy(e.next.bind(e))});return e=>e.pipe(Mr(i))}export{w as t};

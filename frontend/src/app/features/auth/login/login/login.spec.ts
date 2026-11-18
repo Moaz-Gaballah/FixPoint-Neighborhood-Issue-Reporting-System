@@ -1,14 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { By } from '@angular/platform-browser';
 import { LoginComponent } from './login';
+import { AuthService } from '../../../../core/services/auth';
+import { vi } from 'vitest';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
   let fixture: ComponentFixture<LoginComponent>;
   let compiled: HTMLElement;
+  let httpMock: HttpTestingController;
+  let authService: AuthService;
+  let router: Router;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -23,7 +27,14 @@ describe('LoginComponent', () => {
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
     compiled = fixture.nativeElement;
+    httpMock = TestBed.inject(HttpTestingController);
+    authService = TestBed.inject(AuthService);
+    router = TestBed.inject(Router);
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    httpMock.verify();
   });
 
   describe('Component Initialization', () => {
@@ -161,10 +172,10 @@ describe('LoginComponent', () => {
   describe('Password Visibility Toggle', () => {
     it('should toggle password visibility', () => {
       expect(component.showPassword()).toBeFalsy();
-      
+
       component.togglePasswordVisibility();
       expect(component.showPassword()).toBeTruthy();
-      
+
       component.togglePasswordVisibility();
       expect(component.showPassword()).toBeFalsy();
     });
@@ -194,6 +205,40 @@ describe('LoginComponent', () => {
 
       expect(component.loginForm.controls.email.touched).toBeTruthy();
     });
+
+    it('should navigate to /landing on successful login', () => {
+      const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+      component.loginForm.patchValue({
+        role: 'USER',
+        email: 'alex@example.com',
+        password: 'password123',
+        rememberMe: false
+      });
+
+      component.onSubmit();
+      const req = httpMock.expectOne('http://localhost:8080/auth/login');
+      req.flush({
+        accessToken: 'jwt',
+        tokenType: 'Bearer',
+        expiresInSeconds: 3600,
+        userResponse: {
+          id: 1,
+          email: 'alex@example.com',
+          fullName: 'Alex Morgan',
+          role: 'RESIDENT',
+          emailVerified: true
+        }
+      });
+
+      expect(navSpy).toHaveBeenCalledWith(['/landing']);
+      expect(component.isSubmitting()).toBe(false);
+    });
+
+    it('should delegate Google login to AuthService', () => {
+      const googleSpy = vi.spyOn(authService, 'loginWithGoogle').mockImplementation(() => {});
+      component.onGoogleLogin();
+      expect(googleSpy).toHaveBeenCalled();
+    });
   });
 
   describe('Error Display', () => {
@@ -218,6 +263,23 @@ describe('LoginComponent', () => {
       const errorAlert = compiled.querySelector('[role="alert"]');
       expect(errorAlert).toBeTruthy();
       expect(errorAlert?.textContent).toContain('Invalid credentials');
+    });
+
+    it('should show rate limit error alert on HTTP 429', () => {
+      component.loginForm.patchValue({
+        role: 'USER',
+        email: 'alex@example.com',
+        password: 'password123',
+        rememberMe: false
+      });
+
+      component.onSubmit();
+      const req = httpMock.expectOne('http://localhost:8080/auth/login');
+      req.flush({}, { status: 429, statusText: 'Too Many Requests' });
+      fixture.detectChanges();
+
+      const errorAlert = compiled.querySelector('[role="alert"]');
+      expect(errorAlert?.textContent).toContain('Too many attempts');
     });
   });
 });

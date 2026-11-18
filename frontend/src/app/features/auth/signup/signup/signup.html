@@ -12,7 +12,6 @@
   <button
     type="button"
     (click)="onGoogleSignup()"
-    routerlink ="/"
     class="flex w-full items-center justify-center gap-3 rounded-lg border border-[#76867e] bg-white px-4 py-3 text-sm font-semibold text-[#253930] transition hover:bg-stone-50 active:scale-[0.99]"
   >
     <svg class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -31,7 +30,7 @@
   </div>
 
   @if (errorMessage(); as message) {
-    <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700">
+    <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-[13px] leading-snug text-red-700">
       <svg class="mt-0.5 h-4 w-4 shrink-0 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
       </svg>
@@ -40,7 +39,6 @@
   }
 
   <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-4">
-    <!-- Full name -->
     @let fullName = form.controls.fullName;
     @let fullNameInvalid = fullName.invalid && fullName.touched;
     <div>
@@ -57,7 +55,7 @@
         [class]="{ 'border-red-400': fullNameInvalid, 'border-[#76867e]': !fullNameInvalid }"
       />
       @if (fullNameInvalid) {
-        <p id="fullName-error" class="mt-1 pl-1 text-[11px] text-red-600">
+        <p id="fullName-error" class="mt-1 pl-1 text-xs text-red-600">
           @if (fullName.hasError('required')) {
             Full name is required.
           } @else {
@@ -67,7 +65,6 @@
       }
     </div>
 
-    <!-- Email -->
     @let email = form.controls.email;
     @let emailInvalid = email.invalid && email.touched;
     <div>
@@ -84,7 +81,7 @@
         [class]="{ 'border-red-400': emailInvalid, 'border-[#76867e]': !emailInvalid }"
       />
       @if (emailInvalid) {
-        <p id="email-error" class="mt-1 pl-1 text-[11px] text-red-600">
+        <p id="email-error" class="mt-1 pl-1 text-xs text-red-600">
           @if (email.hasError('required')) {
             Email is required.
           } @else {
@@ -94,7 +91,6 @@
       }
     </div>
 
-    <!-- Phone number -->
     @let phoneNumber = form.controls.phoneNumber;
     @let phoneNumberInvalid = phoneNumber.invalid && phoneNumber.touched;
     <div>
@@ -114,7 +110,7 @@
         [class]="{ 'border-red-400': phoneNumberInvalid, 'border-[#76867e]': !phoneNumberInvalid }"
       />
       @if (phoneNumberInvalid) {
-        <p id="phoneNumber-error" class="mt-1 pl-1 text-[11px] text-red-600">
+        <p id="phoneNumber-error" class="mt-1 pl-1 text-xs text-red-600">
           @if (phoneNumber.hasError('required')) {
             Phone number is required.
           } @else {
@@ -124,7 +120,6 @@
       }
     </div>
 
-    <!-- Governorate -->
     @let governorate = form.controls.governorate;
     @let governorateInvalid = governorate.invalid && governorate.touched;
     <div class="w-full min-w-0">
@@ -156,11 +151,10 @@
         </svg>
       </div>
       @if (governorateInvalid) {
-        <p id="governorate-error" class="mt-1 pl-1 text-[11px] text-red-600">Please select your governorate.</p>
+        <p id="governorate-error" class="mt-1 pl-1 text-xs text-red-600">Please select your governorate.</p>
       }
     </div>
 
-    <!-- Password -->
     @let password = form.controls.password;
     @let passwordInvalid = password.invalid && password.touched;
     <div>
@@ -209,7 +203,6 @@
       </p>
     </div>
 
-    <!-- Terms -->
     @let terms = form.controls.acceptTerms;
     @let termsInvalid = terms.invalid && terms.touched;
     <div>
@@ -230,7 +223,7 @@
         </label>
       </div>
       @if (termsInvalid) {
-        <p role="alert" class="mt-1 pl-1 text-[11px] text-red-600">Please accept the terms to create an account.</p>
+        <p role="alert" class="mt-1 pl-1 text-xs text-red-600">Please accept the terms to create an account.</p>
       }
     </div>
 
