@@ -1,1 +1,0 @@
-import{C as Nr,Ct as ye,dt as p,x as N}from"./main-YVLVX5NO.js";function w(t){t||(t=p(ye));let i=new N(e=>{if(t.destroyed){e.next();return}return t.onDestroy(e.next.bind(e))});return e=>e.pipe(Nr(i))}export{w as t};
