@@ -95,12 +95,17 @@ describe('LandingComponent', () => {
       expect(section).toBeTruthy();
     });
 
-    it('should render Everyday places section', () => {
+    it('should render Everyday places section with story images', () => {
       const content = compiled.textContent || '';
       expect(content).toContain('Everyday places. Meaningful change.');
       expect(content).toContain('Safer crossings.');
       expect(content).toContain('Shared spaces.');
       expect(content).toContain('Brighter walks home.');
+
+      const images = Array.from(compiled.querySelectorAll('article img')).map((img) => (img as HTMLImageElement).getAttribute('src'));
+      expect(images).toContain('/images/pavements.jpeg');
+      expect(images).toContain('/images/public_sites.jpg');
+      expect(images).toContain('/images/egyptian_nights.jpg');
     });
 
     it('should render Features section with all 6 cards', () => {

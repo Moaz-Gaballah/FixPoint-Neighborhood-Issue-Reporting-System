@@ -13,6 +13,7 @@ interface NeighborhoodStory {
   title: string;
   description: string;
   imageAlt: string;
+  imageUrl: string;
 }
 
 interface FeatureItem {
@@ -80,17 +81,20 @@ export class LandingComponent {
     {
       title: 'Safer crossings.',
       description: 'From damaged pavements to safer crossings, make everyday journeys better.',
-      imageAlt: 'Residential street crossing lined with leafy trees'
+      imageAlt: 'Repaired pavements and safe pedestrian crossings',
+      imageUrl: '/images/pavements.jpeg'
     },
     {
       title: 'Shared spaces.',
       description: 'Add your voice to the local issues that matter to your neighbours.',
-      imageAlt: 'Community neighbourhood block and shared street space'
+      imageAlt: 'Local public sites and vibrant neighbourhood spaces',
+      imageUrl: '/images/public_sites.jpg'
     },
     {
       title: 'Brighter walks home.',
       description: "Spot a broken streetlight and follow your report until it's fixed.",
-      imageAlt: 'Warm sunlit neighbourhood walkway and streetlamp'
+      imageAlt: 'Neighbourhood street illuminated at night with streetlights',
+      imageUrl: '/images/egyptian_nights.jpg'
     }
   ];
 
