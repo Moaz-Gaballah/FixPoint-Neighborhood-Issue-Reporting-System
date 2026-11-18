@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fixpoint_db}
+    username: ${DB_USER:admin}
+    password: ${DB_PASSWORD:12345}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    clean-disabled: false
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - email
+              - profile
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          google:
+            authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+            token-uri: https://oauth2.googleapis.com/token
+            user-info-uri: https://www.googleapis.com/oauth2/v3/userinfo
+            user-name-attribute: sub
+
+fixpoint:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-at-least-32-characters}
+    ttl-minutes: 15
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+  admin:
+    email: ${FIXPOINT_ADMIN_EMAIL:example@gmail.com}
+    password: ${FIXPOINT_ADMIN_PASSWORD:optionalpassword}
