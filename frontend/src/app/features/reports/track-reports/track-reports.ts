@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -25,7 +25,7 @@ export type StatusFilter = 'all' | ReportStatus;
   ],
   templateUrl: './track-reports.html'
 })
-export class TrackReportsComponent {
+export class TrackReportsComponent implements OnInit {
   private readonly reportsService = inject(ReportsService);
   private readonly route = inject(ActivatedRoute);
 
@@ -33,10 +33,12 @@ export class TrackReportsComponent {
 
   readonly reports = this.reportsService.reports;
   readonly counts = this.reportsService.statusCounts;
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
 
   readonly searchQuery = signal('');
   readonly statusFilter = signal<StatusFilter>('all');
-  readonly selectedReportId = signal<string | null>(this.reports()[0]?.id ?? null);
+  readonly selectedReportId = signal<string | null>(null);
   readonly createdBannerId = signal<string | null>(null);
 
   readonly filteredReports = computed(() => {
@@ -87,6 +89,32 @@ export class TrackReportsComponent {
     });
   }
 
+  ngOnInit(): void {
+    this.loadUserReports();
+  }
+
+  /**
+   * Load user's reports from backend API
+   */
+  loadUserReports(): void {
+    this.loading.set(true);
+    this.error.set(null);
+
+    this.reportsService.loadUserReports().subscribe({
+      next: (reports) => {
+        this.loading.set(false);
+        if (reports.length > 0 && !this.selectedReportId()) {
+          this.selectedReportId.set(reports[0].id);
+        }
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.error.set('Failed to load reports. Please try again.');
+        console.error('Error loading reports:', err);
+      }
+    });
+  }
+
   onSearchInput(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.searchQuery.set(value.slice(0, 100));
@@ -107,13 +135,6 @@ export class TrackReportsComponent {
   resetFilters(): void {
     this.statusFilter.set('all');
     this.searchQuery.set('');
-  }
-
-  loadSampleReports(): void {
-    const loaded = this.reportsService.loadDemoReports();
-    if (loaded.length > 0 && !this.selectedReportId()) {
-      this.selectedReportId.set(loaded[0].id);
-    }
   }
 
   selectReport(reportId: string, scrollOnCompact = false): void {
