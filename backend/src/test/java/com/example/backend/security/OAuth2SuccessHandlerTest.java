@@ -1,0 +1,113 @@
+package com.example.backend.security;
+
+import com.example.backend.model.Role;
+import com.example.backend.model.User;
+import com.example.backend.service.UserService;
+import jakarta.servlet.http.HttpServletResponse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class OAuth2SuccessHandlerTest {
+    @Mock
+    private JwtService jwtService;
+
+    @Mock
+    private UserService userService;
+
+    private OAuth2SuccessHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        handler = new OAuth2SuccessHandler(jwtService, userService, "http://localhost:4200");
+    }
+
+    @Test
+    void unverifiedGoogleEmailIsRejectedWithoutCreatingAccount() throws Exception {
+        MockHttpServletResponse response = authenticate(Map.of(
+                "email", "person@example.com",
+                "name", "Person",
+                "sub", "google-subject",
+                "email_verified", false));
+
+        assertEquals(HttpServletResponse.SC_FOUND, response.getStatus());
+        assertEquals("http://localhost:4200/auth/callback?error=email_not_verified", response.getRedirectedUrl());
+        verifyNoInteractions(userService, jwtService);
+    }
+
+    @Test
+    void verifiedGoogleEmailCreatesVerifiedAccountAndIssuesToken() throws Exception {
+        User user = new User("Google Person", "person@example.com", "random-password-hash", Role.RESIDENT);
+        user.setId(42L);
+        when(userService.findByEmail("person@example.com")).thenReturn(Optional.empty());
+        when(userService.createUser(
+                eq("Google Person"), eq("person@example.com"), any(), isNull(), eq(Role.RESIDENT)))
+                .thenReturn(user);
+        when(jwtService.createToken(user)).thenReturn("signed-jwt");
+
+        MockHttpServletResponse response = authenticate(Map.of(
+                "email", "Person@Example.com",
+                "name", "Google Person",
+                "sub", "google-subject",
+                "email_verified", true));
+
+        assertEquals(HttpServletResponse.SC_FOUND, response.getStatus());
+        assertEquals("http://localhost:4200/auth/callback?token=signed-jwt", response.getRedirectedUrl());
+        assertEquals(true, user.isEmailVerified());
+        verify(userService).save(user);
+    }
+
+    @Test
+    void verifiedGoogleEmailVerifiesAnExistingAccount() throws Exception {
+        User user = new User("Existing Person", "person@example.com", "encoded-password", Role.RESIDENT);
+        when(userService.findByEmail("person@example.com")).thenReturn(Optional.of(user));
+        when(jwtService.createToken(user)).thenReturn("signed-jwt");
+
+        authenticate(Map.of(
+                "email", "person@example.com",
+                "name", "Existing Person",
+                "sub", "google-subject",
+                "email_verified", true));
+
+        assertEquals(true, user.isEmailVerified());
+        verify(userService).save(user);
+        verify(userService, never()).createUser(any(), any(), any(), any(), any());
+    }
+
+    private MockHttpServletResponse authenticate(Map<String, Object> attributes) throws Exception {
+        OAuth2User principal = new DefaultOAuth2User(
+                List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                attributes,
+                "sub");
+        Authentication authentication = new UsernamePasswordAuthenticationToken(principal, null, List.of());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request, response, authentication);
+
+        return response;
+    }
+}
