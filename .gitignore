@@ -87,3 +87,29 @@ ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 .fastRequest/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+.env.brevo.backup
+.env.mailtrap.example
+
+# Documentation (commit separately if needed)
+*.md
+!README.md
+
+# Build artifacts
+backend/dump.rdb
+frontend/dist/
+backend/target/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Scripts (optional, can be committed)
+*.sh
+!mvnw
