@@ -39,6 +39,18 @@ describe('authInterceptor', () => {
     await promise;
   });
 
+  it('should not attach Authorization to public authentication requests', async () => {
+    localStorage.setItem('fixpoint_token', 'expired.token.value');
+
+    const promise = firstValueFrom(
+      http.post('http://localhost:8080/auth/forgot-password', { email: 'alex@example.com' })
+    );
+    const req = httpMock.expectOne('http://localhost:8080/auth/forgot-password');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({});
+    await promise;
+  });
+
   it('should not attach Authorization header for external requests', async () => {
     localStorage.setItem('fixpoint_token', 'abc.def.ghi');
 

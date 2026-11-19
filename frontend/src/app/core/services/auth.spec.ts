@@ -177,6 +177,16 @@ describe('AuthService', () => {
     });
   });
 
+  describe('requestPasswordReset()', () => {
+    it('should not report an expired session when the public reset request returns 401', async () => {
+      const promise = firstValueFrom(service.requestPasswordReset('test@example.com'));
+      const request = httpMock.expectOne('http://localhost:8080/auth/forgot-password');
+      request.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+      await expect(promise).rejects.toThrow('We couldn’t send the reset link. Please try again.');
+    });
+  });
+
   describe('logout()', () => {
     beforeEach(async () => {
       await loginWithResponse({
@@ -221,10 +231,10 @@ describe('AuthService', () => {
       const request = httpMock.expectOne('http://localhost:8080/auth/register');
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual(payload);
-      request.flush(mockAuthResponse);
+      request.flush({ message: 'Check your email for a link to verify your account.' });
 
-      expect(await result).toEqual(mockAuthResponse);
-      expect(service.isAuthenticated()).toBeTruthy();
+      expect(await result).toEqual({ message: 'Check your email for a link to verify your account.' });
+      expect(service.isAuthenticated()).toBeFalsy();
     });
 
     it('should extract ProblemDetail field validation errors on 400', async () => {
@@ -265,19 +275,48 @@ describe('AuthService', () => {
       const request = httpMock.expectOne('http://localhost:8080/auth/forgot-password');
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ email });
-      request.flush({ success: true });
+      request.flush({ message: 'If an account exists for that email, a password reset link is on its way.' });
 
       const result = await promise;
-      expect(result.success).toBeTruthy();
+      expect(result.message).toContain('If an account exists');
     });
 
-    it('should explain when password reset endpoint is unavailable', async () => {
+    it('should surface API errors from password reset requests', async () => {
       const promise = firstValueFrom(service.requestPasswordReset('test@example.com'));
 
       const request = httpMock.expectOne('http://localhost:8080/auth/forgot-password');
       request.flush({}, { status: 404, statusText: 'Not Found' });
 
-      await expect(promise).rejects.toThrow('Password reset via email is not enabled');
+      await expect(promise).rejects.toThrow('We couldn’t send the reset link. Please try again.');
+    });
+  });
+
+  describe('email account actions', () => {
+    it('should resend an email verification link', async () => {
+      const promise = firstValueFrom(service.resendVerification('test@example.com'));
+      const request = httpMock.expectOne('http://localhost:8080/auth/resend-verification');
+      expect(request.request.body).toEqual({ email: 'test@example.com' });
+      request.flush({ message: 'If an unverified account exists for that email, a verification link is on its way.' });
+
+      expect((await promise).message).toContain('verification link');
+    });
+
+    it('should submit a verification token', async () => {
+      const promise = firstValueFrom(service.verifyEmail('verify-token'));
+      const request = httpMock.expectOne('http://localhost:8080/auth/verify-email');
+      expect(request.request.body).toEqual({ token: 'verify-token' });
+      request.flush({ message: 'Your email has been verified. You can now log in.' });
+
+      expect((await promise).message).toContain('verified');
+    });
+
+    it('should submit a password reset token and new password', async () => {
+      const promise = firstValueFrom(service.resetPassword('reset-token', 'new-password'));
+      const request = httpMock.expectOne('http://localhost:8080/auth/reset-password');
+      expect(request.request.body).toEqual({ token: 'reset-token', password: 'new-password' });
+      request.flush({ message: 'Your password has been reset. You can now log in.' });
+
+      expect((await promise).message).toContain('reset');
     });
   });
 
