@@ -168,74 +168,17 @@
             <span class="text-xs font-medium text-[#6b7b73]">Adjust for accuracy</span>
           </div>
 
-          <!-- Interactive Neighbourhood Map Preview -->
-          <div
-            tabindex="0"
-            role="application"
-            aria-label="Interactive neighbourhood map pin selector. Click or press arrow keys to adjust the pin."
-            (click)="onMapClick($event)"
-            (keydown)="onMapKeyDown($event)"
-            class="relative h-52 cursor-crosshair select-none overflow-hidden rounded-2xl border border-[#e4e8e1] bg-[#eef2eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2 sm:h-56"
-          >
-            <!-- Stylized Neighbourhood Street Blocks -->
-            <div class="pointer-events-none absolute inset-0 grid grid-cols-5 grid-rows-2 gap-3 p-3">
-              <div class="rounded-lg bg-[#e2e7df]/85"></div>
-              <div class="rounded-lg bg-[#dfe7dc]"></div>
-              <div class="rounded-lg bg-[#e2e7df]/85"></div>
-              <div class="rounded-lg bg-[#e2e7df]/85"></div>
-              <div class="rounded-lg bg-[#d7e2d5]"></div>
-              <div class="rounded-lg bg-[#e2e7df]/85"></div>
-              <div class="rounded-lg bg-[#e2e7df]/85"></div>
-              <div class="rounded-lg bg-[#dfe7dc]"></div>
-              <div class="rounded-lg bg-[#e2e7df]/85"></div>
-              <div class="rounded-lg bg-[#e2e7df]/85"></div>
-            </div>
+          <!-- Real Leaflet Map Component -->
+          <app-leaflet-map
+            [latitude]="latitude()"
+            [longitude]="longitude()"
+            [locating]="locating()"
+            [locationMessage]="locationMessage()"
+            [locationError]="locationError()"
+            (locationChange)="onLocationChange($event)"
+            ariaLabel="Interactive map for pinning issue location. Click, drag, or use arrow keys."
+          ></app-leaflet-map>
 
-            <!-- Horizontal Dashed Avenue -->
-            <div class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-[#6b7b73]/70"></div>
-            <!-- Vertical Cross Street -->
-            <div class="pointer-events-none absolute inset-y-0 left-[38%] border-l border-white/80"></div>
-
-            <!-- Street Labels -->
-            <span class="pointer-events-none absolute left-4 top-[42%] text-[11px] font-medium text-[#506359]">
-              Oak Street
-            </span>
-            <span class="pointer-events-none absolute right-4 top-4 text-[11px] font-medium text-[#506359]">
-              Oak Gardens
-            </span>
-
-            <!-- Movable Location Pin -->
-            <div
-              class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-200"
-              [style.left.%]="pinX()"
-              [style.top.%]="pinY()"
-            >
-              <div class="flex h-14 w-14 items-center justify-center rounded-full bg-[#236650]/15">
-                <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#236650] text-white shadow-md">
-                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                  </svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- Bottom Hint Pill -->
-            <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2">
-              <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#dfe5e1] bg-white/95 px-3.5 py-1 text-xs font-semibold text-[#253930] shadow-xs backdrop-blur-xs">
-                <svg class="h-3.5 w-3.5 text-[#236650]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                </svg>
-                <span>Move the pin to adjust</span>
-              </span>
-            </div>
-          </div>
-
-          <div class="mt-5">
-            <label for="report-address" class="block text-sm font-bold text-[#14261f]">
-              Address
-            </label>
             <div class="relative mt-2">
               <svg
                 class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b7b73]"
@@ -264,40 +207,6 @@
                   : 'border-[#cfd7d1] focus:border-[#236650] focus:ring-[#236650]/20'"
               />
             </div>
-            @if (addressError(); as err) {
-              <p id="address-error" role="alert" class="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-red-700">
-                <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                </svg>
-                <span>{{ err }}</span>
-              </p>
-            }
-          </div>
-
-          <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <button
-              type="button"
-              (click)="useCurrentLocation()"
-              [disabled]="locating()"
-              class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#cfd7d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#1c352b] shadow-2xs transition hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2 disabled:opacity-60"
-            >
-              <svg class="h-4 w-4 text-[#236650]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3m9-9h-3M6 12H3m9-6a6 6 0 100 12 6 6 0 000-12z" />
-              </svg>
-              <span>{{ locating() ? 'Locating...' : 'Use my current location' }}</span>
-            </button>
-
-            <div class="text-left sm:text-right">
-              <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-[#6b7b73]">Pin coordinates</p>
-              <p class="text-xs font-medium text-[#3f5148]">{{ formattedCoordinates() }}</p>
-            </div>
-          </div>
-
-          @if (locationMessage(); as msg) {
-            <p role="status" class="mt-3 rounded-xl bg-[#eef2eb] px-3.5 py-2 text-xs font-medium text-[#253930]">
-              {{ msg }}
-            </p>
-          }
         </section>
       </div>
 

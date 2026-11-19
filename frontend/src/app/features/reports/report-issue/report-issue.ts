@@ -18,6 +18,7 @@ import {
 import { AnimateOnScrollDirective } from '../../../shared/directives/animate-on-scroll.directive';
 import { ReportsFooterComponent } from '../components/reports-footer/reports-footer';
 import { ReportsHeaderComponent } from '../components/reports-header/reports-header';
+import { LeafletMapComponent } from '../../../shared/components/leaflet-map/leaflet-map.component';
 
 export interface UploadedPhotoItem {
   id: string;
@@ -41,7 +42,8 @@ const BASE_LNG = 31.2357;
     RouterLink,
     ReportsHeaderComponent,
     ReportsFooterComponent,
-    AnimateOnScrollDirective
+    AnimateOnScrollDirective,
+    LeafletMapComponent
   ],
   templateUrl: './report-issue.html'
 })
@@ -63,8 +65,6 @@ export class ReportIssueComponent implements OnDestroy {
   readonly address = signal('');
   readonly visibility = signal<ReportVisibility>('public');
 
-  readonly pinX = signal(54);
-  readonly pinY = signal(46);
   readonly latitude = signal(BASE_LAT);
   readonly longitude = signal(BASE_LNG);
 
@@ -75,6 +75,7 @@ export class ReportIssueComponent implements OnDestroy {
 
   readonly locating = signal(false);
   readonly locationMessage = signal<string | null>(null);
+  readonly locationError = signal(false);
   readonly duplicatesDismissed = signal(false);
   readonly dragActive = signal(false);
   readonly photoError = signal<string | null>(null);
@@ -125,14 +126,6 @@ export class ReportIssueComponent implements OnDestroy {
     }
   });
 
-  readonly formattedCoordinates = computed(() => {
-    const lat = this.latitude();
-    const lng = this.longitude();
-    const latHem = lat >= 0 ? 'N' : 'S';
-    const lngHem = lng >= 0 ? 'E' : 'W';
-    return `${Math.abs(lat).toFixed(4)}° ${latHem}, ${Math.abs(lng).toFixed(4)}° ${lngHem}`;
-  });
-
   formatDistance(distanceMeters: number): string {
     return distanceMeters < 5 ? 'At this location' : `${distanceMeters} m away`;
   }
@@ -161,44 +154,19 @@ export class ReportIssueComponent implements OnDestroy {
     this.visibility.set(mode);
   }
 
-  onMapClick(event: MouseEvent): void {
-    const target = event.currentTarget as HTMLElement | null;
-    if (!target) return;
-    const rect = target.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-
-    const xPercent = this.clamp(((event.clientX - rect.left) / rect.width) * 100, 10, 90);
-    const yPercent = this.clamp(((event.clientY - rect.top) / rect.height) * 100, 14, 84);
-    this.updatePinCoordinates(xPercent, yPercent);
-  }
-
-  onMapKeyDown(event: KeyboardEvent): void {
-    const step = 4;
-    switch (event.key) {
-      case 'ArrowLeft':
-        event.preventDefault();
-        this.updatePinCoordinates(this.clamp(this.pinX() - step, 10, 90), this.pinY());
-        break;
-      case 'ArrowRight':
-        event.preventDefault();
-        this.updatePinCoordinates(this.clamp(this.pinX() + step, 10, 90), this.pinY());
-        break;
-      case 'ArrowUp':
-        event.preventDefault();
-        this.updatePinCoordinates(this.pinX(), this.clamp(this.pinY() - step, 14, 84));
-        break;
-      case 'ArrowDown':
-        event.preventDefault();
-        this.updatePinCoordinates(this.pinX(), this.clamp(this.pinY() + step, 14, 84));
-        break;
-    }
+  onLocationChange(location: { lat: number; lng: number }): void {
+    this.latitude.set(Number(location.lat.toFixed(6)));
+    this.longitude.set(Number(location.lng.toFixed(6)));
+    this.duplicatesDismissed.set(false);
   }
 
   useCurrentLocation(): void {
     this.locationMessage.set(null);
+    this.locationError.set(false);
 
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       this.locationMessage.set('Location services are unavailable in this browser.');
+      this.locationError.set(true);
       return;
     }
 
@@ -206,22 +174,26 @@ export class ReportIssueComponent implements OnDestroy {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         this.locating.set(false);
-        this.latitude.set(Number(pos.coords.latitude.toFixed(4)));
-        this.longitude.set(Number(pos.coords.longitude.toFixed(4)));
-        this.pinX.set(50);
-        this.pinY.set(48);
+        this.latitude.set(Number(pos.coords.latitude.toFixed(6)));
+        this.longitude.set(Number(pos.coords.longitude.toFixed(6)));
         if (!this.address().trim()) {
           this.address.set('Current GPS location');
         }
         this.locationMessage.set('Pin updated to your current location.');
+        this.locationError.set(false);
       },
-      () => {
+      (error) => {
         this.locating.set(false);
-        this.locationMessage.set(
-          'Could not access GPS permission. You can search an address or click the map instead.'
-        );
+        let message = 'Could not access GPS permission.';
+        if (error.code === error.PERMISSION_DENIED) {
+          message = 'Location permission denied. Please enable location access or enter an address manually.';
+        } else if (error.code === error.TIMEOUT) {
+          message = 'Location request timed out. Please try again or enter an address manually.';
+        }
+        this.locationMessage.set(message);
+        this.locationError.set(true);
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     );
   }
 
@@ -329,15 +301,6 @@ export class ReportIssueComponent implements OnDestroy {
     }
   }
 
-  private updatePinCoordinates(xPercent: number, yPercent: number): void {
-    this.pinX.set(xPercent);
-    this.pinY.set(yPercent);
-    const latOffset = ((50 - yPercent) / 100) * 0.015;
-    const lngOffset = ((xPercent - 50) / 100) * 0.015;
-    this.latitude.set(Number((BASE_LAT + latOffset).toFixed(4)));
-    this.longitude.set(Number((BASE_LNG + lngOffset).toFixed(4)));
-  }
-
   private addPhotoFiles(files: File[]): void {
     this.photoError.set(null);
     const current = this.photos();
@@ -389,9 +352,5 @@ export class ReportIssueComponent implements OnDestroy {
       }, 350);
       this.timers.push(t);
     }
-  }
-
-  private clamp(value: number, min: number, max: number): number {
-    return Math.max(min, Math.min(max, value));
   }
 }
