@@ -113,3 +113,6 @@ backend/target/
 # Scripts (optional, can be committed)
 *.sh
 !mvnw
+
+# Kiro internal files
+.kiro/
