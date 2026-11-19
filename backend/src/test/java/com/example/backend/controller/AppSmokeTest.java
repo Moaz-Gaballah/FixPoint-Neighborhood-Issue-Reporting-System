@@ -22,8 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.flyway.enabled=false",
-        "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration," +
-                "org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration," +
+        "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration," +
                 "org.springframework.boot.autoconfigure.session.SessionAutoConfiguration",
         "spring.security.oauth2.client.registration.google.client-id=test-client-id",
         "spring.security.oauth2.client.registration.google.client-secret=test-client-secret",
@@ -31,6 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "fixpoint.jwt.secret=test-only-secret-value-must-be-32-chars-long",
         "fixpoint.jwt.ttl-minutes=15",
         "fixpoint.cors.allowed-origins=http://localhost:4200",
+        "management.health.mail.enabled=false",
+        "management.health.redis.enabled=false",
         "fixpoint.admin.email=admin@test.com",
         "fixpoint.admin.password=testpassword"
 })
