@@ -52,7 +52,7 @@ export interface NearbyDuplicate {
   distanceMeters: number;
   status: 'open' | 'in_progress';
   category: IssueCategory;
-  thumbnailUrl: string;
+  thumbnailUrl: string | null;
   thumbnailAlt: string;
   upvotes: number;
   upvoted: boolean;
@@ -79,6 +79,9 @@ export const REPORT_CATEGORIES: readonly CategoryOption[] = [
 ] as const;
 
 const STORAGE_KEY = 'fixpoint_reports_v2';
+const DEFAULT_LAT = 30.0444;
+const DEFAULT_LNG = 31.2357;
+const DEFAULT_DUPLICATE_RADIUS_METERS = 100;
 
 const DEMO_REPORTS: IssueReport[] = [
   {
@@ -88,8 +91,8 @@ const DEMO_REPORTS: IssueReport[] = [
     category: 'streetlight',
     categoryLabel: 'Streetlight',
     locationLabel: 'Oak Street',
-    latitude: 30.0444,
-    longitude: 31.2357,
+    latitude: 30.0447,
+    longitude: 31.2354,
     visibility: 'public',
     status: 'in_progress',
     updatedAtLabel: 'Updated 19 Nov',
@@ -141,8 +144,8 @@ const DEMO_REPORTS: IssueReport[] = [
     category: 'pothole',
     categoryLabel: 'Pothole',
     locationLabel: 'Church Road',
-    latitude: 30.0462,
-    longitude: 31.2339,
+    latitude: 30.0449,
+    longitude: 31.2361,
     visibility: 'public',
     status: 'received',
     updatedAtLabel: 'Submitted 18 Nov',
@@ -292,75 +295,14 @@ const DEMO_REPORTS: IssueReport[] = [
   }
 ];
 
-const INITIAL_DUPLICATES: NearbyDuplicate[] = [
-  {
-    id: 'FP-1026',
-    title: 'Streetlight not working',
-    distanceMeters: 42,
-    status: 'open',
-    category: 'streetlight',
-    thumbnailUrl: '/images/egyptian_street.jpeg',
-    thumbnailAlt: 'Streetlight along a neighbourhood street',
-    upvotes: 12,
-    upvoted: false
-  },
-  {
-    id: 'FP-1042',
-    title: 'Flickering light on Oak St',
-    distanceMeters: 86,
-    status: 'in_progress',
-    category: 'streetlight',
-    thumbnailUrl: '/images/pavements.jpeg',
-    thumbnailAlt: 'Neighbourhood street corner near lamp post',
-    upvotes: 14,
-    upvoted: false
-  },
-  {
-    id: 'FP-1039',
-    title: 'Cracked kerb near crossing',
-    distanceMeters: 65,
-    status: 'open',
-    category: 'pothole',
-    thumbnailUrl: '/images/pavements.jpeg',
-    thumbnailAlt: 'Damaged street pavement near pedestrian crossing',
-    upvotes: 7,
-    upvoted: false
-  },
-  {
-    id: 'FP-1035',
-    title: 'Uncollected bin on corner',
-    distanceMeters: 54,
-    status: 'open',
-    category: 'garbage',
-    thumbnailUrl: '/images/public_sites.jpg',
-    thumbnailAlt: 'Public square bin area',
-    upvotes: 5,
-    upvoted: false
-  },
-  {
-    id: 'FP-1031',
-    title: 'Leaking pipe by footpath',
-    distanceMeters: 78,
-    status: 'in_progress',
-    category: 'water_leak',
-    thumbnailUrl: '/images/egyptian_street.jpeg',
-    thumbnailAlt: 'Local street near leaking water line',
-    upvotes: 9,
-    upvoted: false
-  }
-];
-
 @Injectable({
   providedIn: 'root'
 })
 export class ReportsService {
   private readonly reportsSignal = signal<IssueReport[]>(this.loadInitialReports());
-  private readonly duplicatesSignal = signal<NearbyDuplicate[]>(
-    INITIAL_DUPLICATES.map((d) => ({ ...d }))
-  );
+  private readonly upvotedIdsSignal = signal<Set<string>>(new Set());
 
   readonly reports = this.reportsSignal.asReadonly();
-  readonly nearbyDuplicates = this.duplicatesSignal.asReadonly();
 
   readonly statusCounts = computed(() => {
     const items = this.reportsSignal();
@@ -377,23 +319,71 @@ export class ReportsService {
     return REPORT_CATEGORIES.find((c) => c.id === category)?.label ?? 'Other';
   }
 
-  getDuplicatesForCategory(category: IssueCategory): NearbyDuplicate[] {
-    const matches = this.duplicatesSignal().filter((d) => d.category === category);
-    return matches.length > 0 ? matches : this.duplicatesSignal().slice(0, 2);
+  getNearbyDuplicates(
+    category: IssueCategory,
+    latitude = DEFAULT_LAT,
+    longitude = DEFAULT_LNG,
+    maxDistanceMeters = DEFAULT_DUPLICATE_RADIUS_METERS
+  ): NearbyDuplicate[] {
+    const upvotedIds = this.upvotedIdsSignal();
+
+    return this.reportsSignal()
+      .filter(
+        (report) =>
+          report.visibility === 'public' &&
+          report.status !== 'resolved' &&
+          report.category === category
+      )
+      .map((report) => {
+        const distanceMeters = Math.round(
+          this.calculateDistanceMeters(latitude, longitude, report.latitude, report.longitude)
+        );
+        return {
+          report,
+          distanceMeters
+        };
+      })
+      .filter((entry) => entry.distanceMeters <= maxDistanceMeters)
+      .sort((a, b) => a.distanceMeters - b.distanceMeters)
+      .slice(0, 5)
+      .map(({ report, distanceMeters }) => ({
+        id: report.id,
+        title: report.title,
+        distanceMeters,
+        status: report.status === 'in_progress' ? 'in_progress' : 'open',
+        category: report.category,
+        thumbnailUrl: report.imageUrl,
+        thumbnailAlt: report.imageAlt,
+        upvotes: report.upvotes,
+        upvoted: upvotedIds.has(report.id)
+      }));
   }
 
-  toggleDuplicateUpvote(duplicateId: string): void {
-    this.duplicatesSignal.update((list) =>
-      list.map((item) => {
-        if (item.id !== duplicateId) return item;
-        const nextUpvoted = !item.upvoted;
+  toggleDuplicateUpvote(reportId: string): void {
+    const targetExists = this.reportsSignal().some((report) => report.id === reportId);
+    if (!targetExists) return;
+
+    const currentUpvoted = this.upvotedIdsSignal();
+    const nextUpvoted = !currentUpvoted.has(reportId);
+    const updatedSet = new Set(currentUpvoted);
+
+    if (nextUpvoted) {
+      updatedSet.add(reportId);
+    } else {
+      updatedSet.delete(reportId);
+    }
+
+    this.upvotedIdsSignal.set(updatedSet);
+    this.reportsSignal.update((list) =>
+      list.map((report) => {
+        if (report.id !== reportId) return report;
         return {
-          ...item,
-          upvoted: nextUpvoted,
-          upvotes: Math.max(0, item.upvotes + (nextUpvoted ? 1 : -1))
+          ...report,
+          upvotes: Math.max(0, report.upvotes + (nextUpvoted ? 1 : -1))
         };
       })
     );
+    this.persistReports();
   }
 
   loadDemoReports(): IssueReport[] {
@@ -472,6 +462,23 @@ export class ReportsService {
     this.reportsSignal.update((current) => [created, ...current]);
     this.persistReports();
     return created;
+  }
+
+  private calculateDistanceMeters(
+    lat1: number,
+    lng1: number,
+    lat2: number,
+    lng2: number
+  ): number {
+    const earthRadiusMeters = 6371000;
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return earthRadiusMeters * c;
   }
 
   private generateNextReportNumber(): number {

@@ -33,20 +33,35 @@ describe('ReportIssueComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('should render accessible skip link, main landmark, and form controls', () => {
+  it('should render accessible skip link, main landmark, and empty duplicates notice initially', () => {
     expect(compiled.querySelector('a[href="#main-content"]')).toBeTruthy();
     expect(compiled.querySelector('main#main-content[role="main"]')).toBeTruthy();
     expect(compiled.textContent).toContain('Report an issue');
     expect(compiled.textContent).toContain('Possible duplicates');
+    expect(compiled.textContent).toContain('No similar reports found within 100 m');
   });
 
-  it('should select category and update nearby duplicates', () => {
+  it('should surface real nearby public reports when selecting a matching category', () => {
+    reportsService.createReport({
+      category: 'pothole',
+      title: 'Cracked kerb near crossing',
+      description: 'Water pools beside the pavement edge.',
+      address: 'Church Road',
+      latitude: 30.0445,
+      longitude: 31.2358,
+      visibility: 'public',
+      previewImageUrl: null
+    });
+
     component.selectCategory('pothole');
     fixture.detectChanges();
 
     expect(component.category()).toBe('pothole');
     expect(component.nearbyDuplicates().length).toBe(1);
+    expect(compiled.textContent).toContain('We found 1 similar report within 100 m');
     expect(compiled.textContent).toContain('Cracked kerb near crossing');
+    // No photo attached -> renders clean category icon instead of an unrelated fallback <img>
+    expect(compiled.querySelectorAll('article img').length).toBe(0);
   });
 
   it('should show inline validation errors when submitting empty form', () => {
@@ -81,11 +96,23 @@ describe('ReportIssueComponent', () => {
     expect(component.longitude()).toBeGreaterThan(initialLng);
   });
 
-  it('should toggle duplicate upvote and allow dismissing and reopening duplicates', () => {
+  it('should toggle duplicate upvote on a matching report and allow dismissing and reopening duplicates', () => {
+    reportsService.createReport({
+      category: 'streetlight',
+      title: 'Lamp out near corner store',
+      description: 'Completely dark since sunset.',
+      address: 'Oak Street',
+      latitude: 30.0444,
+      longitude: 31.2357,
+      visibility: 'public',
+      previewImageUrl: null
+    });
+    fixture.detectChanges();
+
     const firstDup = component.nearbyDuplicates()[0];
     component.toggleDuplicateUpvote(firstDup.id);
     fixture.detectChanges();
-    expect(compiled.textContent).toContain('Upvoted (');
+    expect(compiled.textContent).toContain('Upvoted (2)');
 
     component.dismissDuplicates();
     fixture.detectChanges();

@@ -84,7 +84,7 @@ export class ReportIssueComponent implements OnDestroy {
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
 
   readonly nearbyDuplicates = computed(() =>
-    this.reportsService.getDuplicatesForCategory(this.category())
+    this.reportsService.getNearbyDuplicates(this.category(), this.latitude(), this.longitude())
   );
 
   readonly titleError = computed(() => {
@@ -132,6 +132,10 @@ export class ReportIssueComponent implements OnDestroy {
     const lngHem = lng >= 0 ? 'E' : 'W';
     return `${Math.abs(lat).toFixed(4)}° ${latHem}, ${Math.abs(lng).toFixed(4)}° ${lngHem}`;
   });
+
+  formatDistance(distanceMeters: number): string {
+    return distanceMeters < 5 ? 'At this location' : `${distanceMeters} m away`;
+  }
 
   selectCategory(cat: IssueCategory): void {
     this.category.set(cat);
