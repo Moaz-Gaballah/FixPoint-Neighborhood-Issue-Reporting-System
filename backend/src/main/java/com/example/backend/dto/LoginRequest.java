@@ -15,6 +15,10 @@ public record LoginRequest(
 
         Boolean rememberMe
 ) {
+    public LoginRequest {
+        email = email == null ? null : email.trim();
+    }
+
     public LoginRequest(String email, String password) {
         this(email, password, null, null);
     }

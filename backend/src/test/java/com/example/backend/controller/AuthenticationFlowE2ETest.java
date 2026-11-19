@@ -1,0 +1,376 @@
+package com.example.backend.controller;
+
+import com.example.backend.model.User;
+import com.example.backend.repository.UserRepository;
+import com.example.backend.service.AuthActionTokenStore;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.MediaType;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:authentication-e2e;DB_CLOSE_DELAY=-1",
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "spring.flyway.enabled=false",
+        "spring.security.oauth2.client.registration.google.client-id=test-client-id",
+        "spring.security.oauth2.client.registration.google.client-secret=test-client-secret",
+        "spring.security.oauth2.client.registration.google.scope=email,profile",
+        "fixpoint.jwt.secret=test-only-secret-value-must-be-32-chars-long",
+        "fixpoint.jwt.ttl-minutes=15",
+        "fixpoint.cors.allowed-origins=http://localhost:4200",
+        "fixpoint.frontend-url=http://localhost:4200",
+        "fixpoint.mail-from=noreply@test.example",
+        "fixpoint.auth.verification-token-ttl-hours=24",
+        "fixpoint.auth.password-reset-token-ttl-minutes=60",
+        "fixpoint.admin.email=",
+        "fixpoint.admin.password=",
+        "management.health.mail.enabled=false",
+        "spring.session.store-type=none"
+})
+@AutoConfigureMockMvc
+class AuthenticationFlowE2ETest {
+    private static Process redisProcess;
+    private static int redisPort;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private AuthActionTokenStore tokenStore;
+
+    @MockitoBean
+    private JavaMailSender mailSender;
+
+    @DynamicPropertySource
+    static void configureRedis(DynamicPropertyRegistry registry) {
+        startRedis();
+        registry.add("spring.data.redis.host", () -> "127.0.0.1");
+        registry.add("spring.data.redis.port", () -> redisPort);
+        registry.add("spring.data.redis.repositories.enabled", () -> false);
+    }
+
+    @BeforeEach
+    void cleanDatabase() {
+        userRepository.deleteAll();
+        try (var connection = redisTemplate.getConnectionFactory().getConnection()) {
+            connection.serverCommands().flushDb();
+        }
+        clearInvocations(mailSender);
+    }
+
+    @AfterAll
+    static void stopRedis() throws InterruptedException {
+        if (redisProcess != null) {
+            redisProcess.destroy();
+            if (!redisProcess.waitFor(5, TimeUnit.SECONDS)) {
+                redisProcess.destroyForcibly();
+            }
+        }
+    }
+
+    @Test
+    void signupResendAndVerifyFlowUsesRedisAndEnablesLoginOnlyAfterVerification() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fullName": "Alex Morgan",
+                                  "email": "  Alex@Example.com ",
+                                  "password": "Password123",
+                                  "phoneNumber": "01012345678",
+                                  "governorate": "Cairo"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.message").value("Check your email for a link to verify your account."));
+
+        User user = userRepository.findByEmail("alex@example.com").orElseThrow();
+        assertFalse(user.isEmailVerified());
+        String firstToken = tokenFromLastEmail("/verify-email?token=");
+        String firstTokenHash = hash(firstToken);
+        String firstRedisKey = tokenKey(AuthActionTokenStore.Purpose.EMAIL_VERIFICATION, firstTokenHash);
+        assertEquals(user.getId().toString(), redisTemplate.opsForValue().get(firstRedisKey));
+        long ttlSeconds = redisTemplate.getExpire(firstRedisKey, TimeUnit.SECONDS);
+        assertTrue(ttlSeconds > 0 && ttlSeconds <= Duration.ofHours(24).toSeconds());
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("alex@example.com", "Password123")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Verify your email before logging in."));
+
+        mockMvc.perform(post("/auth/resend-verification")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": " ALEX@example.com "}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value(
+                        "If an unverified account exists for that email, a verification link is on its way."));
+
+        String replacementToken = tokenFromLastEmail("/verify-email?token=");
+        assertNull(redisTemplate.opsForValue().get(firstRedisKey), "resending must revoke the earlier link");
+
+        mockMvc.perform(post("/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(tokenJson(firstToken)))
+                .andExpect(status().isBadRequest());
+
+        String replacementHash = hash(replacementToken);
+        String replacementKey = tokenKey(AuthActionTokenStore.Purpose.EMAIL_VERIFICATION, replacementHash);
+        assertEquals(user.getId().toString(), redisTemplate.opsForValue().get(replacementKey));
+
+        mockMvc.perform(post("/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(tokenJson(replacementToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Your email has been verified. You can now log in."));
+
+        assertTrue(userRepository.findById(user.getId()).orElseThrow().isEmailVerified());
+        assertNull(redisTemplate.opsForValue().get(replacementKey), "a verified link must be consumed");
+
+        mockMvc.perform(post("/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(tokenJson(replacementToken)))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("alex@example.com", "Password123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userResponse.emailVerified").value(true));
+    }
+
+    @Test
+    void passwordResetFlowSendsEmailAndReplacesPasswordWithSingleUseToken() throws Exception {
+        User user = new User("Sam Resident", "sam@example.com",
+                passwordEncoder.encode("OldPassword123"), com.example.backend.model.Role.RESIDENT);
+        user.setEmailVerified(true);
+        user = userRepository.saveAndFlush(user);
+
+        mockMvc.perform(post("/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": " SAM@EXAMPLE.COM "}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value(
+                        "If an account exists for that email, a password reset link is on its way."));
+
+        String resetToken = tokenFromLastEmail("/reset-password?token=");
+        String resetHash = hash(resetToken);
+        String resetKey = tokenKey(AuthActionTokenStore.Purpose.PASSWORD_RESET, resetHash);
+        assertEquals(user.getId().toString(), redisTemplate.opsForValue().get(resetKey));
+        long ttlSeconds = redisTemplate.getExpire(resetKey, TimeUnit.SECONDS);
+        assertTrue(ttlSeconds > 0 && ttlSeconds <= Duration.ofMinutes(60).toSeconds());
+        assertNull(redisTemplate.opsForValue().get(
+                        tokenKey(AuthActionTokenStore.Purpose.EMAIL_VERIFICATION, resetHash)),
+                "password reset tokens stay in their own Redis namespace");
+
+        mockMvc.perform(post("/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "sam@example.com"}
+                                """))
+                .andExpect(status().isOk());
+        assertNull(redisTemplate.opsForValue().get(resetKey), "a new reset link must revoke the earlier one");
+        String replacementToken = tokenFromLastEmail("/reset-password?token=");
+
+        mockMvc.perform(post("/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(resetPasswordJson(resetToken, "NewPassword456")))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(resetPasswordJson(replacementToken, "NewPassword456")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Your password has been reset. You can now log in."));
+
+        assertNull(redisTemplate.opsForValue().get(
+                tokenKey(AuthActionTokenStore.Purpose.PASSWORD_RESET, hash(replacementToken))));
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("sam@example.com", "OldPassword123")))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("sam@example.com", "NewPassword456")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(resetPasswordJson(resetToken, "AnotherPassword789")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void invalidEmailAndExpiredRedisVerificationTokensAreRejected() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fullName": "Invalid Email",
+                                  "email": "not-an-email",
+                                  "password": "Password123",
+                                  "phoneNumber": "01012345678"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").exists());
+
+        User user = new User("Expired Resident", "expired@example.com", "password-hash",
+                com.example.backend.model.Role.RESIDENT);
+        user = userRepository.saveAndFlush(user);
+        String expiredHash = hash("short-lived-token");
+        tokenStore.store(AuthActionTokenStore.Purpose.EMAIL_VERIFICATION, expiredHash, user.getId(), Duration.ofSeconds(1));
+        String key = tokenKey(AuthActionTokenStore.Purpose.EMAIL_VERIFICATION, expiredHash);
+        assertNotNull(redisTemplate.opsForValue().get(key));
+        assertTrue(redisTemplate.getExpire(key, TimeUnit.MILLISECONDS) > 0);
+
+        Thread.sleep(1200);
+        assertNull(redisTemplate.opsForValue().get(key), "Redis should expire the verification key");
+        mockMvc.perform(post("/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(tokenJson("short-lived-token")))
+                .andExpect(status().isBadRequest());
+        assertFalse(userRepository.findById(user.getId()).orElseThrow().isEmailVerified());
+    }
+
+    private String tokenFromLastEmail(String linkSuffix) {
+        org.mockito.ArgumentCaptor<SimpleMailMessage> messages =
+                org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender, atLeastOnce()).send(messages.capture());
+        String body = messages.getValue().getText();
+        int tokenStart = body.indexOf(linkSuffix);
+        assertTrue(tokenStart >= 0, "email should contain the expected action link");
+        tokenStart += linkSuffix.length();
+        int tokenEnd = body.indexOf('\n', tokenStart);
+        return body.substring(tokenStart, tokenEnd >= 0 ? tokenEnd : body.length()).trim();
+    }
+
+    private String loginJson(String email, String password) {
+        return """
+                {"email":"%s","password":"%s"}
+                """.formatted(email, password);
+    }
+
+    private String tokenJson(String token) {
+        return """
+                {"token":"%s"}
+                """.formatted(token);
+    }
+
+    private String resetPasswordJson(String token, String password) {
+        return """
+                {"token":"%s","password":"%s"}
+                """.formatted(token, password);
+    }
+
+    private String tokenKey(AuthActionTokenStore.Purpose purpose, String tokenHash) {
+        return purpose.tokenPrefix() + tokenHash;
+    }
+
+    private String hash(String token) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(token.getBytes(StandardCharsets.UTF_8));
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+    }
+
+    private static synchronized void startRedis() {
+        if (redisProcess != null && redisProcess.isAlive()) {
+            return;
+        }
+        try (ServerSocket socket = new ServerSocket(0)) {
+            redisPort = socket.getLocalPort();
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not reserve a port for the Redis E2E test", exception);
+        }
+
+        try {
+            redisProcess = new ProcessBuilder(
+                    "redis-server",
+                    "--bind", "127.0.0.1",
+                    "--port", Integer.toString(redisPort),
+                    "--protected-mode", "no",
+                    "--save", "",
+                    "--appendonly", "no")
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (System.nanoTime() < deadline) {
+                if (!redisProcess.isAlive()) {
+                    throw new IllegalStateException("The Redis process exited before the E2E test connected");
+                }
+                if (redisRespondsToPing()) {
+                    return;
+                }
+                Thread.sleep(50);
+            }
+            throw new IllegalStateException("Redis did not become ready for the E2E test");
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not start redis-server for the E2E test", exception);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while starting Redis for the E2E test", exception);
+        }
+    }
+
+    private static boolean redisRespondsToPing() {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress("127.0.0.1", redisPort), 100);
+            socket.getOutputStream().write("*1\r\n$4\r\nPING\r\n".getBytes(StandardCharsets.US_ASCII));
+            byte[] response = new byte[7];
+            return socket.getInputStream().read(response) == response.length
+                    && "+PONG\r\n".equals(new String(response, StandardCharsets.US_ASCII));
+        } catch (IOException exception) {
+            return false;
+        }
+    }
+}

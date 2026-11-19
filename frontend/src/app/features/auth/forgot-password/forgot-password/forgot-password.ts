@@ -37,6 +37,9 @@ export class ForgotPassword {
       return;
     }
 
+    const emailControl = this.form.controls.email;
+    emailControl.setValue(emailControl.value.trim());
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

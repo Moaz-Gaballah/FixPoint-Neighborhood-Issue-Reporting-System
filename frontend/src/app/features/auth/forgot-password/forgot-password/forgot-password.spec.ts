@@ -37,15 +37,27 @@ describe('ForgotPassword', () => {
 
   it('should show confirmation banner when reset request succeeds', () => {
     const form = (component as unknown as { form: ForgotPassword['form'] }).form;
-    form.setValue({ email: 'alex@example.com' });
+    form.setValue({ email: '  alex@example.com  ' });
 
     (component as unknown as { onSubmit: () => void }).onSubmit();
     const req = httpMock.expectOne('http://localhost:8080/auth/forgot-password');
-    req.flush({ success: true });
+    expect(req.request.body).toEqual({ email: 'alex@example.com' });
+    req.flush({ message: 'If an account exists for that email, a password reset link is on its way.' });
     fixture.detectChanges();
 
     const statusBanner = compiled.querySelector('[role="status"]');
     expect(statusBanner?.textContent).toContain('alex@example.com');
+  });
+
+  it('should prevent an invalid email from submitting a reset request', () => {
+    const form = (component as unknown as { form: ForgotPassword['form'] }).form;
+    form.setValue({ email: 'not-an-email' });
+
+    (component as unknown as { onSubmit: () => void }).onSubmit();
+
+    httpMock.expectNone('http://localhost:8080/auth/forgot-password');
+    fixture.detectChanges();
+    expect(compiled.querySelector('#email-error')?.textContent).toContain('valid email');
   });
 
   it('should display rate-limit error message on 429', () => {

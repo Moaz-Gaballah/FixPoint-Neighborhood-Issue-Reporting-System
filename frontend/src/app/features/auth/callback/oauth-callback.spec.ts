@@ -40,6 +40,27 @@ describe('OAuthCallbackComponent', () => {
     expect(component.errorMessage()).toContain('No authentication token');
   });
 
+  it('should explain when Google does not verify the email address', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [OAuthCallbackComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ error: 'email_not_verified' }) } }
+        }
+      ]
+    }).compileComponents();
+
+    const scopedFixture = TestBed.createComponent(OAuthCallbackComponent);
+    scopedFixture.detectChanges();
+    expect(scopedFixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain('Google could not confirm this email address.');
+  });
+
   it('should hydrate current user from /auth/me and redirect to /landing when token is provided', async () => {
     TestBed.resetTestingModule();
     const header = btoa(JSON.stringify({ alg: 'HS256' }));

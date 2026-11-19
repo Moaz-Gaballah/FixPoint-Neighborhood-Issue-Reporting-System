@@ -1,28 +1,51 @@
 import { Routes } from '@angular/router';
+import { authGuard, entryRedirectGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
-  // Default route redirects to login
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+    canActivate: [entryRedirectGuard],
+    children: []
   },
 
-  // Landing/Home page (protected - requires authentication)
   {
     path: 'landing',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/landing/landing').then((m) => m.LandingComponent),
     title: 'Welcome · Fixpoint'
   },
 
-  // Authentication routes (login, signup, forgot-password)
+  {
+    path: 'reports/new',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/workspace/workspace-page').then((m) => m.WorkspacePage),
+    title: 'Report an issue · Fixpoint',
+    data: {
+      heading: 'Report an issue',
+      body: 'A photo, a map pin, and one line of description will be submitted from this screen.'
+    }
+  },
+
+  {
+    path: 'dashboard/reports',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/workspace/workspace-page').then((m) => m.WorkspacePage),
+    title: 'Your reports · Fixpoint',
+    data: {
+      heading: 'Your reports',
+      body: 'Reports you send will show up here, from Received through Resolved.'
+    }
+  },
+
   {
     path: '',
     loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
   },
 
-  // OAuth callback route (outside auth layout)
   {
     path: 'auth/callback',
     loadComponent: () =>
@@ -30,7 +53,6 @@ export const routes: Routes = [
     title: 'Authenticating · Fixpoint'
   },
 
-  // How It Works page
   {
     path: 'how-it-works',
     loadComponent: () =>
@@ -38,9 +60,9 @@ export const routes: Routes = [
     title: 'How It Works · Fixpoint'
   },
 
-  // Wildcard route - redirect to login
   {
     path: '**',
-    redirectTo: 'login'
+    canActivate: [entryRedirectGuard],
+    children: []
   }
 ];

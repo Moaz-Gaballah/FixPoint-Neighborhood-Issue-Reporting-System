@@ -58,7 +58,7 @@ describe('Signup', () => {
     expect(googleSpy).toHaveBeenCalled();
   });
 
-  it('should navigate to /landing on successful signup', () => {
+  it('should ask the user to verify their email instead of logging them in', () => {
     const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const form = (component as unknown as { form: Signup['form'] }).form;
     form.setValue({
@@ -72,20 +72,60 @@ describe('Signup', () => {
 
     (component as unknown as { onSubmit: () => void }).onSubmit();
     const req = httpMock.expectOne('http://localhost:8080/auth/register');
-    req.flush({
-      accessToken: 'jwt',
-      tokenType: 'Bearer',
-      expiresInSeconds: 3600,
-      userResponse: {
-        id: 1,
-        email: 'alex@example.com',
-        fullName: 'Alex Morgan',
-        role: 'RESIDENT',
-        emailVerified: true
-      }
+    req.flush({ message: 'Check your email for a link to verify your account.' });
+
+    fixture.detectChanges();
+    expect(navSpy).not.toHaveBeenCalled();
+    expect(authService.isAuthenticated()).toBe(false);
+    expect(compiled.querySelector('[role="status"]')?.textContent).toContain('alex@example.com');
+  });
+
+  it('should resend the verification email and confirm the request in the UI', () => {
+    const form = (component as unknown as { form: Signup['form'] }).form;
+    form.setValue({
+      fullName: 'Alex Morgan',
+      email: 'alex@example.com',
+      phoneNumber: '01012345678',
+      governorate: 'Cairo',
+      password: 'Password123',
+      acceptTerms: true
     });
 
-    expect(navSpy).toHaveBeenCalledWith(['/landing']);
+    (component as unknown as { onSubmit: () => void }).onSubmit();
+    httpMock.expectOne('http://localhost:8080/auth/register')
+      .flush({ message: 'Check your email for a link to verify your account.' });
+    fixture.detectChanges();
+
+    const resendButton = Array.from(compiled.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Resend verification email')
+    );
+    expect(resendButton).toBeTruthy();
+    resendButton?.click();
+
+    const request = httpMock.expectOne('http://localhost:8080/auth/resend-verification');
+    expect(request.request.body).toEqual({ email: 'alex@example.com' });
+    request.flush({ message: 'If an unverified account exists for that email, a verification link is on its way.' });
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('[role="status"]')?.textContent)
+      .toContain('a new link is on its way');
+  });
+
+  it('should block an invalid email before submitting signup', () => {
+    const form = (component as unknown as { form: Signup['form'] }).form;
+    form.setValue({
+      fullName: 'Alex Morgan',
+      email: 'not-an-email',
+      phoneNumber: '01012345678',
+      governorate: 'Cairo',
+      password: 'Password123',
+      acceptTerms: true
+    });
+
+    (component as unknown as { onSubmit: () => void }).onSubmit();
+    httpMock.expectNone('http://localhost:8080/auth/register');
+    fixture.detectChanges();
+    expect(compiled.querySelector('#email-error')?.textContent).toContain('valid email');
   });
 
   it('should display backend ProblemDetail error message on failed signup', () => {
