@@ -1,3 +1,158 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+
+@theme {
+  --font-serif: 'Newsreader', Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* =====================================================================
+   Scroll-driven animation helpers
+   Applied by AnimateOnScrollDirective
+   ===================================================================== */
+
+/* Hidden starting state — element is invisible and shifted slightly */
+.anim-hidden {
+  opacity: 0;
+  transform: translateY(28px);
+  /* Use will-change to hint the GPU ahead of time */
+  will-change: opacity, transform;
+}
+
+/* Slide up + fade in (default) */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Slide in from the left */
+@keyframes fadeInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-left {
+  animation: fadeInLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Slide in from the right */
+@keyframes fadeInRight {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-right {
+  animation: fadeInRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Pure fade (no movement) — good for headings that are already large */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.animate-fade {
+  animation: fadeIn 0.7s ease both;
+}
+
+/* Scale-up + fade (CTA band, photo card overlay) */
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Gentle floating animation for cards / badges */
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float {
+  animation: floatGentle 4s ease-in-out infinite;
+}
+
+/* Pulse glow for indicator badges */
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(35, 102, 80, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(35, 102, 80, 0);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2.5s infinite;
+}
+
+/* Card hover lift helper */
+.card-hover-lift {
+  transition: transform 0.3s cubic-bezier(0.2, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.2, 0, 0.2, 1);
+}
+.card-hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px -8px rgba(20, 38, 31, 0.12);
+}
+
+/* Accessible focus visible utility */
+.accessible-focus:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #236650;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .anim-hidden,
+  .animate-fade-up,
+  .animate-fade-left,
+  .animate-fade-right,
+  .animate-fade,
+  .animate-scale-in,
+  .animate-float,
+  .animate-pulse-glow,
+  .card-hover-lift {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
