@@ -1,0 +1,171 @@
+import { CommonModule } from '@angular/common';
+import { Component, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  IssueReport,
+  ReportStatus,
+  ReportsService
+} from '../../../core/services/reports.service';
+import { AnimateOnScrollDirective } from '../../../shared/directives/animate-on-scroll.directive';
+import { ReportsFooterComponent } from '../components/reports-footer/reports-footer';
+import { ReportsHeaderComponent } from '../components/reports-header/reports-header';
+
+export type StatusFilter = 'all' | ReportStatus;
+
+@Component({
+  selector: 'app-track-reports',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink,
+    ReportsHeaderComponent,
+    ReportsFooterComponent,
+    AnimateOnScrollDirective
+  ],
+  templateUrl: './track-reports.html'
+})
+export class TrackReportsComponent {
+  private readonly reportsService = inject(ReportsService);
+  private readonly route = inject(ActivatedRoute);
+
+  @ViewChild('detailPanel') private detailPanel?: ElementRef<HTMLElement>;
+
+  readonly reports = this.reportsService.reports;
+  readonly counts = this.reportsService.statusCounts;
+
+  readonly searchQuery = signal('');
+  readonly statusFilter = signal<StatusFilter>('all');
+  readonly selectedReportId = signal<string | null>(this.reports()[0]?.id ?? null);
+  readonly createdBannerId = signal<string | null>(null);
+
+  readonly filteredReports = computed(() => {
+    const filter = this.statusFilter();
+    const query = this.searchQuery().trim().toLowerCase();
+
+    return this.reports().filter((report) => {
+      const matchesStatus = filter === 'all' || report.status === filter;
+      if (!matchesStatus) return false;
+
+      if (!query) return true;
+      return (
+        report.title.toLowerCase().includes(query) ||
+        report.id.toLowerCase().includes(query) ||
+        report.locationLabel.toLowerCase().includes(query) ||
+        report.categoryLabel.toLowerCase().includes(query)
+      );
+    });
+  });
+
+  readonly selectedReport = computed<IssueReport | null>(() => {
+    const id = this.selectedReportId();
+    const filtered = this.filteredReports();
+    if (id) {
+      const inFiltered = filtered.find((r) => r.id === id);
+      if (inFiltered) return inFiltered;
+    }
+    if (filtered.length > 0) return filtered[0];
+    if (id) {
+      return this.reports().find((r) => r.id === id) ?? null;
+    }
+    return this.reports()[0] ?? null;
+  });
+
+  constructor() {
+    this.route.queryParams.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const selected = typeof params['selected'] === 'string' ? params['selected'] : null;
+      const created = typeof params['created'] === 'string' ? params['created'] : null;
+
+      if (selected && this.reports().some((r) => r.id === selected)) {
+        this.selectedReportId.set(selected);
+        this.statusFilter.set('all');
+        this.searchQuery.set('');
+      }
+      if (created && this.reports().some((r) => r.id === created)) {
+        this.createdBannerId.set(created);
+      }
+    });
+  }
+
+  onSearchInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.searchQuery.set(value.slice(0, 100));
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+  }
+
+  setStatusFilter(filter: StatusFilter): void {
+    this.statusFilter.set(filter);
+  }
+
+  toggleSummaryFilter(status: ReportStatus): void {
+    this.statusFilter.update((current) => (current === status ? 'all' : status));
+  }
+
+  resetFilters(): void {
+    this.statusFilter.set('all');
+    this.searchQuery.set('');
+  }
+
+  loadSampleReports(): void {
+    const loaded = this.reportsService.loadDemoReports();
+    if (loaded.length > 0 && !this.selectedReportId()) {
+      this.selectedReportId.set(loaded[0].id);
+    }
+  }
+
+  selectReport(reportId: string, scrollOnCompact = false): void {
+    this.selectedReportId.set(reportId);
+    if (scrollOnCompact && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      this.detailPanel?.nativeElement?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+      });
+    }
+  }
+
+  dismissCreatedBanner(): void {
+    this.createdBannerId.set(null);
+  }
+
+  getStatusLabel(status: ReportStatus): string {
+    switch (status) {
+      case 'received':
+        return 'Received';
+      case 'assigned':
+        return 'Assigned';
+      case 'in_progress':
+        return 'In progress';
+      case 'resolved':
+        return 'Resolved';
+    }
+  }
+
+  getStatusHeadline(status: ReportStatus): string {
+    switch (status) {
+      case 'received':
+        return "We've logged your report.";
+      case 'assigned':
+        return 'Sent to the right local team.';
+      case 'in_progress':
+        return 'Your report is moving forward.';
+      case 'resolved':
+        return 'This issue has been resolved.';
+    }
+  }
+
+  getStatusBadgeClass(status: ReportStatus): string {
+    switch (status) {
+      case 'received':
+        return 'bg-[#e6f3ec] text-[#1f6a4b]';
+      case 'assigned':
+        return 'bg-[#e8f0ec] text-[#25493b]';
+      case 'in_progress':
+        return 'bg-[#fef3c7] text-[#92400e]';
+      case 'resolved':
+        return 'bg-[#dcfce7] text-[#166534]';
+    }
+  }
+}

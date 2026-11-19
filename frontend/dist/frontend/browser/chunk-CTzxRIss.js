@@ -1,0 +1,1 @@
+import{Et as ve,I as R,c as Br,ut as h}from"./main-CHKRFVTR.js";function w(t){t||(t=h(ve));let i=new R(e=>{if(t.destroyed){e.next();return}return t.onDestroy(e.next.bind(e))});return e=>e.pipe(Br(i))}export{w as t};

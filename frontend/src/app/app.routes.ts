@@ -38,6 +38,25 @@ export const routes: Routes = [
     title: 'How It Works · Fixpoint'
   },
 
+  // Reports UI pages
+  {
+    path: 'reports/new',
+    loadComponent: () =>
+      import('./features/reports/report-issue/report-issue').then((m) => m.ReportIssueComponent),
+    title: 'Report an Issue · Fixpoint'
+  },
+  {
+    path: 'dashboard/reports',
+    loadComponent: () =>
+      import('./features/reports/track-reports/track-reports').then((m) => m.TrackReportsComponent),
+    title: 'Track My Reports · Fixpoint'
+  },
+  {
+    path: 'reports',
+    pathMatch: 'full',
+    redirectTo: 'dashboard/reports'
+  },
+
   // Wildcard route - redirect to login
   {
     path: '**',
