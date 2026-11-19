@@ -2,27 +2,39 @@ package com.example.backend.service;
 
 import com.example.backend.dto.AuthResponse;
 import com.example.backend.dto.LoginRequest;
+import com.example.backend.dto.MessageResponse;
 import com.example.backend.dto.RegisterRequest;
+import com.example.backend.dto.ResetPasswordRequest;
 import com.example.backend.dto.UserResponse;
 import com.example.backend.exception.ApiException;
 import com.example.backend.model.Role;
 import com.example.backend.model.User;
 import com.example.backend.security.JwtService;
+import com.example.backend.security.LoginRoleMatcher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 @Service
 public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final UserService userService;
+    private final EmailActionService emailActionService;
     private final String fakeHash;
 
-    public AuthService(UserService userService, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(
+            UserService userService,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            EmailActionService emailActionService) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.emailActionService = emailActionService;
         this.fakeHash = passwordEncoder.encode("fake-password");
     }
 
@@ -34,19 +46,67 @@ public class AuthService {
                 UserResponse.from(user));
     }
 
-    public AuthResponse register(RegisterRequest request) {
-        User user = userService.createUser(
-                request.fullName(),
-                request.email(),
-                request.password(),
-                request.phone(),
-                request.governorate(),
-                Role.RESIDENT);
-        return buildResponse(user);
+    @Transactional
+    public MessageResponse register(RegisterRequest request) {
+        Optional<User> existing = userService.findByEmail(request.email());
+        if (existing.isPresent()) {
+            User user = existing.get();
+            if (!user.isActive() || user.isEmailVerified()) {
+                throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists.");
+            }
+            emailActionService.sendVerificationEmail(user);
+            return new MessageResponse("Check your email for a link to verify your account.");
+        }
+
+        User user = userService.createUser(request.fullName(), request.email(), request.password(),
+                request.phone(), request.governorate(), Role.RESIDENT);
+        emailActionService.sendVerificationEmail(user);
+        return new MessageResponse("Check your email for a link to verify your account.");
+    }
+
+    @Transactional
+    public MessageResponse verifyEmail(String token) {
+        User user = emailActionService.consumeToken(token, AuthActionTokenStore.Purpose.EMAIL_VERIFICATION);
+        if (!user.isEmailVerified()) {
+            user.setEmailVerified(true);
+            userService.save(user);
+        }
+        return new MessageResponse("Your email has been verified. You can now log in.");
+    }
+
+    @Transactional
+    public MessageResponse resendVerification(String email) {
+        userService.findByEmail(email)
+                .filter(user -> user.isActive() && !user.isEmailVerified())
+                .ifPresent(emailActionService::sendVerificationEmail);
+        return new MessageResponse("If an unverified account exists for that email, a verification link is on its way.");
+    }
+
+    @Transactional
+    public MessageResponse requestPasswordReset(String email) {
+        userService.findByEmail(email)
+                .filter(User::isActive)
+                .ifPresent(emailActionService::sendPasswordResetEmail);
+        return new MessageResponse("If an account exists for that email, a password reset link is on its way.");
+    }
+
+    @Transactional
+    public MessageResponse resetPassword(ResetPasswordRequest request) {
+        User user = emailActionService.consumeToken(request.token(), AuthActionTokenStore.Purpose.PASSWORD_RESET);
+        if (!user.isActive()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "This account is not active.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        userService.save(user);
+        return new MessageResponse("Your password has been reset. You can now log in.");
     }
 
     public UserResponse getCurrentUser(String userId) {
-        return UserResponse.from(userService.getById(Long.valueOf(userId)));
+        try {
+            return UserResponse.from(userService.getById(Long.valueOf(userId)));
+        } catch (NumberFormatException exception) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "This account no longer exists");
+        }
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -57,24 +117,17 @@ public class AuthService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Incorrect email or password.");
         }
 
-        if (request.role() != null && !request.role().isBlank()) {
-            validateRoleMatch(user.getRole(), request.role().trim());
+        if (!user.isEmailVerified()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Verify your email before logging in.");
+        }
+
+        if (request.role() != null && !request.role().isBlank()
+                && !LoginRoleMatcher.matches(user.getRole(), request.role())) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "This account does not have access for role: " + request.role().trim());
         }
 
         userService.recordLogin(user);
         return buildResponse(user);
-    }
-
-    private void validateRoleMatch(Role actualRole, String requestedRole) {
-        String normalized = requestedRole.toUpperCase();
-        boolean matches = switch (normalized) {
-            case "USER", "RESIDENT" -> actualRole == Role.RESIDENT;
-            case "OPERATOR", "EMPLOYEE", "STAFF" -> actualRole == Role.EMPLOYEE;
-            case "SYSTEM_ADMIN", "ADMIN" -> actualRole == Role.ADMIN;
-            default -> actualRole.name().equalsIgnoreCase(normalized);
-        };
-        if (!matches) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "This account does not have access for role: " + requestedRole);
-        }
     }
 }

@@ -51,6 +51,9 @@ public class UserService {
     }
 
     public UserResponse createStaff(CreateStaffRequest request) {
+        if (request.role() != Role.ADMIN && request.role() != Role.EMPLOYEE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Staff accounts must be an employee or an admin.");
+        }
         User user = createUser(
                 request.fullName(),
                 request.email(),
@@ -59,6 +62,8 @@ public class UserService {
                 request.governorate(),
                 request.role()
         );
+        user.setEmailVerified(true);
+        user = userRepository.save(user);
         return UserResponse.from(user);
     }
 
@@ -74,5 +79,9 @@ public class UserService {
     public void recordLogin(User user) {
         user.recordLogin();
         userRepository.save(user);
+    }
+
+    public User save(User user) {
+        return userRepository.save(user);
     }
 }
