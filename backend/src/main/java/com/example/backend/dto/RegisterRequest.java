@@ -16,6 +16,7 @@ public record RegisterRequest(
 
         @NotBlank(message = "Enter a password.")
         @Size(min = 8, max = 72, message = "Use 8 to 72 characters.")
+        @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$", message = "Include a letter and a number.")
         String password,
 
         @JsonAlias({"phoneNumber", "phone"})
@@ -25,6 +26,13 @@ public record RegisterRequest(
         @JsonAlias({"governorate", "governate"})
         String governorate
 ) {
+    public RegisterRequest {
+        fullName = fullName == null ? null : fullName.trim();
+        email = email == null ? null : email.trim().toLowerCase();
+        phone = phone == null || phone.isBlank() ? null : phone.trim();
+        governorate = governorate == null || governorate.isBlank() ? null : governorate.trim();
+    }
+
     public RegisterRequest(String fullName, String email, String password, String phone) {
         this(fullName, email, password, phone, null);
     }

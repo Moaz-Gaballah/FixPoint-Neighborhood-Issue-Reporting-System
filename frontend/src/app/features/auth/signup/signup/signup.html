@@ -9,6 +9,27 @@
     <p class="mt-2.5 text-sm text-[#61736a]">Create an account. Be part of the change.</p>
   </header>
 
+  @if (registeredEmail(); as emailAddress) {
+    <div role="status" class="rounded-xl border border-[#cfe3d9] bg-[#eef6f1] p-4 text-sm leading-relaxed text-[#1c5340]">
+      <p class="font-semibold">Check your inbox to verify your email.</p>
+      <p class="mt-1">We sent a verification link to {{ emailAddress }}. You can log in after verifying your account.</p>
+      @if (errorMessage(); as message) {
+        <p role="alert" class="mt-3 text-red-700">{{ message }}</p>
+      }
+      @if (verificationResent()) {
+        <p class="mt-3 font-semibold">If your account still needs verification, a new link is on its way.</p>
+      } @else {
+        <button
+          type="button"
+          (click)="resendVerification()"
+          [disabled]="isResendingVerification()"
+          class="mt-3 font-bold underline underline-offset-2 disabled:opacity-60"
+        >
+          {{ isResendingVerification() ? 'Sending...' : 'Resend verification email' }}
+        </button>
+      }
+    </div>
+  } @else {
   <button
     type="button"
     (click)="onGoogleSignup()"
@@ -246,6 +267,7 @@
       }
     </button>
   </form>
+  }
 
   <p class="mt-6 text-center text-[13px] text-[#5a6b63]">
     Already have an account?

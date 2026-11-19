@@ -1,7 +1,6 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
 import { AuthService } from '../../../core/services/auth';
 
 @Component({
@@ -46,6 +45,8 @@ export class OAuthCallbackComponent implements OnInit {
     if (error) {
       if (error === 'account_disabled') {
         this.errorMessage.set('Your account has been deactivated. Please contact support.');
+      } else if (error === 'email_not_verified') {
+        this.errorMessage.set('Google could not confirm this email address. Try another account.');
       } else {
         this.errorMessage.set('Google sign-in could not be completed. Please try again.');
       }
@@ -62,12 +63,15 @@ export class OAuthCallbackComponent implements OnInit {
 
       this.authService
         .fetchCurrentUser()
-        .pipe(
-          catchError(() => of(null)),
-          takeUntilDestroyed(this.destroyRef)
-        )
-        .subscribe(() => {
-          void this.router.navigate(['/landing']);
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            void this.router.navigate(['/landing']);
+          },
+          error: () => {
+            this.authService.logout();
+            this.errorMessage.set('We could not finish signing you in. Please try again.');
+          }
         });
     } else {
       this.errorMessage.set('No authentication token received from provider.');

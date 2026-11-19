@@ -2,7 +2,6 @@ package com.example.backend.security;
 
 import com.example.backend.model.Role;
 import com.example.backend.model.User;
-import com.example.backend.repository.UserRepository;
 import com.example.backend.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -11,27 +10,25 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
-import java.util.Optional;
+import java.util.UUID;
 
 @Component
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final JwtService jwtService;
-    private final UserRepository userRepository;
     private final UserService userService;
     private final String frontendUrl;
 
     public OAuth2SuccessHandler(
             JwtService jwtService,
-            UserRepository userRepository,
             UserService userService,
-            @Value("${fixpoint.cors.allowed-origins}") String frontendUrl) {
+            @Value("${fixpoint.frontend-url}") String frontendUrl) {
         this.jwtService = jwtService;
-        this.userRepository = userRepository;
         this.userService = userService;
-        this.frontendUrl = frontendUrl.split(",")[0].trim();
+        this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
     @Override
@@ -44,20 +41,39 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         String email = oauthUser.getAttribute("email");
         String name = oauthUser.getAttribute("name");
         String googleId = oauthUser.getAttribute("sub");
+        Boolean emailVerified = oauthUser.getAttribute("email_verified");
 
-        Optional<User> existing = userRepository.findByEmail(email.toLowerCase());
-        User user = existing.orElseGet(() -> {
-            User newUser = new User(name, email.toLowerCase(), "GOOGLE_SSO_" + googleId, Role.RESIDENT);
-            newUser.setIsActive(true);
-            return userRepository.save(newUser);
-        });
-
-        if (!user.isActive()) {
-            response.sendRedirect(frontendUrl + "/auth/callback?error=account_disabled");
+        if (email == null || name == null || googleId == null || !Boolean.TRUE.equals(emailVerified)) {
+            redirect(response, "error", "email_not_verified");
             return;
         }
 
-        String token = jwtService.createToken(user);
-        response.sendRedirect(frontendUrl + "/auth/callback?token=" + token);
+        email = email.trim().toLowerCase();
+        User existing = userService.findByEmail(email).orElse(null);
+        User user = existing != null
+                ? existing
+                : userService.createUser(name, email, UUID.randomUUID().toString(), null, Role.RESIDENT);
+
+        if (!user.isActive()) {
+            redirect(response, "error", "account_disabled");
+            return;
+        }
+
+        if (!user.isEmailVerified()) {
+            user.setEmailVerified(true);
+            userService.save(user);
+        }
+
+        redirect(response, "token", jwtService.createToken(user));
+    }
+
+    private void redirect(HttpServletResponse response, String queryName, String queryValue) throws IOException {
+        String target = UriComponentsBuilder.fromUriString(frontendUrl)
+                .path("/auth/callback")
+                .queryParam(queryName, queryValue)
+                .build()
+                .encode()
+                .toUriString();
+        response.sendRedirect(target);
     }
 }

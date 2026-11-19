@@ -2,7 +2,9 @@ package com.example.backend.service;
 
 import com.example.backend.dto.AuthResponse;
 import com.example.backend.dto.LoginRequest;
+import com.example.backend.dto.MessageResponse;
 import com.example.backend.dto.RegisterRequest;
+import com.example.backend.dto.ResetPasswordRequest;
 import com.example.backend.exception.ApiException;
 import com.example.backend.model.Role;
 import com.example.backend.model.User;
@@ -28,6 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,6 +45,9 @@ class AuthServiceTest {
 
     @Mock
     private JwtService jwtService;
+
+    @Mock
+    private EmailActionService emailActionService;
 
     @InjectMocks
     private AuthService authService;
@@ -59,25 +65,23 @@ class AuthServiceTest {
     }
 
     @Test
-    void register_createsUserAndReturnsToken() {
+    void register_createsUserAndSendsVerificationEmail() {
         RegisterRequest req = new RegisterRequest("John Doe", "john@example.com", RAW_PASSWORD, "555-1234");
         User user = new User(req.fullName(), req.email(), ENCODED_PASSWORD, Role.RESIDENT);
 
         when(userService.createUser(any(), any(), any(), any(), any(), any()))
                 .thenReturn(user);
-        when(jwtService.createToken(user)).thenReturn(JWT_TOKEN);
-        when(jwtService.getLifetimeSeconds()).thenReturn(900L);
-
-        AuthResponse response = authService.register(req);
+        MessageResponse response = authService.register(req);
 
         assertNotNull(response);
-        assertEquals(JWT_TOKEN, response.token());
+        assertEquals("Check your email for a link to verify your account.", response.message());
+        verify(emailActionService).sendVerificationEmail(user);
         verify(userService).createUser(
                 eq(req.fullName()), eq(req.email()), eq(req.password()), eq(req.phone()), eq(req.governorate()), eq(Role.RESIDENT));
     }
 
     @Test
-    void register_withGovernorate_createsUserAndReturnsToken() {
+    void register_withGovernorate_createsUserAndSendsVerificationEmail() {
         RegisterRequest req = new RegisterRequest("Jane Doe", "jane@example.com", RAW_PASSWORD, "01012345678", "Cairo");
         User user = new User(req.fullName(), req.email(), ENCODED_PASSWORD, Role.RESIDENT);
         user.setGovernorate("Cairo");
@@ -85,17 +89,38 @@ class AuthServiceTest {
 
         when(userService.createUser(any(), any(), any(), any(), any(), any()))
                 .thenReturn(user);
-        when(jwtService.createToken(user)).thenReturn(JWT_TOKEN);
-        when(jwtService.getLifetimeSeconds()).thenReturn(900L);
-
-        AuthResponse response = authService.register(req);
+        MessageResponse response = authService.register(req);
 
         assertNotNull(response);
-        assertEquals(JWT_TOKEN, response.token());
-        assertEquals("Cairo", response.userResponse().governorate());
-        assertEquals("01012345678", response.userResponse().phone());
+        assertEquals("Check your email for a link to verify your account.", response.message());
         verify(userService).createUser(
                 eq("Jane Doe"), eq("jane@example.com"), eq(RAW_PASSWORD), eq("01012345678"), eq("Cairo"), eq(Role.RESIDENT));
+    }
+
+    @Test
+    void register_existingUnverifiedUser_resendsVerificationInsteadOfCreatingAnotherAccount() {
+        RegisterRequest request = new RegisterRequest("Alex Morgan", "alex@example.com", RAW_PASSWORD, "555-1234");
+        User user = new User(request.fullName(), request.email(), ENCODED_PASSWORD, Role.RESIDENT);
+        when(userService.findByEmail(request.email())).thenReturn(Optional.of(user));
+
+        MessageResponse response = authService.register(request);
+
+        assertEquals("Check your email for a link to verify your account.", response.message());
+        verify(userService, never()).createUser(any(), any(), any(), any(), any(), any());
+        verify(emailActionService).sendVerificationEmail(user);
+    }
+
+    @Test
+    void register_existingVerifiedUser_throwsConflict() {
+        RegisterRequest request = new RegisterRequest("Alex Morgan", "alex@example.com", RAW_PASSWORD, "555-1234");
+        User user = new User(request.fullName(), request.email(), ENCODED_PASSWORD, Role.RESIDENT);
+        user.setEmailVerified(true);
+        when(userService.findByEmail(request.email())).thenReturn(Optional.of(user));
+
+        ApiException exception = assertThrows(ApiException.class, () -> authService.register(request));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verify(emailActionService, never()).sendVerificationEmail(any());
     }
 
     @Test
@@ -105,6 +130,7 @@ class AuthServiceTest {
         User user = new User();
         user.setPasswordHash(ENCODED_PASSWORD);
         user.setIsActive(true);
+        user.setEmailVerified(true);
 
         when(userService.findByEmail(req.email())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
@@ -165,6 +191,7 @@ class AuthServiceTest {
         User user = new User();
         user.setPasswordHash(ENCODED_PASSWORD);
         user.setIsActive(true);
+        user.setEmailVerified(true);
         user.setRole(Role.RESIDENT);
 
         when(userService.findByEmail(req.email())).thenReturn(Optional.of(user));
@@ -185,6 +212,7 @@ class AuthServiceTest {
         User user = new User();
         user.setPasswordHash(ENCODED_PASSWORD);
         user.setIsActive(true);
+        user.setEmailVerified(true);
         user.setRole(Role.RESIDENT);
 
         when(userService.findByEmail(req.email())).thenReturn(Optional.of(user));
@@ -192,5 +220,69 @@ class AuthServiceTest {
 
         ApiException ex = assertThrows(ApiException.class, () -> authService.login(req));
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+    }
+
+    @Test
+    void login_unverifiedEmail_throws403() {
+        LoginRequest req = new LoginRequest("user@example.com", RAW_PASSWORD);
+        User user = new User();
+        user.setPasswordHash(ENCODED_PASSWORD);
+        user.setIsActive(true);
+
+        when(userService.findByEmail(req.email())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
+
+        ApiException ex = assertThrows(ApiException.class, () -> authService.login(req));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        assertEquals("Verify your email before logging in.", ex.getMessage());
+    }
+
+    @Test
+    void verifyEmail_marksTheAccountAsVerified() {
+        User user = new User();
+        when(emailActionService.consumeToken("valid-token", AuthActionTokenStore.Purpose.EMAIL_VERIFICATION))
+                .thenReturn(user);
+
+        MessageResponse response = authService.verifyEmail("valid-token");
+
+        assertEquals("Your email has been verified. You can now log in.", response.message());
+        assertEquals(true, user.isEmailVerified());
+        verify(userService).save(user);
+    }
+
+    @Test
+    void resetPassword_consumesResetTokenAndStoresEncodedPassword() {
+        User user = new User();
+        when(emailActionService.consumeToken("valid-token", AuthActionTokenStore.Purpose.PASSWORD_RESET))
+                .thenReturn(user);
+        when(passwordEncoder.encode("new-password")).thenReturn("new-encoded-password");
+
+        MessageResponse response = authService.resetPassword(new ResetPasswordRequest("valid-token", "new-password"));
+
+        assertEquals("Your password has been reset. You can now log in.", response.message());
+        assertEquals("new-encoded-password", user.getPasswordHash());
+        verify(userService).save(user);
+    }
+
+    @Test
+    void requestPasswordReset_returnsSameMessageForUnknownEmail() {
+        when(userService.findByEmail("missing@example.com")).thenReturn(Optional.empty());
+
+        MessageResponse response = authService.requestPasswordReset("missing@example.com");
+
+        assertEquals("If an account exists for that email, a password reset link is on its way.",
+                response.message());
+        verify(emailActionService, never()).sendPasswordResetEmail(any());
+    }
+
+    @Test
+    void resendVerification_returnsSameMessageForUnknownEmail() {
+        when(userService.findByEmail("missing@example.com")).thenReturn(Optional.empty());
+
+        MessageResponse response = authService.resendVerification("missing@example.com");
+
+        assertEquals("If an unverified account exists for that email, a verification link is on its way.",
+                response.message());
+        verify(emailActionService, never()).sendVerificationEmail(any());
     }
 }

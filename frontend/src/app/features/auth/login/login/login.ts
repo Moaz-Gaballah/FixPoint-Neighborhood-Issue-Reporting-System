@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, UserRole } from '../../../../core/services/auth';
 
 interface LoginForm {
@@ -19,6 +20,8 @@ interface LoginForm {
 export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly showPassword = signal<boolean>(false);
   readonly isSubmitting = signal<boolean>(false);
@@ -56,6 +59,9 @@ export class LoginComponent {
       return;
     }
 
+    const emailControl = this.loginForm.controls.email;
+    emailControl.setValue(emailControl.value.trim());
+
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -73,10 +79,11 @@ export class LoginComponent {
         role: formValues.role,
         rememberMe: formValues.rememberMe
       })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.isSubmitting.set(false);
-          void this.router.navigate(['/landing']);
+          void this.router.navigateByUrl(this.destination());
         },
         error: (err: unknown) => {
           this.isSubmitting.set(false);
@@ -91,5 +98,13 @@ export class LoginComponent {
 
   onGoogleLogin(): void {
     this.authService.loginWithGoogle();
+  }
+
+  private destination(): string {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//')) {
+      return returnUrl;
+    }
+    return '/landing';
   }
 }

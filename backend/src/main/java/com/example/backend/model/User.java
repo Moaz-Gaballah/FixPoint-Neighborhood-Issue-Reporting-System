@@ -69,6 +69,10 @@ public class User {
         this.isActive = isActive;
     }
 
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
     public void recordLogin() {
         this.lastLoginAt = Instant.now();
     }

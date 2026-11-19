@@ -1,28 +1,51 @@
 import { Routes } from '@angular/router';
+import { authGuard, entryRedirectGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
-  // Default route redirects to login
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+    canActivate: [entryRedirectGuard],
+    children: []
   },
 
-  // Landing/Home page (protected - requires authentication)
   {
     path: 'landing',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/landing/landing').then((m) => m.LandingComponent),
     title: 'Welcome · Fixpoint'
   },
 
-  // Authentication routes (login, signup, forgot-password)
+  // Reports UI - dedicated components
+  {
+    path: 'reports/new',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/reports/report-issue/report-issue').then((m) => m.ReportIssueComponent),
+    title: 'Report an Issue · Fixpoint'
+  },
+
+  {
+    path: 'dashboard/reports',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/reports/track-reports/track-reports').then((m) => m.TrackReportsComponent),
+    title: 'Track My Reports · Fixpoint'
+  },
+
+  {
+    path: 'reports',
+    pathMatch: 'full',
+    redirectTo: 'dashboard/reports'
+  },
+
+  // Authentication routes
   {
     path: '',
     loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
   },
 
-  // OAuth callback route (outside auth layout)
   {
     path: 'auth/callback',
     loadComponent: () =>
@@ -38,28 +61,10 @@ export const routes: Routes = [
     title: 'How It Works · Fixpoint'
   },
 
-  // Reports UI pages
-  {
-    path: 'reports/new',
-    loadComponent: () =>
-      import('./features/reports/report-issue/report-issue').then((m) => m.ReportIssueComponent),
-    title: 'Report an Issue · Fixpoint'
-  },
-  {
-    path: 'dashboard/reports',
-    loadComponent: () =>
-      import('./features/reports/track-reports/track-reports').then((m) => m.TrackReportsComponent),
-    title: 'Track My Reports · Fixpoint'
-  },
-  {
-    path: 'reports',
-    pathMatch: 'full',
-    redirectTo: 'dashboard/reports'
-  },
-
-  // Wildcard route - redirect to login
+  // Wildcard route - redirect to entry handler
   {
     path: '**',
-    redirectTo: 'login'
+    canActivate: [entryRedirectGuard],
+    children: []
   }
 ];

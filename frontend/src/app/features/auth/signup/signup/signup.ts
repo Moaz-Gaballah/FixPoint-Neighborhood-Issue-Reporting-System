@@ -2,9 +2,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_PATTERN } from '../../../../core/auth/password-policy';
 import { AuthService } from '../../../../core/services/auth';
 
 interface SignupForm {
@@ -16,7 +17,6 @@ interface SignupForm {
   acceptTerms: FormControl<boolean>;
 }
 
-const LETTER_AND_NUMBER = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 const PHONE_NUMBER = /^\d{11}$/;
 
 @Component({
@@ -27,12 +27,14 @@ const PHONE_NUMBER = /^\d{11}$/;
 })
 export class Signup {
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly showPassword = signal(false);
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly registeredEmail = signal<string | null>(null);
+  protected readonly isResendingVerification = signal(false);
+  protected readonly verificationResent = signal(false);
   protected readonly governorates = [
     'Cairo',
     'Alexandria',
@@ -82,7 +84,12 @@ export class Signup {
     }),
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(8), Validators.pattern(LETTER_AND_NUMBER)],
+      validators: [
+        Validators.required,
+        Validators.minLength(PASSWORD_MIN_LENGTH),
+        Validators.maxLength(PASSWORD_MAX_LENGTH),
+        Validators.pattern(PASSWORD_PATTERN),
+      ],
     }),
     acceptTerms: new FormControl(false, {
       nonNullable: true,
@@ -98,6 +105,9 @@ export class Signup {
     if (this.isSubmitting()) {
       return;
     }
+
+    const emailControl = this.form.controls.email;
+    emailControl.setValue(emailControl.value.trim());
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -122,7 +132,27 @@ export class Signup {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => void this.router.navigate(['/landing']),
+        next: () => this.registeredEmail.set(email.trim()),
+        error: (error: unknown) => this.errorMessage.set(this.toMessage(error)),
+      });
+  }
+
+  protected resendVerification(): void {
+    const email = this.registeredEmail();
+    if (!email || this.isResendingVerification()) {
+      return;
+    }
+
+    this.errorMessage.set(null);
+    this.isResendingVerification.set(true);
+    this.auth
+      .resendVerification(email)
+      .pipe(
+        finalize(() => this.isResendingVerification.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.verificationResent.set(true),
         error: (error: unknown) => this.errorMessage.set(this.toMessage(error)),
       });
   }

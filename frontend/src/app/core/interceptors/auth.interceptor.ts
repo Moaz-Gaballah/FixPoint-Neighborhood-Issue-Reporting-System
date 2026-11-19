@@ -1,15 +1,22 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-
-const API_ORIGIN = 'http://localhost:8080';
+import { API_ORIGIN } from '../config/api.config';
+import { readStoredToken } from '../auth/auth-session';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith(API_ORIGIN) || req.headers.has('Authorization')) {
+  const requestUrl = absoluteUrl(req.url);
+  if (!requestUrl) {
     return next(req);
   }
 
-  const token =
-    localStorage.getItem('fixpoint_token') || sessionStorage.getItem('fixpoint_token');
+  const isBackendRequest = requestUrl.origin === API_ORIGIN;
+  const isPublicAuthRequest =
+    requestUrl.pathname.startsWith('/auth/') && requestUrl.pathname !== '/auth/me';
 
+  if (!isBackendRequest || isPublicAuthRequest || req.headers.has('Authorization')) {
+    return next(req);
+  }
+
+  const token = readStoredToken();
   if (!token) {
     return next(req);
   }
@@ -22,3 +29,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     })
   );
 };
+
+function absoluteUrl(url: string): URL | null {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
