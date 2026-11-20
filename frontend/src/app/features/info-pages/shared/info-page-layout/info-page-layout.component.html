@@ -1,0 +1,80 @@
+<!-- Skip to main content link (first focusable element) -->
+<a href="#main-content"
+   class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#236650] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none">
+  Skip to main content
+</a>
+
+<!-- Sticky navigation header -->
+<nav aria-label="Site navigation"
+     class="sticky top-0 z-50 border-b border-[#e8ebe5] bg-white/95 backdrop-blur-sm">
+  <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3.5 sm:px-6 sm:py-4 lg:px-12">
+
+    <!-- Logo -->
+    <a routerLink="/landing"
+       class="flex shrink-0 items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2 rounded-lg">
+      <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#236650] text-white shadow-xs">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.25 10.75l1.9 1.9 3.6-3.9" />
+        </svg>
+      </span>
+      <span class="flex items-center gap-1.5 text-xl font-bold tracking-tight text-[#16362b] sm:text-2xl">
+        fixpoint
+        <span class="mt-1 h-1.5 w-1.5 rounded-full bg-[#236650]"></span>
+      </span>
+    </a>
+
+    <!-- Back to home link -->
+    <a routerLink="/landing"
+       class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[#506359] transition-colors hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2">
+      <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+      </svg>
+      Back to home
+    </a>
+  </div>
+</nav>
+
+<!-- Main content slot -->
+<main id="main-content" role="main" class="min-h-screen bg-[#fcfbf8] font-sans text-[#14261f] antialiased selection:bg-[#236650] selection:text-white">
+  <ng-content />
+</main>
+
+<!-- Footer -->
+<footer role="contentinfo" class="border-t border-[#e4e8e1] bg-white px-5 py-8 sm:px-6 lg:px-12">
+  <div class="mx-auto max-w-7xl space-y-4">
+    
+    <!-- Info pages navigation -->
+    <nav aria-label="Legal and information pages" class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
+      <a routerLink="/terms"
+         class="font-semibold underline underline-offset-2 text-[#506359] hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+        Terms of Service
+      </a>
+      <span class="text-[#c8d3cc]" aria-hidden="true">•</span>
+      <a routerLink="/privacy"
+         class="font-semibold underline underline-offset-2 text-[#506359] hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+        Privacy Policy
+      </a>
+      <span class="text-[#c8d3cc]" aria-hidden="true">•</span>
+      <a routerLink="/faq"
+         class="font-semibold underline underline-offset-2 text-[#506359] hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+        FAQ
+      </a>
+      <span class="text-[#c8d3cc]" aria-hidden="true">•</span>
+      <a routerLink="/about"
+         class="font-semibold underline underline-offset-2 text-[#506359] hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+        About Us
+      </a>
+      <span class="text-[#c8d3cc]" aria-hidden="true">•</span>
+      <a routerLink="/contact"
+         class="font-semibold underline underline-offset-2 text-[#506359] hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+        Contact
+      </a>
+    </nav>
+    
+    <!-- Copyright notice -->
+    <div class="text-center text-xs text-[#61736a]">
+      <p>&copy; {{ currentYear }} Fixpoint</p>
+    </div>
+  </div>
+</footer>
