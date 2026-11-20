@@ -1,0 +1,162 @@
+<nav aria-label="Site navigation" class="sticky top-0 z-50 border-b border-[#e8ebe5] bg-white/95 backdrop-blur-sm">
+  <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3.5 sm:px-6 sm:py-4 lg:px-12">
+    <div class="flex items-center gap-6 lg:gap-10">
+      <a
+        routerLink="/landing"
+        class="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2"
+      >
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#236650] text-white shadow-xs">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.25 10.75l1.9 1.9 3.6-3.9" />
+          </svg>
+        </span>
+        <span class="flex items-center gap-1.5 text-xl font-bold tracking-tight text-[#16362b] sm:text-2xl">
+          fixpoint
+          <span class="mt-1 h-1.5 w-1.5 rounded-full bg-[#236650]"></span>
+        </span>
+      </a>
+
+      <div class="hidden items-center gap-5 whitespace-nowrap text-sm md:flex lg:gap-7 lg:text-[15px]">
+        <a
+          routerLink="/reports/new"
+          [attr.aria-current]="activePage === 'new' ? 'page' : null"
+          class="rounded-sm py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2"
+          [class]="activePage === 'new'
+            ? 'border-b-2 border-[#236650] font-semibold text-[#14261f]'
+            : 'font-medium text-[#506359] hover:text-[#236650]'"
+        >
+          Report an issue
+        </a>
+        <a
+          routerLink="/dashboard/reports"
+          [attr.aria-current]="activePage === 'track' ? 'page' : null"
+          class="rounded-sm py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2"
+          [class]="activePage === 'track'
+            ? 'border-b-2 border-[#236650] font-semibold text-[#14261f]'
+            : 'font-medium text-[#506359] hover:text-[#236650]'"
+        >
+          Track my reports
+        </a>
+      </div>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-3 lg:gap-5">
+      <a
+        routerLink="/map"
+        class="group hidden items-center gap-1 whitespace-nowrap text-sm font-semibold text-[#236650] underline underline-offset-4 transition-colors hover:text-[#1c5340] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2 md:inline-flex lg:text-[15px]"
+      >
+        <span>Explore the map</span>
+        <svg class="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+        </svg>
+      </a>
+
+      @if (currentUser(); as user) {
+        <div class="relative">
+          <button
+            type="button"
+            (click)="toggleUserMenu()"
+            [attr.aria-expanded]="userMenuOpen()"
+            aria-haspopup="menu"
+            class="flex min-h-[44px] items-center gap-2 rounded-full border border-[#dfe5e1] bg-white py-1 pl-1.5 pr-3 text-sm text-[#1c352b] shadow-2xs transition hover:border-[#236650]/50 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2"
+          >
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#236650] text-xs font-bold text-white">
+              {{ getUserInitials() }}
+            </span>
+            <span class="max-w-[105px] truncate font-semibold lg:max-w-none">{{ user.fullName || 'Neighbour' }}</span>
+            <svg
+              class="h-4 w-4 shrink-0 text-[#506359] transition-transform"
+              [class.rotate-180]="userMenuOpen()"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          @if (userMenuOpen()) {
+            <div
+              role="menu"
+              aria-label="Account menu"
+              class="absolute right-0 mt-2 w-60 rounded-2xl border border-[#dfe5e1] bg-white p-2 shadow-lg"
+            >
+              <div class="border-b border-[#eceee8] px-3 py-2.5">
+                <p class="truncate text-sm font-semibold text-[#14261f]">{{ user.fullName || 'Neighbour' }}</p>
+                @if (user.email) {
+                  <p class="truncate text-xs text-[#61736a]">{{ user.email }}</p>
+                }
+              </div>
+              <div class="mt-1 space-y-1">
+                <a
+                  routerLink="/landing"
+                  role="menuitem"
+                  (click)="closeUserMenu()"
+                  class="flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium text-[#253930] transition hover:bg-[#eef2eb]"
+                >
+                  Home
+                </a>
+                <a
+                  routerLink="/reports/new"
+                  role="menuitem"
+                  (click)="closeUserMenu()"
+                  class="flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium text-[#253930] transition hover:bg-[#eef2eb]"
+                >
+                  Report an issue
+                </a>
+                <a
+                  routerLink="/dashboard/reports"
+                  role="menuitem"
+                  (click)="closeUserMenu()"
+                  class="flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium text-[#253930] transition hover:bg-[#eef2eb]"
+                >
+                  Track my reports
+                </a>
+                <button
+                  type="button"
+                  role="menuitem"
+                  (click)="logout()"
+                  class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50"
+                >
+                  <span>Log out</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <a
+          routerLink="/login"
+          class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl border border-[#76867e] bg-white px-4 py-2 text-sm font-semibold text-[#253930] transition hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2"
+        >
+          Log in
+        </a>
+      }
+    </div>
+  </div>
+
+  <!-- Mobile secondary bar matching Figma mobile views -->
+  <div class="flex items-center justify-between border-t border-[#eef1ec] px-5 py-2.5 text-sm md:hidden">
+    @if (activePage === 'new') {
+      <a routerLink="/dashboard/reports" class="font-medium text-[#3f5148] transition-colors hover:text-[#236650]">
+        Track my reports
+      </a>
+    } @else {
+      <a routerLink="/reports/new" class="font-medium text-[#3f5148] transition-colors hover:text-[#236650]">
+        Report an issue
+      </a>
+    }
+    <a
+      routerLink="/map"
+      class="group inline-flex items-center gap-1 font-semibold text-[#236650] underline underline-offset-4 transition-colors hover:text-[#1c5340]"
+    >
+      <span>Explore the map</span>
+      <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+      </svg>
+    </a>
+  </div>
+</nav>

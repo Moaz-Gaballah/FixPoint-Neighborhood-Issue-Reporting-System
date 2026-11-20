@@ -17,30 +17,30 @@ export const routes: Routes = [
     title: 'Welcome · Fixpoint'
   },
 
+  // Reports UI - dedicated components
   {
     path: 'reports/new',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/workspace/workspace-page').then((m) => m.WorkspacePage),
-    title: 'Report an issue · Fixpoint',
-    data: {
-      heading: 'Report an issue',
-      body: 'A photo, a map pin, and one line of description will be submitted from this screen.'
-    }
+      import('./features/reports/report-issue/report-issue').then((m) => m.ReportIssueComponent),
+    title: 'Report an Issue · Fixpoint'
   },
 
   {
     path: 'dashboard/reports',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/workspace/workspace-page').then((m) => m.WorkspacePage),
-    title: 'Your reports · Fixpoint',
-    data: {
-      heading: 'Your reports',
-      body: 'Reports you send will show up here, from Received through Resolved.'
-    }
+      import('./features/reports/track-reports/track-reports').then((m) => m.TrackReportsComponent),
+    title: 'Track My Reports · Fixpoint'
   },
 
+  {
+    path: 'reports',
+    pathMatch: 'full',
+    redirectTo: 'dashboard/reports'
+  },
+
+  // Authentication routes
   {
     path: '',
     loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
@@ -53,6 +53,7 @@ export const routes: Routes = [
     title: 'Authenticating · Fixpoint'
   },
 
+  // How It Works page
   {
     path: 'how-it-works',
     loadComponent: () =>
@@ -60,6 +61,43 @@ export const routes: Routes = [
     title: 'How It Works · Fixpoint'
   },
 
+  // Info pages
+  {
+    path: 'faq',
+    loadComponent: () =>
+      import('./features/info-pages/faq/faq').then((m) => m.FaqComponent),
+    title: 'Help & FAQ · Fixpoint'
+  },
+
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./features/info-pages/terms/terms').then((m) => m.TermsComponent),
+    title: 'Terms of Service · Fixpoint'
+  },
+
+  {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./features/info-pages/privacy/privacy').then((m) => m.PrivacyComponent),
+    title: 'Privacy Policy · Fixpoint'
+  },
+
+  {
+    path: 'about',
+    loadComponent: () =>
+      import('./features/info-pages/about/about').then((m) => m.AboutComponent),
+    title: 'About Us · Fixpoint'
+  },
+
+  {
+    path: 'contact',
+    loadComponent: () =>
+      import('./features/info-pages/contact/contact').then((m) => m.ContactComponent),
+    title: 'Contact Us · Fixpoint'
+  },
+
+  // Wildcard route - redirect to entry handler
   {
     path: '**',
     canActivate: [entryRedirectGuard],

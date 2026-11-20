@@ -207,7 +207,7 @@ describe('LoginComponent', () => {
     });
 
     it('should navigate to /landing on successful login', () => {
-      const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+      const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
       component.loginForm.patchValue({
         role: 'USER',
         email: 'alex@example.com',
@@ -230,7 +230,7 @@ describe('LoginComponent', () => {
         }
       });
 
-      expect(navSpy).toHaveBeenCalledWith(['/landing']);
+      expect(navSpy).toHaveBeenCalledWith('/landing');
       expect(component.isSubmitting()).toBe(false);
     });
 

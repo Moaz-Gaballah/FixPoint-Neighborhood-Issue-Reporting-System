@@ -1,0 +1,277 @@
+<app-info-page-layout>
+
+  <!-- Hero -->
+  <section animateOnScroll animClass="animate-fade-up" [animDelay]="0"
+           class="bg-gradient-to-br from-[#1a4d3a] via-[#236650] to-[#2d7a60] px-5 py-16 sm:px-6 sm:py-20 lg:px-12 lg:py-24">
+    <div class="mx-auto max-w-3xl text-center">
+      <h1 class="font-serif text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl"
+          style="font-family: 'Newsreader', Georgia, serif;">
+        Privacy Policy
+      </h1>
+      <p class="mt-5 text-lg leading-relaxed text-[#a8d4c0] sm:text-xl">
+        Your privacy matters. Here is exactly what data FixPoint collects, how it is stored,
+        and what rights you have over it.
+      </p>
+      <p class="mt-4 text-sm text-[#7bbfa6]">
+        Last updated: <time datetime="2025-11-20">{{ lastUpdated }}</time>
+      </p>
+    </div>
+  </section>
+
+  <!-- Content sections -->
+  <div class="px-5 py-12 sm:px-6 sm:py-16 lg:px-12 lg:py-20">
+
+    <!-- 1. Data We Collect -->
+    <section animateOnScroll animClass="animate-fade-up" [animDelay]="0"
+             class="mx-auto mb-12 max-w-3xl">
+      <h2 class="mb-4 font-serif text-2xl font-semibold text-[#14261f] sm:text-3xl"
+          style="font-family: 'Newsreader', Georgia, serif;">
+        Data We Collect
+      </h2>
+      <p class="mb-4 leading-relaxed text-[#3a5248]">
+        FixPoint collects the following categories of data:
+      </p>
+      <ul class="space-y-3 text-[#3a5248]">
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Account details:</strong>
+            your name and email address when you register.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Location data:</strong>
+            GPS coordinates (latitude/longitude) of map pins you drop for each report.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Photos:</strong>
+            images you upload as part of a report.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Support votes:</strong>
+            records of when you +1 vote a nearby duplicate report.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Session data:</strong>
+            temporary session tokens stored in Redis for authentication.
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 2. How Your Data Is Stored -->
+    <section animateOnScroll animClass="animate-fade-up" [animDelay]="80"
+             class="mx-auto mb-12 max-w-3xl">
+      <h2 class="mb-4 font-serif text-2xl font-semibold text-[#14261f] sm:text-3xl"
+          style="font-family: 'Newsreader', Georgia, serif;">
+        How Your Data Is Stored
+      </h2>
+      <p class="leading-relaxed text-[#3a5248]">
+        Your account data, report data (including GPS coordinates, text, and photo references), and
+        vote records are stored in a PostgreSQL database with PostGIS spatial extensions. Coordinates
+        are stored as PostGIS geometry values to enable the nearby duplicate detection feature.
+        Session tokens and authentication data are cached in Redis.
+      </p>
+    </section>
+
+    <!-- 3. How Your Data Is Used -->
+    <section animateOnScroll animClass="animate-fade-up" [animDelay]="160"
+             class="mx-auto mb-12 max-w-3xl">
+      <h2 class="mb-4 font-serif text-2xl font-semibold text-[#14261f] sm:text-3xl"
+          style="font-family: 'Newsreader', Georgia, serif;">
+        How Your Data Is Used
+      </h2>
+      <p class="mb-4 leading-relaxed text-[#3a5248]">
+        Your data is used to:
+      </p>
+      <ul class="space-y-3 text-[#3a5248]">
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>Display your reports on the map.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>Detect duplicate reports within 200 m of your submission.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>Route reports to the responsible local authority.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            Send you status notifications
+            (Received &rarr; Assigned &rarr; In Progress &rarr; Resolved).
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>Enable you to track your submissions in your dashboard.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 4. Data Sharing with Local Authorities -->
+    <section animateOnScroll animClass="animate-fade-up" [animDelay]="240"
+             class="mx-auto mb-12 max-w-3xl">
+      <h2 class="mb-4 font-serif text-2xl font-semibold text-[#14261f] sm:text-3xl"
+          style="font-family: 'Newsreader', Georgia, serif;">
+        Data Sharing with Local Authorities
+      </h2>
+      <p class="mb-4 leading-relaxed text-[#3a5248]">
+        When you submit a public report, the report content — category, description, photo, and
+        location — is shared with the relevant local authority responsible for that issue type and
+        area. Your name and email are not shared with authorities unless you choose to include
+        identifying information in your report description.
+      </p>
+      <p class="leading-relaxed text-[#3a5248]">
+        Private reports are not shared publicly but may be transmitted to authorities to facilitate
+        repair.
+      </p>
+    </section>
+
+    <!-- 5. Data Retention -->
+    <section animateOnScroll animClass="animate-fade-up" [animDelay]="320"
+             class="mx-auto mb-12 max-w-3xl">
+      <h2 class="mb-4 font-serif text-2xl font-semibold text-[#14261f] sm:text-3xl"
+          style="font-family: 'Newsreader', Georgia, serif;">
+        Data Retention
+      </h2>
+      <ul class="space-y-3 text-[#3a5248]">
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Account data</strong>
+            is retained while your account is active and for 30 days after deletion.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Report data</strong>
+            (including photos and locations) is retained for 2 years to maintain the public issue
+            record.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Session tokens</strong>
+            in Redis expire after 24 hours.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Support vote records</strong>
+            are retained for 1 year.
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 6. Your Rights -->
+    <section animateOnScroll animClass="animate-fade-up" [animDelay]="400"
+             class="mx-auto mb-12 max-w-3xl">
+      <h2 class="mb-4 font-serif text-2xl font-semibold text-[#14261f] sm:text-3xl"
+          style="font-family: 'Newsreader', Georgia, serif;">
+        Your Rights
+      </h2>
+      <p class="mb-4 leading-relaxed text-[#3a5248]">
+        You have the right to:
+      </p>
+      <ul class="space-y-3 text-[#3a5248]">
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Access</strong>
+            the reports and account data we hold about you.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Correct</strong>
+            inaccurate information in your profile.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Delete your reports</strong>
+            at any time from your dashboard.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Delete your account</strong>
+            from account settings, which also removes your personal data.
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+          <span>
+            <strong class="font-semibold text-[#14261f]">Opt out of email notifications</strong>
+            in account settings.
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 7. Private Mode -->
+    <section animateOnScroll animClass="animate-fade-up" [animDelay]="480"
+             class="mx-auto mb-12 max-w-3xl">
+      <h2 class="mb-4 font-serif text-2xl font-semibold text-[#14261f] sm:text-3xl"
+          style="font-family: 'Newsreader', Georgia, serif;">
+        Private Mode
+      </h2>
+      <p class="leading-relaxed text-[#3a5248]">
+        When you submit a report with the Private setting enabled, your name does not appear on the
+        public map. The report location and description are still visible publicly to allow neighbors
+        to support the report, but your identity is hidden.
+      </p>
+    </section>
+
+    <!-- 8. Contact for Privacy Concerns -->
+    <section animateOnScroll animClass="animate-fade-up" [animDelay]="560"
+             class="mx-auto mb-12 max-w-3xl">
+      <h2 class="mb-4 font-serif text-2xl font-semibold text-[#14261f] sm:text-3xl"
+          style="font-family: 'Newsreader', Georgia, serif;">
+        Contact for Privacy Concerns
+      </h2>
+      <p class="leading-relaxed text-[#3a5248]">
+        For any data access, correction, or deletion requests, email us at
+        <a [href]="'mailto:' + privacyEmail"
+           class="font-semibold text-[#236650] underline underline-offset-2 hover:text-[#1a4d3a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+          {{ privacyEmail }}
+        </a>.
+      </p>
+    </section>
+
+    <!-- Cross-link to Terms -->
+    <div animateOnScroll animClass="animate-fade-up" [animDelay]="640"
+         class="mx-auto max-w-3xl border-t border-[#e4e8e1] pt-10 text-center">
+      <p class="text-sm text-[#61736a]">
+        Read our
+        <a routerLink="/terms"
+           class="font-semibold text-[#236650] underline underline-offset-2 hover:text-[#1a4d3a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+          Terms of Service
+        </a>
+      </p>
+    </div>
+
+  </div>
+
+</app-info-page-layout>
