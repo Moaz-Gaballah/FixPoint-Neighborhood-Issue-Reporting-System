@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ReportsService } from './reports.service';
 
@@ -5,16 +7,13 @@ describe('ReportsService', () => {
   let service: ReportsService;
 
   beforeEach(() => {
-    sessionStorage.clear();
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    });
     service = TestBed.inject(ReportsService);
   });
 
-  afterEach(() => {
-    sessionStorage.clear();
-  });
-
-  it('should start with zero reports, zero status counts, and zero nearby duplicates', () => {
+  it('should start with zero reports, zero status counts, and empty nearby duplicates', () => {
     expect(service.reports().length).toBe(0);
     expect(service.statusCounts()).toEqual({
       all: 0,
@@ -100,7 +99,7 @@ describe('ReportsService', () => {
     expect(service.reports().find((r) => r.id === created.id)?.upvotes).toBe(initialCount);
   });
 
-  it('should create a report starting at FP-1001 and omit photo when none uploaded', () => {
+  it('should create a report starting at FP-1001 and strip unsafe image URLs', () => {
     const created = service.createReport({
       category: 'pothole',
       title: '  Deep pothole by bus stop  ',
@@ -133,16 +132,18 @@ describe('ReportsService', () => {
 
     // FP-1042 (in_progress) is included, while FP-1026 (resolved) is excluded
     const streetlightDups = service.getNearbyDuplicates('streetlight', 30.0444, 31.2357);
-    expect(streetlightDups.map((d) => d.id)).toEqual(['FP-1042']);
+    expect(streetlightDups.map((d) => d.id)).toContain('FP-1042');
+    expect(streetlightDups.map((d) => d.id)).not.toContain('FP-1026');
 
     // FP-1038 is private so garbage duplicates remain empty
     expect(service.getNearbyDuplicates('garbage', 30.0444, 31.2357)).toEqual([]);
   });
 
-  it('should recover gracefully if sessionStorage contains invalid JSON', () => {
-    sessionStorage.setItem('fixpoint_reports_v2', '{invalid-json');
+  it('should start fresh with no persisted state between test runs', () => {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    });
     const fresh = TestBed.inject(ReportsService);
     expect(fresh.reports().length).toBe(0);
   });

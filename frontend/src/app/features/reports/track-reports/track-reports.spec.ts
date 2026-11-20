@@ -3,6 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
+import { ReportsService } from '../../../core/services/reports.service';
 import { TrackReportsComponent } from './track-reports';
 
 describe('TrackReportsComponent', () => {
@@ -10,9 +11,9 @@ describe('TrackReportsComponent', () => {
   let component: TrackReportsComponent;
   let compiled: HTMLElement;
   let queryParams$: BehaviorSubject<Record<string, string>>;
+  let reportsService: ReportsService;
 
   beforeEach(async () => {
-    sessionStorage.clear();
     queryParams$ = new BehaviorSubject<Record<string, string>>({});
 
     await TestBed.configureTestingModule({
@@ -28,28 +29,24 @@ describe('TrackReportsComponent', () => {
       ]
     }).compileComponents();
 
+    reportsService = TestBed.inject(ReportsService);
     fixture = TestBed.createComponent(TrackReportsComponent);
     component = fixture.componentInstance;
     compiled = fixture.nativeElement;
     fixture.detectChanges();
   });
 
-  afterEach(() => {
-    sessionStorage.clear();
-  });
-
-  it('should start with zero reports and show empty state with CTA and demo loader', () => {
+  it('should start with zero reports and show empty state with CTA', () => {
     expect(compiled.querySelector('a[href="#main-content"]')).toBeTruthy();
     expect(compiled.querySelector('main#main-content[role="main"]')).toBeTruthy();
     expect(component.reports().length).toBe(0);
     expect(compiled.textContent).toContain('Track my reports');
     expect(compiled.textContent).toContain('No reports yet');
     expect(compiled.textContent).toContain('Report your first issue');
-    expect(compiled.textContent).toContain('Load demo reports');
   });
 
-  it('should load demo reports and filter by status pill and summary toggle', () => {
-    component.loadSampleReports();
+  it('should display reports loaded via the service and filter by status pill', () => {
+    reportsService.loadDemoReports();
     fixture.detectChanges();
     expect(component.reports().length).toBe(4);
 
@@ -71,7 +68,7 @@ describe('TrackReportsComponent', () => {
   });
 
   it('should search reports by title or ID and allow resetting empty state', () => {
-    component.loadSampleReports();
+    reportsService.loadDemoReports();
     component.searchQuery.set('FP-1038');
     fixture.detectChanges();
     expect(component.filteredReports().length).toBe(1);
@@ -87,8 +84,8 @@ describe('TrackReportsComponent', () => {
     expect(component.filteredReports().length).toBe(4);
   });
 
-  it('should update detail panel when selecting another report', () => {
-    component.loadSampleReports();
+  it('should update detail panel when selecting a report', () => {
+    reportsService.loadDemoReports();
     component.selectReport('FP-1026');
     fixture.detectChanges();
 
@@ -98,7 +95,7 @@ describe('TrackReportsComponent', () => {
   });
 
   it('should select report and display confirmation banner from query params', () => {
-    component.loadSampleReports();
+    reportsService.loadDemoReports();
     queryParams$.next({ selected: 'FP-1041', created: 'FP-1041' });
     fixture.detectChanges();
 

@@ -126,18 +126,137 @@ const API_BASE = `${environment.apiUrl}/api`;
 const ENDPOINTS = {
   CREATE_REPORT: `${API_BASE}/reports`,
   GET_REPORTS: `${API_BASE}/reports`,
-  GET_REPORT_BY_ID: (id: string) => `${API_BASE}/reports/${id}`,
   GET_NEARBY_REPORTS: `${API_BASE}/reports/nearby`,
   UPVOTE_REPORT: (id: string) => `${API_BASE}/reports/${id}/upvote`,
 };
+
+// Haversine distance in metres between two lat/lng points
+function haversineMeters(
+  lat1: number, lng1: number,
+  lat2: number, lng2: number
+): number {
+  const R = 6_371_000;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// Safe blob-URL guard – reject javascript: and data: schemes
+function isSafeBlobUrl(url: string): boolean {
+  return url.startsWith('blob:') || url.startsWith('http');
+}
+
+const DEMO_REPORTS: IssueReport[] = [
+  {
+    id: 'FP-1041',
+    title: 'Broken streetlight on main road',
+    description: 'The streetlight outside no. 42 has been off for two weeks.',
+    category: 'streetlight',
+    categoryLabel: 'Streetlight',
+    locationLabel: 'Main Road, near no. 42',
+    latitude: 30.0444,
+    longitude: 31.2357,
+    visibility: 'public',
+    status: 'received',
+    updatedAtLabel: 'Updated 1 Nov',
+    latestUpdateDate: '1 Nov',
+    latestUpdateMessage:
+      'Thank you for reporting. Your submission has been received and queued for triage.',
+    imageUrl: null,
+    imageAlt: 'Photo for Broken streetlight on main road',
+    upvotes: 3,
+    timeline: [
+      { status: 'received', step: 1, label: 'Received', dateLabel: '1 Nov', description: 'We received your report.', state: 'completed' },
+      { status: 'assigned', step: 2, label: 'Assigned', dateLabel: 'Next', description: 'Routing to the right local team.', state: 'pending' },
+      { status: 'in_progress', step: 3, label: 'In progress', dateLabel: 'Pending', description: 'Crew inspection and repair.', state: 'pending' },
+      { status: 'resolved', step: 4, label: 'Resolved', dateLabel: 'Pending', description: "We'll let you know when it's fixed.", state: 'pending' }
+    ]
+  },
+  {
+    id: 'FP-1042',
+    title: 'Street lamp flickering near school',
+    description: 'Lamp post outside primary school keeps flickering at night.',
+    category: 'streetlight',
+    categoryLabel: 'Streetlight',
+    locationLabel: 'School Street',
+    latitude: 30.0446,
+    longitude: 31.2358,
+    visibility: 'public',
+    status: 'in_progress',
+    updatedAtLabel: 'Updated 2 Nov',
+    latestUpdateDate: '2 Nov',
+    latestUpdateMessage: 'A crew is actively working on resolving this issue.',
+    imageUrl: null,
+    imageAlt: 'Photo for Street lamp flickering near school',
+    upvotes: 5,
+    timeline: [
+      { status: 'received', step: 1, label: 'Received', dateLabel: '31 Oct', description: 'We received your report.', state: 'completed' },
+      { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '1 Nov', description: 'Routing to the right local team.', state: 'completed' },
+      { status: 'in_progress', step: 3, label: 'In progress', dateLabel: '2 Nov', description: 'Crew inspection and repair.', state: 'current' },
+      { status: 'resolved', step: 4, label: 'Resolved', dateLabel: 'Pending', description: "We'll let you know when it's fixed.", state: 'pending' }
+    ]
+  },
+  {
+    id: 'FP-1026',
+    title: 'Pothole on side street',
+    description: 'Large pothole causing vehicle damage.',
+    category: 'pothole',
+    categoryLabel: 'Pothole',
+    locationLabel: 'Side Street',
+    latitude: 30.0450,
+    longitude: 31.2360,
+    visibility: 'public',
+    status: 'resolved',
+    updatedAtLabel: 'Updated 5 Nov',
+    latestUpdateDate: '5 Nov',
+    latestUpdateMessage: 'This issue has been resolved. Thank you for your patience.',
+    imageUrl: null,
+    imageAlt: 'Photo for Pothole on side street',
+    upvotes: 8,
+    timeline: [
+      { status: 'received', step: 1, label: 'Received', dateLabel: '28 Oct', description: 'We received your report.', state: 'completed' },
+      { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '29 Oct', description: 'Routing to the right local team.', state: 'completed' },
+      { status: 'in_progress', step: 3, label: 'In progress', dateLabel: '1 Nov', description: 'Crew inspection and repair.', state: 'completed' },
+      { status: 'resolved', step: 4, label: 'Resolved', dateLabel: '5 Nov', description: 'Fixed and verified.', state: 'completed' }
+    ]
+  },
+  {
+    id: 'FP-1038',
+    title: 'Overflowing bin by the park',
+    description: 'Bin has not been emptied in 5 days.',
+    category: 'garbage',
+    categoryLabel: 'Garbage',
+    locationLabel: 'Park Entrance',
+    latitude: 30.0444,
+    longitude: 31.2357,
+    visibility: 'private',
+    status: 'assigned',
+    updatedAtLabel: 'Updated 3 Nov',
+    latestUpdateDate: '3 Nov',
+    latestUpdateMessage: 'Your report has been assigned to the appropriate team for review.',
+    imageUrl: null,
+    imageAlt: 'Photo for Overflowing bin by the park',
+    upvotes: 2,
+    timeline: [
+      { status: 'received', step: 1, label: 'Received', dateLabel: '2 Nov', description: 'We received your report.', state: 'completed' },
+      { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '3 Nov', description: 'Routing to the right local team.', state: 'current' },
+      { status: 'in_progress', step: 3, label: 'In progress', dateLabel: 'Pending', description: 'Crew inspection and repair.', state: 'pending' },
+      { status: 'resolved', step: 4, label: 'Resolved', dateLabel: 'Pending', description: "We'll let you know when it's fixed.", state: 'pending' }
+    ]
+  }
+];
 
 @Injectable({
   providedIn: 'root'
 })
 export class ReportsService {
   private readonly http = inject(HttpClient);
-  
-  // Local state for cached reports
+
+  private nextId = 1001;
   private readonly reportsSignal = signal<IssueReport[]>([]);
   private readonly upvotedIdsSignal = signal<Set<string>>(new Set());
 
@@ -158,96 +277,146 @@ export class ReportsService {
     return REPORT_CATEGORIES.find((c) => c.id === category)?.label ?? 'Other';
   }
 
+  // ==================== Synchronous local store ====================
+
   /**
-   * Load user's reports from backend
-   * GET /api/reports
+   * Create a report in the local store immediately (synchronous, offline-first).
+   * When the backend is available, createReportRemote() sends it to the API.
    */
-  loadUserReports(): Observable<IssueReport[]> {
-    return this.http.get<ReportResponseDTO[]>(ENDPOINTS.GET_REPORTS).pipe(
-      map(reports => {
-        const mapped = reports.map(dto => this.mapResponseToReport(dto));
-        this.reportsSignal.set(mapped);
-        return mapped;
-      }),
-      catchError(error => {
-        console.error('Failed to fetch reports:', error);
-        this.reportsSignal.set([]);
-        return of([]);
-      })
-    );
+  createReport(input: CreateReportInput): IssueReport {
+    const id = `FP-${this.nextId++}`;
+    const now = new Date();
+    const dateLabel = this.formatShortDate(now);
+
+    const safeImageUrl =
+      input.previewImageUrl && isSafeBlobUrl(input.previewImageUrl)
+        ? input.previewImageUrl
+        : null;
+
+    const report: IssueReport = {
+      id,
+      title: input.title.trim(),
+      description: input.description.trim(),
+      category: input.category,
+      categoryLabel: this.getCategoryLabel(input.category),
+      locationLabel: input.address.trim() || 'Pin location',
+      latitude: Number(input.latitude.toFixed(6)),
+      longitude: Number(input.longitude.toFixed(6)),
+      visibility: input.visibility,
+      status: 'received',
+      updatedAtLabel: `Updated ${dateLabel}`,
+      latestUpdateDate: dateLabel,
+      latestUpdateMessage:
+        'Thank you for reporting. Your submission has been received and queued for triage.',
+      imageUrl: safeImageUrl,
+      imageAlt: `Photo for ${input.title.trim()}`,
+      upvotes: 1,
+      timeline: this.buildTimeline('received', now, now)
+    };
+
+    this.reportsSignal.update((list) => [report, ...list]);
+    return report;
   }
 
   /**
-   * Get nearby reports that might be duplicates
-   * GET /api/reports/nearby?lat={lat}&lng={lng}&category={category}&radius={meters}
-   * Uses PostGIS ST_DWithin for spatial query
+   * Returns nearby open public reports within maxDistanceMeters for the given category.
+   * Synchronous — works against the local in-memory store.
+   * Excludes resolved reports and private visibility.
    */
   getNearbyDuplicates(
     category: IssueCategory,
     latitude: number,
     longitude: number,
     maxDistanceMeters = 100
-  ): Observable<NearbyDuplicate[]> {
-    const params = new HttpParams()
-      .set('lat', latitude.toString())
-      .set('lng', longitude.toString())
-      .set('category', category)
-      .set('radius', maxDistanceMeters.toString());
-
-    return this.http.get<NearbyReportDTO[]>(ENDPOINTS.GET_NEARBY_REPORTS, { params }).pipe(
-      map(reports => reports.map(dto => this.mapNearbyDTO(dto))),
-      catchError(error => {
-        console.error('Failed to fetch nearby reports:', error);
-        return of([]);
-      })
-    );
+  ): NearbyDuplicate[] {
+    const upvotedIds = this.upvotedIdsSignal();
+    return this.reportsSignal()
+      .filter(
+        (r) =>
+          r.category === category &&
+          r.visibility === 'public' &&
+          r.status !== 'resolved' &&
+          haversineMeters(latitude, longitude, r.latitude, r.longitude) <= maxDistanceMeters
+      )
+      .map((r) => ({
+        id: r.id,
+        title: r.title,
+        distanceMeters: Math.round(
+          haversineMeters(latitude, longitude, r.latitude, r.longitude)
+        ),
+        status: r.status === 'in_progress' ? 'in_progress' : 'open',
+        category: r.category,
+        thumbnailUrl: r.imageUrl,
+        thumbnailAlt: r.imageAlt,
+        upvotes: r.upvotes,
+        upvoted: upvotedIds.has(r.id)
+      } satisfies NearbyDuplicate));
   }
 
   /**
-   * Toggle upvote on a nearby report (supporting existing report instead of creating duplicate)
-   * POST /api/reports/{id}/upvote
+   * Toggle upvote on a report in the local store.
    */
-  toggleDuplicateUpvote(reportId: string): Observable<void> {
+  toggleDuplicateUpvote(reportId: string): void {
     const currentUpvoted = this.upvotedIdsSignal();
-    const nextUpvoted = !currentUpvoted.has(reportId);
+    const isNowUpvoted = !currentUpvoted.has(reportId);
     const updatedSet = new Set(currentUpvoted);
 
-    if (nextUpvoted) {
+    if (isNowUpvoted) {
       updatedSet.add(reportId);
     } else {
       updatedSet.delete(reportId);
     }
 
     this.upvotedIdsSignal.set(updatedSet);
-
-    // Update local cache optimistically
     this.reportsSignal.update((list) =>
       list.map((report) => {
         if (report.id !== reportId) return report;
         return {
           ...report,
-          upvotes: Math.max(0, report.upvotes + (nextUpvoted ? 1 : -1))
+          upvotes: Math.max(0, report.upvotes + (isNowUpvoted ? 1 : -1))
         };
-      })
-    );
-
-    return this.http.post<void>(ENDPOINTS.UPVOTE_REPORT(reportId), {}).pipe(
-      catchError(error => {
-        console.error('Failed to upvote report:', error);
-        // Revert optimistic update on error
-        this.upvotedIdsSignal.set(currentUpvoted);
-        return of(void 0);
       })
     );
   }
 
   /**
-   * Create a new report
-   * POST /api/reports
-   * Body: { category, title, description, address, latitude, longitude, visibility, imageBase64? }
-   * Returns: Observable<ReportResponseDTO>
+   * Load a fixed set of demo reports for development / empty-state testing.
+   * Idempotent: calling it twice will not duplicate entries.
    */
-  createReport(input: CreateReportInput): Observable<IssueReport> {
+  loadDemoReports(): void {
+    const existing = new Set(this.reportsSignal().map((r) => r.id));
+    const toAdd = DEMO_REPORTS.filter((r) => !existing.has(r.id));
+    if (toAdd.length === 0) return;
+    this.reportsSignal.update((list) => [...list, ...toAdd]);
+  }
+
+  // ==================== HTTP (backend API) ====================
+
+  /**
+   * Load user's reports from backend.
+   * GET /api/reports
+   * Replaces the local store with server data.
+   */
+  loadUserReports(): Observable<IssueReport[]> {
+    return this.http.get<ReportResponseDTO[]>(ENDPOINTS.GET_REPORTS).pipe(
+      map((dtos) => {
+        const mapped = dtos.map((dto) => this.mapResponseToReport(dto));
+        this.reportsSignal.set(mapped);
+        return mapped;
+      }),
+      catchError((error) => {
+        console.error('Failed to fetch reports:', error);
+        return of([]);
+      })
+    );
+  }
+
+  /**
+   * Submit a new report to the backend.
+   * POST /api/reports
+   * Also updates the local store with the server-assigned ID.
+   */
+  createReportRemote(input: CreateReportInput): Observable<IssueReport> {
     const dto: CreateReportDTO = {
       category: input.category,
       title: input.title.trim(),
@@ -256,19 +425,31 @@ export class ReportsService {
       latitude: Number(input.latitude.toFixed(6)),
       longitude: Number(input.longitude.toFixed(6)),
       visibility: input.visibility,
-      imageBase64: null // TODO: Convert blob URL to base64 if needed
+      imageBase64: null
     };
 
     return this.http.post<ReportResponseDTO>(ENDPOINTS.CREATE_REPORT, dto).pipe(
-      map(response => {
+      map((response) => {
         const report = this.mapResponseToReport(response);
-        // Add to local cache
         this.reportsSignal.update((current) => [report, ...current]);
         return report;
       }),
-      catchError(error => {
+      catchError((error) => {
         console.error('Failed to create report:', error);
         throw error;
+      })
+    );
+  }
+
+  /**
+   * Upvote a report on the backend.
+   * POST /api/reports/{id}/upvote
+   */
+  upvoteReportRemote(reportId: string): Observable<void> {
+    return this.http.post<void>(ENDPOINTS.UPVOTE_REPORT(reportId), {}).pipe(
+      catchError((error) => {
+        console.error('Failed to upvote report:', error);
+        return of(void 0);
       })
     );
   }
@@ -279,7 +460,7 @@ export class ReportsService {
     const categoryLabel = this.getCategoryLabel(dto.category as IssueCategory);
     const createdDate = new Date(dto.createdAt);
     const updatedDate = new Date(dto.updatedAt);
-    
+
     return {
       id: dto.id,
       title: dto.title,
@@ -301,26 +482,11 @@ export class ReportsService {
     };
   }
 
-  private mapNearbyDTO(dto: NearbyReportDTO): NearbyDuplicate {
-    const upvotedIds = this.upvotedIdsSignal();
-    return {
-      id: dto.id,
-      title: dto.title,
-      distanceMeters: dto.distanceMeters,
-      status: dto.status === 'in_progress' ? 'in_progress' : 'open',
-      category: dto.category as IssueCategory,
-      thumbnailUrl: dto.imageUrl || null,
-      thumbnailAlt: `Photo for ${dto.title}`,
-      upvotes: dto.upvotes,
-      upvoted: upvotedIds.has(dto.id)
-    };
-  }
-
   private buildTimeline(status: ReportStatus, createdAt: Date, updatedAt: Date): TimelineStage[] {
     const createdDate = this.formatShortDate(createdAt);
     const updatedDate = this.formatShortDate(updatedAt);
-    
-    const stages: TimelineStage[] = [
+
+    return [
       {
         status: 'received',
         step: 1,
@@ -333,29 +499,42 @@ export class ReportsService {
         status: 'assigned',
         step: 2,
         label: 'Assigned',
-        dateLabel: status === 'assigned' || status === 'in_progress' || status === 'resolved' ? updatedDate : 'Next',
+        dateLabel:
+          status === 'assigned' || status === 'in_progress' || status === 'resolved'
+            ? updatedDate
+            : 'Next',
         description: 'Routing to the right local team.',
-        state: status === 'assigned' ? 'current' : status === 'received' ? 'pending' : 'completed'
+        state:
+          status === 'assigned'
+            ? 'current'
+            : status === 'received'
+              ? 'pending'
+              : 'completed'
       },
       {
         status: 'in_progress',
         step: 3,
         label: 'In progress',
-        dateLabel: status === 'in_progress' || status === 'resolved' ? updatedDate : 'Pending',
+        dateLabel:
+          status === 'in_progress' || status === 'resolved' ? updatedDate : 'Pending',
         description: 'Crew inspection and repair.',
-        state: status === 'in_progress' ? 'current' : status === 'resolved' ? 'completed' : 'pending'
+        state:
+          status === 'in_progress'
+            ? 'current'
+            : status === 'resolved'
+              ? 'completed'
+              : 'pending'
       },
       {
         status: 'resolved',
         step: 4,
         label: 'Resolved',
         dateLabel: status === 'resolved' ? updatedDate : 'Pending',
-        description: status === 'resolved' ? 'Fixed and verified.' : "We'll let you know when it's fixed.",
+        description:
+          status === 'resolved' ? 'Fixed and verified.' : "We'll let you know when it's fixed.",
         state: status === 'resolved' ? 'completed' : 'pending'
       }
     ];
-
-    return stages;
   }
 
   private getStatusMessage(status: ReportStatus): string {
@@ -373,10 +552,11 @@ export class ReportsService {
     }
   }
 
-  // ==================== Utilities ====================
-
   private formatShortDate(date: Date): string {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
     return `${date.getDate()} ${months[date.getMonth()]}`;
   }
 }

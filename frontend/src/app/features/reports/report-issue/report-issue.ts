@@ -12,10 +12,10 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import {
   IssueCategory,
+  NearbyDuplicate,
   REPORT_CATEGORIES,
   ReportVisibility,
-  ReportsService,
-  NearbyDuplicate,
+  ReportsService
 } from '../../../core/services/reports.service';
 import { AnimateOnScrollDirective } from '../../../shared/directives/animate-on-scroll.directive';
 import { ReportsFooterComponent } from '../components/reports-footer/reports-footer';
@@ -35,6 +35,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 5;
 const BASE_LAT = 30.0444;
 const BASE_LNG = 31.2357;
+const KEY_STEP = 0.0001; // ~11 m per arrow key press
 
 @Component({
   selector: 'app-report-issue',
@@ -51,24 +52,12 @@ const BASE_LNG = 31.2357;
 })
 export class ReportIssueComponent implements OnDestroy {
   constructor() {
-    // Load nearby duplicates when category or location changes
     effect(() => {
       const cat = this.category();
       const lat = this.latitude();
       const lng = this.longitude();
-      
-      this.loadingDuplicates.set(true);
-      this.reportsService.getNearbyDuplicates(cat, lat, lng).subscribe({
-        next: (duplicates) => {
-          this.nearbyDuplicates.set(duplicates);
-          this.loadingDuplicates.set(false);
-        },
-        error: (err) => {
-          console.error('Failed to load nearby duplicates:', err);
-          this.nearbyDuplicates.set([]);
-          this.loadingDuplicates.set(false);
-        }
-      });
+      const duplicates = this.reportsService.getNearbyDuplicates(cat, lat, lng);
+      this.nearbyDuplicates.set(duplicates);
     });
   }
 
@@ -109,7 +98,6 @@ export class ReportIssueComponent implements OnDestroy {
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
 
   readonly nearbyDuplicates = signal<NearbyDuplicate[]>([]);
-  readonly loadingDuplicates = signal(false);
 
   readonly titleError = computed(() => {
     if (!this.titleTouched() && !this.submittedOnce()) return null;
@@ -131,7 +119,8 @@ export class ReportIssueComponent implements OnDestroy {
   });
 
   readonly currentStep = computed(() => {
-    const hasDetails = this.title().trim().length >= 4 && this.description().trim().length > 0;
+    const hasDetails =
+      this.title().trim().length >= 4 && this.description().trim().length > 0;
     const hasLocation = this.address().trim().length > 0;
     if (hasDetails && hasLocation) return 3;
     if (hasDetails) return 2;
@@ -140,12 +129,9 @@ export class ReportIssueComponent implements OnDestroy {
 
   readonly currentStepLabel = computed(() => {
     switch (this.currentStep()) {
-      case 1:
-        return 'Issue details';
-      case 2:
-        return 'Location & nearby';
-      case 3:
-        return 'Review & submit';
+      case 1: return 'Issue details';
+      case 2: return 'Location & nearby';
+      case 3: return 'Review & submit';
     }
   });
 
@@ -159,18 +145,17 @@ export class ReportIssueComponent implements OnDestroy {
   }
 
   onTitleInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.title.set(value.slice(0, 120));
+    this.title.set((event.target as HTMLInputElement).value.slice(0, 120));
   }
 
   onDescriptionInput(event: Event): void {
-    const value = (event.target as HTMLTextAreaElement).value;
-    this.description.set(value.slice(0, this.maxDescriptionLength));
+    this.description.set(
+      (event.target as HTMLTextAreaElement).value.slice(0, this.maxDescriptionLength)
+    );
   }
 
   onAddressInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.address.set(value.slice(0, 200));
+    this.address.set((event.target as HTMLInputElement).value.slice(0, 200));
   }
 
   setVisibility(mode: ReportVisibility): void {
@@ -181,6 +166,28 @@ export class ReportIssueComponent implements OnDestroy {
     this.latitude.set(Number(location.lat.toFixed(6)));
     this.longitude.set(Number(location.lng.toFixed(6)));
     this.duplicatesDismissed.set(false);
+  }
+
+  /** Keyboard-accessible pin movement (Arrow keys move the pin ~11 m per step). */
+  onMapKeyDown(event: KeyboardEvent): void {
+    switch (event.key) {
+      case 'ArrowUp':
+        event.preventDefault();
+        this.latitude.update((v) => Number((v + KEY_STEP).toFixed(6)));
+        break;
+      case 'ArrowDown':
+        event.preventDefault();
+        this.latitude.update((v) => Number((v - KEY_STEP).toFixed(6)));
+        break;
+      case 'ArrowLeft':
+        event.preventDefault();
+        this.longitude.update((v) => Number((v - KEY_STEP).toFixed(6)));
+        break;
+      case 'ArrowRight':
+        event.preventDefault();
+        this.longitude.update((v) => Number((v + KEY_STEP).toFixed(6)));
+        break;
+    }
   }
 
   useCurrentLocation(): void {
@@ -209,9 +216,11 @@ export class ReportIssueComponent implements OnDestroy {
         this.locating.set(false);
         let message = 'Could not access GPS permission.';
         if (error.code === error.PERMISSION_DENIED) {
-          message = 'Location permission denied. Please enable location access or enter an address manually.';
+          message =
+            'Location permission denied. Please enable location access or enter an address manually.';
         } else if (error.code === error.TIMEOUT) {
-          message = 'Location request timed out. Please try again or enter an address manually.';
+          message =
+            'Location request timed out. Please try again or enter an address manually.';
         }
         this.locationMessage.set(message);
         this.locationError.set(true);
@@ -222,6 +231,13 @@ export class ReportIssueComponent implements OnDestroy {
 
   toggleDuplicateUpvote(duplicateId: string): void {
     this.reportsService.toggleDuplicateUpvote(duplicateId);
+    // Refresh duplicates signal after upvote
+    const duplicates = this.reportsService.getNearbyDuplicates(
+      this.category(),
+      this.latitude(),
+      this.longitude()
+    );
+    this.nearbyDuplicates.set(duplicates);
   }
 
   dismissDuplicates(): void {
@@ -296,7 +312,8 @@ export class ReportIssueComponent implements OnDestroy {
       firstPhoto.handedOff = true;
     }
 
-    this.reportsService.createReport({
+    // Synchronous local-store creation (works offline and in tests)
+    const created = this.reportsService.createReport({
       category: this.category(),
       title: this.title(),
       description: this.description(),
@@ -305,21 +322,13 @@ export class ReportIssueComponent implements OnDestroy {
       longitude: this.longitude(),
       visibility: this.visibility(),
       previewImageUrl: firstPhoto?.previewUrl ?? null
-    }).subscribe({
-      next: (created) => {
-        this.isSubmitting.set(false);
-        void this.router.navigate(['/dashboard/reports'], {
-          queryParams: { selected: created.id, created: created.id }
-        });
-      },
-      error: (err) => {
-        this.isSubmitting.set(false);
-        console.error('Failed to create report:', err);
-        alert('Failed to create report. Please try again.');
-      }
+    });
+
+    this.isSubmitting.set(false);
+    void this.router.navigate(['/dashboard/reports'], {
+      queryParams: { selected: created.id, created: created.id }
     });
   }
-
 
   ngOnDestroy(): void {
     for (const timer of this.timers) {
@@ -365,12 +374,7 @@ export class ReportIssueComponent implements OnDestroy {
           ? URL.createObjectURL(file)
           : '/images/egyptian_street.jpeg';
 
-      accepted.push({
-        id,
-        name: file.name,
-        previewUrl,
-        progress: 64
-      });
+      accepted.push({ id, name: file.name, previewUrl, progress: 64 });
     }
 
     if (accepted.length > 0) {
