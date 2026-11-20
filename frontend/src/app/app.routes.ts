@@ -61,6 +61,42 @@ export const routes: Routes = [
     title: 'How It Works · Fixpoint'
   },
 
+  // Info pages
+  {
+    path: 'faq',
+    loadComponent: () =>
+      import('./features/info-pages/faq/faq').then((m) => m.FaqComponent),
+    title: 'Help & FAQ · Fixpoint'
+  },
+
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./features/info-pages/terms/terms').then((m) => m.TermsComponent),
+    title: 'Terms of Service · Fixpoint'
+  },
+
+  {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./features/info-pages/privacy/privacy').then((m) => m.PrivacyComponent),
+    title: 'Privacy Policy · Fixpoint'
+  },
+
+  {
+    path: 'about',
+    loadComponent: () =>
+      import('./features/info-pages/about/about').then((m) => m.AboutComponent),
+    title: 'About Us · Fixpoint'
+  },
+
+  {
+    path: 'contact',
+    loadComponent: () =>
+      import('./features/info-pages/contact/contact').then((m) => m.ContactComponent),
+    title: 'Contact Us · Fixpoint'
+  },
+
   // Wildcard route - redirect to entry handler
   {
     path: '**',
