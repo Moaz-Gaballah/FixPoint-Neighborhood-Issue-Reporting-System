@@ -1,0 +1,258 @@
+<app-info-page-layout>
+
+  <!-- ══════════════════ HERO ══════════════════ -->
+  <section class="bg-gradient-to-b from-[#1c5340] to-[#236650] px-5 pb-16 pt-16 text-center sm:px-6 sm:pb-20 sm:pt-20 lg:pb-24 lg:pt-24 lg:px-12">
+    <div class="mx-auto max-w-3xl" animateOnScroll animClass="animate-fade-up">
+      <p class="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[#a8d5be]">Legal</p>
+      <h1 class="mb-5 font-serif text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+        Terms of Service
+      </h1>
+      <p class="mx-auto max-w-xl text-lg text-[#c8e8d8] sm:text-xl">
+        Please read these terms carefully before using FixPoint.
+      </p>
+      <p class="mt-4 text-sm text-[#a8d5be]">
+        Last updated: <time [attr.datetime]="'2025-11-20'">{{ lastUpdated }}</time>
+      </p>
+    </div>
+  </section>
+
+  <!-- ══════════════════ CONTENT ══════════════════ -->
+  <div class="px-5 py-16 sm:px-6 sm:py-20 lg:px-12 lg:py-24">
+    <div class="mx-auto max-w-3xl space-y-14">
+
+      <!-- Section 1: Acceptance of Terms -->
+      <section aria-labelledby="section-acceptance"
+               animateOnScroll
+               animClass="animate-fade-up"
+               [animDelay]="0">
+        <div class="mb-5 flex items-center gap-4">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#236650] text-sm font-bold text-white"
+                aria-hidden="true">1</span>
+          <h2 id="section-acceptance"
+              class="font-serif text-2xl font-bold text-[#14261f] sm:text-3xl">
+            Acceptance of Terms
+          </h2>
+        </div>
+        <p class="text-base leading-relaxed text-[#506359]">
+          By accessing or using FixPoint, you agree to be bound by these Terms of Service and all applicable laws and regulations. These terms form a legally binding agreement between you and FixPoint. If you do not agree with any part of these terms, you must not use the platform.
+        </p>
+        <p class="mt-3 text-base leading-relaxed text-[#506359]">
+          We may update these terms from time to time. Continued use of FixPoint after any changes constitutes your acceptance of the new terms. The "Last updated" date at the top of this page indicates when changes were last made.
+        </p>
+        <div class="mt-5 h-px bg-[#e4e8e1]" aria-hidden="true"></div>
+      </section>
+
+      <!-- Section 2: Description of Service -->
+      <section aria-labelledby="section-service"
+               animateOnScroll
+               animClass="animate-fade-up"
+               [animDelay]="80">
+        <div class="mb-5 flex items-center gap-4">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#236650] text-sm font-bold text-white"
+                aria-hidden="true">2</span>
+          <h2 id="section-service"
+              class="font-serif text-2xl font-bold text-[#14261f] sm:text-3xl">
+            Description of Service
+          </h2>
+        </div>
+        <p class="text-base leading-relaxed text-[#506359]">
+          FixPoint is a neighborhood issue reporting platform built for Egyptian communities. It empowers residents to identify and report public infrastructure problems in their local area.
+        </p>
+        <p class="mt-3 text-base leading-relaxed text-[#506359]">
+          Using FixPoint, you can photograph problems such as potholes, broken streetlights, uncollected garbage, water leaks, and graffiti. You then drop a map pin at the exact location of the issue and submit a one-line description. FixPoint automatically routes your report to the responsible local authority for action.
+        </p>
+        <p class="mt-3 text-base leading-relaxed text-[#506359]">
+          You can also support existing reports submitted by other residents, helping local authorities prioritize the most pressing neighborhood issues.
+        </p>
+        <div class="mt-5 h-px bg-[#e4e8e1]" aria-hidden="true"></div>
+      </section>
+
+      <!-- Section 3: User Responsibilities -->
+      <section aria-labelledby="section-responsibilities"
+               animateOnScroll
+               animClass="animate-fade-up"
+               [animDelay]="160">
+        <div class="mb-5 flex items-center gap-4">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#236650] text-sm font-bold text-white"
+                aria-hidden="true">3</span>
+          <h2 id="section-responsibilities"
+              class="font-serif text-2xl font-bold text-[#14261f] sm:text-3xl">
+            User Responsibilities
+          </h2>
+        </div>
+        <p class="text-base leading-relaxed text-[#506359]">
+          As a FixPoint user, you are solely responsible for the accuracy and legitimacy of the reports you submit. By submitting a report, you confirm that:
+        </p>
+        <ul class="mt-4 space-y-3 pl-1">
+          <li class="flex gap-3 text-base leading-relaxed text-[#506359]">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+            The issue you are reporting is real and exists in a neighborhood in Egypt.
+          </li>
+          <li class="flex gap-3 text-base leading-relaxed text-[#506359]">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+            You have not submitted a false, misleading, or malicious report intended to waste municipal resources or harm others.
+          </li>
+          <li class="flex gap-3 text-base leading-relaxed text-[#506359]">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+            The map pin you dropped accurately reflects the location of the reported issue.
+          </li>
+          <li class="flex gap-3 text-base leading-relaxed text-[#506359]">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#236650]" aria-hidden="true"></span>
+            You keep your account credentials secure and do not share your password with anyone.
+          </li>
+        </ul>
+        <div class="mt-5 h-px bg-[#e4e8e1]" aria-hidden="true"></div>
+      </section>
+
+      <!-- Section 4: Acceptable Use -->
+      <section aria-labelledby="section-acceptable-use"
+               animateOnScroll
+               animClass="animate-fade-up"
+               [animDelay]="240">
+        <div class="mb-5 flex items-center gap-4">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#236650] text-sm font-bold text-white"
+                aria-hidden="true">4</span>
+          <h2 id="section-acceptable-use"
+              class="font-serif text-2xl font-bold text-[#14261f] sm:text-3xl">
+            Acceptable Use
+          </h2>
+        </div>
+        <p class="text-base leading-relaxed text-[#506359]">
+          FixPoint is designed for reporting public infrastructure issues. The following uses are strictly prohibited:
+        </p>
+        <ul class="mt-4 space-y-3 pl-1">
+          <li class="flex gap-3 text-base leading-relaxed text-[#506359]">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#c24040]" aria-hidden="true"></span>
+            Using FixPoint to harass, threaten, defame, or intimidate any person.
+          </li>
+          <li class="flex gap-3 text-base leading-relaxed text-[#506359]">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#c24040]" aria-hidden="true"></span>
+            Uploading photos or descriptions that contain illegal, obscene, or defamatory content.
+          </li>
+          <li class="flex gap-3 text-base leading-relaxed text-[#506359]">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#c24040]" aria-hidden="true"></span>
+            Attempting to interfere with, overload, or disrupt the operation of the platform.
+          </li>
+          <li class="flex gap-3 text-base leading-relaxed text-[#506359]">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#c24040]" aria-hidden="true"></span>
+            Using FixPoint to report private disputes between individuals rather than public infrastructure issues.
+          </li>
+        </ul>
+        <div class="mt-5 h-px bg-[#e4e8e1]" aria-hidden="true"></div>
+      </section>
+
+      <!-- Section 5: Content Ownership & Licensing -->
+      <section aria-labelledby="section-content-ownership"
+               animateOnScroll
+               animClass="animate-fade-up"
+               [animDelay]="320">
+        <div class="mb-5 flex items-center gap-4">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#236650] text-sm font-bold text-white"
+                aria-hidden="true">5</span>
+          <h2 id="section-content-ownership"
+              class="font-serif text-2xl font-bold text-[#14261f] sm:text-3xl">
+            Content Ownership &amp; Licensing
+          </h2>
+        </div>
+        <p class="text-base leading-relaxed text-[#506359]">
+          You retain full ownership of the photos and descriptions you submit through FixPoint. Your content remains yours.
+        </p>
+        <p class="mt-3 text-base leading-relaxed text-[#506359]">
+          By submitting a report, you grant FixPoint a non-exclusive, royalty-free license to display, store, and share that content — including your photos, map pin location, and description — with the relevant local authority for the sole purpose of facilitating the repair or resolution of the reported issue.
+        </p>
+        <p class="mt-3 text-base leading-relaxed text-[#506359]">
+          FixPoint does not sell your content or use it for advertising. Your submitted reports are shared only as described above.
+        </p>
+        <div class="mt-5 h-px bg-[#e4e8e1]" aria-hidden="true"></div>
+      </section>
+
+      <!-- Section 6: Disclaimer of Liability -->
+      <section aria-labelledby="section-disclaimer"
+               animateOnScroll
+               animClass="animate-fade-up"
+               [animDelay]="400">
+        <div class="mb-5 flex items-center gap-4">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#236650] text-sm font-bold text-white"
+                aria-hidden="true">6</span>
+          <h2 id="section-disclaimer"
+              class="font-serif text-2xl font-bold text-[#14261f] sm:text-3xl">
+            Disclaimer of Liability
+          </h2>
+        </div>
+        <p class="text-base leading-relaxed text-[#506359]">
+          FixPoint is a reporting and routing platform. Its role is to transmit your reports to the responsible local authority; it does not carry out repairs itself and does not guarantee that any authority will act on a report within any particular timeframe.
+        </p>
+        <p class="mt-3 text-base leading-relaxed text-[#506359]">
+          FixPoint is not liable for any injury, property damage, or loss caused by an unreported issue, an unresolved issue, or a delay in the resolution of a reported issue. Use of FixPoint does not substitute for contacting emergency services where there is an immediate risk to life or safety.
+        </p>
+        <div class="mt-5 h-px bg-[#e4e8e1]" aria-hidden="true"></div>
+      </section>
+
+      <!-- Section 7: Termination -->
+      <section aria-labelledby="section-termination"
+               animateOnScroll
+               animClass="animate-fade-up"
+               [animDelay]="480">
+        <div class="mb-5 flex items-center gap-4">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#236650] text-sm font-bold text-white"
+                aria-hidden="true">7</span>
+          <h2 id="section-termination"
+              class="font-serif text-2xl font-bold text-[#14261f] sm:text-3xl">
+            Termination
+          </h2>
+        </div>
+        <p class="text-base leading-relaxed text-[#506359]">
+          FixPoint reserves the right to suspend or permanently terminate any account that violates these Terms of Service, without prior notice. This includes accounts that submit false reports, harass other users, or attempt to interfere with the platform's operation.
+        </p>
+        <p class="mt-3 text-base leading-relaxed text-[#506359]">
+          You may delete your account at any time from your account settings. Upon deletion, your personal information will be removed in accordance with our
+          <a routerLink="/privacy"
+             class="font-semibold text-[#236650] underline underline-offset-2 hover:text-[#1c5340] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+            Privacy Policy
+          </a>.
+        </p>
+        <div class="mt-5 h-px bg-[#e4e8e1]" aria-hidden="true"></div>
+      </section>
+
+      <!-- Section 8: Governing Law -->
+      <section aria-labelledby="section-governing-law"
+               animateOnScroll
+               animClass="animate-fade-up"
+               [animDelay]="560">
+        <div class="mb-5 flex items-center gap-4">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#236650] text-sm font-bold text-white"
+                aria-hidden="true">8</span>
+          <h2 id="section-governing-law"
+              class="font-serif text-2xl font-bold text-[#14261f] sm:text-3xl">
+            Governing Law
+          </h2>
+        </div>
+        <p class="text-base leading-relaxed text-[#506359]">
+          These Terms of Service are governed by and construed in accordance with the laws of the Arab Republic of Egypt, without regard to its conflict of law provisions.
+        </p>
+        <p class="mt-3 text-base leading-relaxed text-[#506359]">
+          Any dispute arising from or relating to these terms or your use of FixPoint will be subject to the exclusive jurisdiction of the competent courts of Egypt.
+        </p>
+      </section>
+
+      <!-- Footer cross-link -->
+      <div class="rounded-2xl border border-[#e4e8e1] bg-white p-6 text-center sm:p-8"
+           animateOnScroll
+           animClass="animate-fade-up"
+           [animDelay]="640">
+        <p class="mb-4 text-sm font-semibold text-[#506359]">
+          Also see how we handle your data:
+        </p>
+        <a routerLink="/privacy"
+           class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#236650] px-6 py-2.5 text-sm font-bold text-[#236650] transition hover:bg-[#236650] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2">
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+          Read our Privacy Policy
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+</app-info-page-layout>
