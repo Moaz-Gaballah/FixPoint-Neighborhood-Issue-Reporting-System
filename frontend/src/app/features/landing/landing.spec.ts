@@ -148,14 +148,18 @@ describe('LandingComponent', () => {
       expect(footer?.textContent).toContain(currentYear.toString());
     });
 
-    it('should render privacy, terms, and help links', () => {
+    it('should render all info page links in footer', () => {
       const privacyLink = compiled.querySelector('a[routerLink="/privacy"]');
       const termsLink = compiled.querySelector('a[routerLink="/terms"]');
-      const helpLink = compiled.querySelector('a[routerLink="/help"]');
+      const faqLink = compiled.querySelector('a[routerLink="/faq"]');
+      const aboutLink = compiled.querySelector('a[routerLink="/about"]');
+      const contactLink = compiled.querySelector('a[routerLink="/contact"]');
 
       expect(privacyLink).toBeTruthy();
       expect(termsLink).toBeTruthy();
-      expect(helpLink).toBeTruthy();
+      expect(faqLink).toBeTruthy();
+      expect(aboutLink).toBeTruthy();
+      expect(contactLink).toBeTruthy();
     });
   });
 
@@ -200,7 +204,7 @@ describe('LandingComponent', () => {
 
     it('should have aria-label on footer nav', () => {
       const footerNav = compiled.querySelector('footer nav');
-      expect(footerNav?.getAttribute('aria-label')).toBe('Legal');
+      expect(footerNav?.getAttribute('aria-label')).toBe('Info pages');
     });
 
     it('should have proper heading hierarchy', () => {
