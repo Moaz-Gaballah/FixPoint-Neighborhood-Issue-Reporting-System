@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
+  effect,
   Component,
   ElementRef,
   OnDestroy,
@@ -13,7 +14,8 @@ import {
   IssueCategory,
   REPORT_CATEGORIES,
   ReportVisibility,
-  ReportsService
+  ReportsService,
+  NearbyDuplicate,
 } from '../../../core/services/reports.service';
 import { AnimateOnScrollDirective } from '../../../shared/directives/animate-on-scroll.directive';
 import { ReportsFooterComponent } from '../components/reports-footer/reports-footer';
@@ -48,7 +50,29 @@ const BASE_LNG = 31.2357;
   templateUrl: './report-issue.html'
 })
 export class ReportIssueComponent implements OnDestroy {
-  private readonly reportsService = inject(ReportsService);
+  constructor() {
+    // Load nearby duplicates when category or location changes
+    effect(() => {
+      const cat = this.category();
+      const lat = this.latitude();
+      const lng = this.longitude();
+      
+      this.loadingDuplicates.set(true);
+      this.reportsService.getNearbyDuplicates(cat, lat, lng).subscribe({
+        next: (duplicates) => {
+          this.nearbyDuplicates.set(duplicates);
+          this.loadingDuplicates.set(false);
+        },
+        error: (err) => {
+          console.error('Failed to load nearby duplicates:', err);
+          this.nearbyDuplicates.set([]);
+          this.loadingDuplicates.set(false);
+        }
+      });
+    });
+  }
+
+  readonly reportsService = inject(ReportsService);
   private readonly router = inject(Router);
 
   @ViewChild('titleInput') private titleInput?: ElementRef<HTMLInputElement>;
@@ -84,9 +108,8 @@ export class ReportIssueComponent implements OnDestroy {
 
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
 
-  readonly nearbyDuplicates = computed(() =>
-    this.reportsService.getNearbyDuplicates(this.category(), this.latitude(), this.longitude())
-  );
+  readonly nearbyDuplicates = signal<NearbyDuplicate[]>([]);
+  readonly loadingDuplicates = signal(false);
 
   readonly titleError = computed(() => {
     if (!this.titleTouched() && !this.submittedOnce()) return null;
@@ -273,7 +296,7 @@ export class ReportIssueComponent implements OnDestroy {
       firstPhoto.handedOff = true;
     }
 
-    const created = this.reportsService.createReport({
+    this.reportsService.createReport({
       category: this.category(),
       title: this.title(),
       description: this.description(),
@@ -282,13 +305,21 @@ export class ReportIssueComponent implements OnDestroy {
       longitude: this.longitude(),
       visibility: this.visibility(),
       previewImageUrl: firstPhoto?.previewUrl ?? null
-    });
-
-    this.isSubmitting.set(false);
-    void this.router.navigate(['/dashboard/reports'], {
-      queryParams: { selected: created.id, created: created.id }
+    }).subscribe({
+      next: (created) => {
+        this.isSubmitting.set(false);
+        void this.router.navigate(['/dashboard/reports'], {
+          queryParams: { selected: created.id, created: created.id }
+        });
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        console.error('Failed to create report:', err);
+        alert('Failed to create report. Please try again.');
+      }
     });
   }
+
 
   ngOnDestroy(): void {
     for (const timer of this.timers) {
