@@ -1,7 +1,7 @@
-<div class="min-h-screen bg-[#fcfbf8] font-sans text-[#1c2826] antialiased selection:bg-[#236650] selection:text-white">
+<div class="min-h-screen bg-canvas font-sans text-ink antialiased selection:bg-primary selection:text-white">
   <a
     href="#main-content"
-    class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#236650] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none"
+    class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:outline-none"
   >
     Skip to main content
   </a>
@@ -14,10 +14,10 @@
       <div
         role="status"
         aria-live="polite"
-        class="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#b9d8c7] bg-[#e6f3ec] px-4 py-3 text-sm font-medium text-[#164e38]"
+        class="mb-5 flex items-center justify-between gap-3 rounded-xl border border-success-border bg-success-bg px-4 py-3 text-sm font-medium text-ink"
       >
         <div class="flex items-center gap-2.5">
-          <svg class="h-5 w-5 shrink-0 text-[#236650]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="h-5 w-5 shrink-0 text-success" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span>Report <strong>{{ createdId }}</strong> has been submitted and added to your reports.</span>
@@ -26,7 +26,7 @@
           type="button"
           (click)="dismissCreatedBanner()"
           aria-label="Dismiss confirmation"
-          class="rounded-lg p-1 text-[#164e38] transition hover:bg-white/60"
+          class="rounded-lg p-1 text-ink transition-colors hover:bg-surface"
         >
           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -35,28 +35,23 @@
       </div>
     }
 
-    <!-- ===================== HERO HEADER CARD ===================== -->
+    <!-- ===================== HEADER CARD ===================== -->
     <section
-      animateOnScroll
-      animClass="animate-fade-up"
-      class="rounded-3xl border border-[#dfe5dd] bg-[#eef2eb] px-6 py-6 sm:px-8 sm:py-8"
+      class="rounded-xl border border-border bg-surface-muted px-6 py-5 sm:px-8 sm:py-6"
     >
       <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
         <div>
-          <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#236650]">
-            Your local impact
-          </p>
-          <h1 class="mt-1.5 font-serif text-[32px] font-normal leading-[1.12] tracking-tight text-[#14261f] sm:text-[40px]">
+          <h1 class="text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl">
             Track my reports
           </h1>
-          <p class="mt-2 text-sm text-[#506359] sm:text-[15px]">
-            A little local action. Progress you can follow.
+          <p class="mt-1.5 text-sm text-ink-secondary sm:text-[15px]">
+            Follow maintenance updates and status changes on your submitted reports.
           </p>
         </div>
 
         <a
           routerLink="/reports/new"
-          class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#236650] px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#1c5340] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2 md:w-auto"
+          class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 md:w-auto"
         >
           <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
@@ -72,52 +67,52 @@
         type="button"
         (click)="toggleSummaryFilter('received')"
         [attr.aria-pressed]="statusFilter() === 'received'"
-        class="rounded-2xl border p-4 text-left transition sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+        class="rounded-xl border p-4 text-left transition-colors duration-150 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         [class]="statusFilter() === 'received'
-          ? 'border-[#236650]/40 bg-[#eef2eb] shadow-2xs'
-          : 'border-[#e4e8e1] bg-white hover:border-[#b9c6be]'"
+          ? 'border-primary bg-primary-tint'
+          : 'border-border bg-surface hover:border-border-strong'"
       >
-        <p class="font-serif text-3xl font-normal text-[#14261f]">{{ counts().received }}</p>
-        <p class="mt-1 text-xs font-medium text-[#506359]">Received</p>
+        <p class="text-2xl font-bold text-ink sm:text-3xl">{{ counts().received }}</p>
+        <p class="mt-1 text-xs font-medium text-ink-secondary">Received</p>
       </button>
 
       <button
         type="button"
         (click)="toggleSummaryFilter('assigned')"
         [attr.aria-pressed]="statusFilter() === 'assigned'"
-        class="rounded-2xl border p-4 text-left transition sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+        class="rounded-xl border p-4 text-left transition-colors duration-150 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         [class]="statusFilter() === 'assigned'
-          ? 'border-[#236650]/40 bg-[#eef2eb] shadow-2xs'
-          : 'border-[#e4e8e1] bg-white hover:border-[#b9c6be]'"
+          ? 'border-primary bg-primary-tint'
+          : 'border-border bg-surface hover:border-border-strong'"
       >
-        <p class="font-serif text-3xl font-normal text-[#14261f]">{{ counts().assigned }}</p>
-        <p class="mt-1 text-xs font-medium text-[#506359]">Assigned</p>
+        <p class="text-2xl font-bold text-ink sm:text-3xl">{{ counts().assigned }}</p>
+        <p class="mt-1 text-xs font-medium text-ink-secondary">Assigned</p>
       </button>
 
       <button
         type="button"
         (click)="toggleSummaryFilter('in_progress')"
         [attr.aria-pressed]="statusFilter() === 'in_progress'"
-        class="rounded-2xl border p-4 text-left transition sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+        class="rounded-xl border p-4 text-left transition-colors duration-150 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         [class]="statusFilter() === 'in_progress'
-          ? 'border-[#236650]/40 bg-[#eef2eb] shadow-2xs'
-          : 'border-[#e4e8e1] bg-[#eef2eb]/55 hover:border-[#b9c6be]'"
+          ? 'border-primary bg-primary-tint'
+          : 'border-border bg-surface hover:border-border-strong'"
       >
-        <p class="font-serif text-3xl font-normal text-[#14261f]">{{ counts().in_progress }}</p>
-        <p class="mt-1 text-xs font-medium text-[#506359]">In progress</p>
+        <p class="text-2xl font-bold text-ink sm:text-3xl">{{ counts().in_progress }}</p>
+        <p class="mt-1 text-xs font-medium text-ink-secondary">In progress</p>
       </button>
 
       <button
         type="button"
         (click)="toggleSummaryFilter('resolved')"
         [attr.aria-pressed]="statusFilter() === 'resolved'"
-        class="rounded-2xl border p-4 text-left transition sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+        class="rounded-xl border p-4 text-left transition-colors duration-150 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         [class]="statusFilter() === 'resolved'
-          ? 'border-[#236650]/40 bg-[#eef2eb] shadow-2xs'
-          : 'border-[#e4e8e1] bg-white hover:border-[#b9c6be]'"
+          ? 'border-primary bg-primary-tint'
+          : 'border-border bg-surface hover:border-border-strong'"
       >
-        <p class="font-serif text-3xl font-normal text-[#14261f]">{{ counts().resolved }}</p>
-        <p class="mt-1 text-xs font-medium text-[#506359]">Resolved</p>
+        <p class="text-2xl font-bold text-ink sm:text-3xl">{{ counts().resolved }}</p>
+        <p class="mt-1 text-xs font-medium text-ink-secondary">Resolved</p>
       </button>
     </section>
 
@@ -126,21 +121,21 @@
       <!-- LEFT: Search, Filter Pills & Report List -->
       <section aria-labelledby="your-reports-heading" class="lg:col-span-7">
         <div class="flex items-baseline justify-between gap-2">
-          <h2 id="your-reports-heading" class="font-serif text-2xl font-normal text-[#14261f] sm:text-[26px]">
+          <h2 id="your-reports-heading" class="text-xl font-bold text-ink sm:text-2xl">
             Your reports
           </h2>
-          <span class="text-xs font-medium text-[#61736a]">
+          <span class="text-xs font-medium text-ink-muted">
             {{ filteredReports().length }} {{ filteredReports().length === 1 ? 'report' : 'reports' }}
           </span>
         </div>
 
         <div class="mt-4">
-          <label for="reports-search" class="block text-xs font-bold text-[#14261f]">
+          <label for="reports-search" class="block text-xs font-bold text-ink">
             Search reports
           </label>
           <div class="relative mt-2">
             <svg
-              class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b7b73]"
+              class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
               fill="none"
               stroke="currentColor"
               stroke-width="2"
@@ -156,14 +151,14 @@
               (input)="onSearchInput($event)"
               maxlength="100"
               placeholder="Search by title or report ID"
-              class="w-full rounded-xl border border-[#cfd7d1] bg-white py-2.5 pl-10 pr-10 text-sm text-[#14261f] placeholder:text-[#7c8c84] transition focus:border-[#236650] focus:outline-none focus:ring-2 focus:ring-[#236650]/20"
+              class="w-full rounded-lg border border-border-strong bg-surface py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-muted transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
             @if (searchQuery()) {
               <button
                 type="button"
                 (click)="clearSearch()"
                 aria-label="Clear search"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#61736a] hover:bg-stone-100 hover:text-[#14261f]"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-secondary hover:bg-surface-muted hover:text-ink"
               >
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -179,10 +174,10 @@
             type="button"
             (click)="setStatusFilter('all')"
             [attr.aria-pressed]="statusFilter() === 'all'"
-            class="min-h-[38px] rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+            class="min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             [class]="statusFilter() === 'all'
-              ? 'border-[#1b4d3c] bg-[#1b4d3c] text-white'
-              : 'border-[#cfd7d1] bg-white text-[#253930] hover:bg-stone-50'"
+              ? 'border-primary bg-primary text-white'
+              : 'border-border-strong bg-surface text-ink hover:bg-surface-muted'"
           >
             All {{ counts().all }}
           </button>
@@ -190,10 +185,10 @@
             type="button"
             (click)="setStatusFilter('received')"
             [attr.aria-pressed]="statusFilter() === 'received'"
-            class="min-h-[38px] rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+            class="min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             [class]="statusFilter() === 'received'
-              ? 'border-[#1b4d3c] bg-[#1b4d3c] text-white'
-              : 'border-[#cfd7d1] bg-white text-[#253930] hover:bg-stone-50'"
+              ? 'border-primary bg-primary text-white'
+              : 'border-border-strong bg-surface text-ink hover:bg-surface-muted'"
           >
             Received {{ counts().received }}
           </button>
@@ -201,10 +196,10 @@
             type="button"
             (click)="setStatusFilter('assigned')"
             [attr.aria-pressed]="statusFilter() === 'assigned'"
-            class="min-h-[38px] rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+            class="min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             [class]="statusFilter() === 'assigned'
-              ? 'border-[#1b4d3c] bg-[#1b4d3c] text-white'
-              : 'border-[#cfd7d1] bg-white text-[#253930] hover:bg-stone-50'"
+              ? 'border-primary bg-primary text-white'
+              : 'border-border-strong bg-surface text-ink hover:bg-surface-muted'"
           >
             Assigned {{ counts().assigned }}
           </button>
@@ -212,10 +207,10 @@
             type="button"
             (click)="setStatusFilter('in_progress')"
             [attr.aria-pressed]="statusFilter() === 'in_progress'"
-            class="min-h-[38px] rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+            class="min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             [class]="statusFilter() === 'in_progress'
-              ? 'border-[#1b4d3c] bg-[#1b4d3c] text-white'
-              : 'border-[#cfd7d1] bg-white text-[#253930] hover:bg-stone-50'"
+              ? 'border-primary bg-primary text-white'
+              : 'border-border-strong bg-surface text-ink hover:bg-surface-muted'"
           >
             In progress {{ counts().in_progress }}
           </button>
@@ -223,10 +218,10 @@
             type="button"
             (click)="setStatusFilter('resolved')"
             [attr.aria-pressed]="statusFilter() === 'resolved'"
-            class="min-h-[38px] rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+            class="min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             [class]="statusFilter() === 'resolved'
-              ? 'border-[#1b4d3c] bg-[#1b4d3c] text-white'
-              : 'border-[#cfd7d1] bg-white text-[#253930] hover:bg-stone-50'"
+              ? 'border-primary bg-primary text-white'
+              : 'border-border-strong bg-surface text-ink hover:bg-surface-muted'"
           >
             Resolved {{ counts().resolved }}
           </button>
@@ -235,20 +230,20 @@
         <!-- Report Cards List -->
         <div class="mt-4 space-y-3.5">
           @if (reports().length === 0) {
-            <div class="rounded-3xl border border-dashed border-[#cfd7d1] bg-white p-8 text-center">
-              <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef2eb] text-[#236650]">
-                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <div class="rounded-xl border border-dashed border-border-strong bg-surface p-8 text-center">
+              <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-primary-tint text-primary">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                 </svg>
               </div>
-              <h3 class="mt-4 font-serif text-xl text-[#14261f]">No reports yet</h3>
-              <p class="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-[#61736a]">
+              <h3 class="mt-4 text-lg font-semibold text-ink">No reports yet</h3>
+              <p class="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-ink-secondary">
                 Spot a broken streetlight, pothole, or waste issue nearby? Submit your first report and follow every step here.
               </p>
               <div class="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
                 <a
                   routerLink="/reports/new"
-                  class="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#236650] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#1c5340]"
+                  class="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
                 >
                   <span>Report your first issue</span>
                 </a>
@@ -260,33 +255,33 @@
                 type="button"
                 (click)="selectReport(report.id, true)"
                 [attr.aria-pressed]="selectedReport()?.id === report.id"
-                class="block w-full rounded-2xl border p-5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+                class="block w-full rounded-xl border p-5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 [class]="selectedReport()?.id === report.id
-                  ? 'border-[#236650] bg-white ring-1 ring-[#236650]/20 shadow-xs'
-                  : 'card-hover-lift border-[#e4e8e1] bg-white hover:border-[#b9c6be]'"
+                  ? 'border-primary bg-surface ring-1 ring-primary/20'
+                  : 'border-border bg-surface hover:border-border-strong'"
               >
                 <div class="flex items-center justify-between gap-3">
-                  <span class="text-[11px] font-bold uppercase tracking-[0.04em] text-[#506359]">
+                  <span class="text-xs font-bold text-ink-secondary">
                     {{ report.id }}@if (selectedReport()?.id === report.id) { · Selected }
                   </span>
                   <span
-                    class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                    class="rounded-lg px-2.5 py-0.5 text-[11px] font-semibold"
                     [class]="getStatusBadgeClass(report.status)"
                   >
                     {{ getStatusLabel(report.status) }}
                   </span>
                 </div>
 
-                <h3 class="mt-2 text-base font-bold text-[#14261f]">{{ report.title }}</h3>
-                <p class="mt-1 text-xs text-[#61736a]">
+                <h3 class="mt-2 text-base font-bold text-ink">{{ report.title }}</h3>
+                <p class="mt-1 text-xs text-ink-secondary">
                   {{ report.categoryLabel }} · {{ report.locationLabel }}
                 </p>
 
                 <div class="mt-4 flex items-center justify-between gap-3 text-xs">
-                  <span class="text-[#6b7b73]">
+                  <span class="text-ink-muted">
                     {{ report.updatedAtLabel }} · {{ report.visibility === 'public' ? 'Public' : 'Private' }}
                   </span>
-                  <span class="inline-flex items-center gap-1 font-bold text-[#236650]">
+                  <span class="inline-flex items-center gap-1 font-semibold text-primary">
                     <span class="hidden sm:inline">View details</span>
                     <span class="sm:hidden">Details</span>
                     <span aria-hidden="true">→</span>
@@ -294,13 +289,13 @@
                 </div>
               </button>
             } @empty {
-              <div class="rounded-2xl border border-dashed border-[#cfd7d1] bg-white p-8 text-center">
-                <p class="text-sm font-semibold text-[#14261f]">No reports match your search.</p>
-                <p class="mt-1 text-xs text-[#61736a]">Try another keyword or clear the active status filter.</p>
+              <div class="rounded-xl border border-dashed border-border-strong bg-surface p-8 text-center">
+                <p class="text-sm font-semibold text-ink">No reports match your search.</p>
+                <p class="mt-1 text-xs text-ink-secondary">Try another keyword or clear the active status filter.</p>
                 <button
                   type="button"
                   (click)="resetFilters()"
-                  class="mt-4 inline-flex min-h-[40px] items-center rounded-xl border border-[#cfd7d1] bg-white px-4 py-2 text-xs font-semibold text-[#236650] transition hover:bg-stone-50"
+                  class="mt-4 inline-flex min-h-[40px] items-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-muted"
                 >
                   Reset filters
                 </button>
@@ -313,19 +308,19 @@
       <!-- RIGHT: Selected Report Detail Panel -->
       <aside #detailPanel aria-label="Selected report details" class="lg:col-span-5 lg:sticky lg:top-24">
         @if (selectedReport(); as report) {
-          <div class="rounded-3xl border border-[#e4e8e1] bg-white p-5 shadow-2xs sm:p-6">
-            <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-[#236650]">
+          <div class="rounded-xl border border-border bg-surface p-5 sm:p-6">
+            <p class="text-xs font-semibold text-primary">
               Selected report · {{ report.id }}
             </p>
-            <h2 class="mt-1.5 font-serif text-2xl font-normal leading-snug text-[#14261f] sm:text-[26px]">
+            <h2 class="mt-1.5 text-xl font-bold leading-snug text-ink sm:text-2xl">
               {{ report.title }}
             </h2>
-            <p class="mt-1 text-xs text-[#61736a]">
+            <p class="mt-1 text-xs text-ink-secondary">
               {{ report.locationLabel }} · {{ report.categoryLabel }} · {{ report.visibility === 'public' ? 'Public' : 'Private' }}
             </p>
 
             @if (report.imageUrl) {
-              <div class="mt-4 aspect-[16/10] overflow-hidden rounded-2xl bg-stone-200">
+              <div class="mt-4 aspect-[16/10] overflow-hidden rounded-lg border border-border bg-surface-muted">
                 <img
                   [src]="report.imageUrl"
                   [alt]="report.imageAlt"
@@ -333,22 +328,22 @@
                 />
               </div>
             } @else {
-              <div class="mt-4 flex aspect-[16/8] flex-col items-center justify-center rounded-2xl border border-dashed border-[#dfe5dd] bg-[#f4f6f0] px-4 text-center">
-                <svg class="h-6 w-6 text-[#6b7b73]" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
+              <div class="mt-4 flex aspect-[16/8] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface-muted px-4 text-center">
+                <svg class="h-6 w-6 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
                 </svg>
-                <p class="mt-1.5 text-xs font-medium text-[#61736a]">No photo attached</p>
+                <p class="mt-1.5 text-xs font-medium text-ink-secondary">No photo attached</p>
               </div>
             }
 
             <div class="mt-4">
               <span
-                class="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                class="inline-block rounded-lg px-2.5 py-0.5 text-[11px] font-semibold"
                 [class]="getStatusBadgeClass(report.status)"
               >
                 {{ getStatusLabel(report.status) }}
               </span>
-              <h3 class="mt-2.5 text-base font-bold text-[#14261f]">
+              <h3 class="mt-2.5 text-base font-bold text-ink">
                 {{ getStatusHeadline(report.status) }}
               </h3>
             </div>
@@ -361,12 +356,12 @@
                     <span
                       aria-hidden="true"
                       class="absolute left-[13px] top-7 h-[calc(100%+10px)] w-[2px]"
-                      [class]="stage.state === 'completed' ? 'bg-[#236650]' : 'bg-[#e4e8e1]'"
+                      [class]="stage.state === 'completed' ? 'bg-primary' : 'bg-border'"
                     ></span>
                   }
 
                   @if (stage.state === 'completed') {
-                    <span class="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#236650] text-white">
+                    <span class="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
                       <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                       </svg>
@@ -374,12 +369,12 @@
                   } @else if (stage.state === 'current') {
                     <span
                       aria-current="step"
-                      class="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#236650] bg-white text-xs font-bold text-[#236650]"
+                      class="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-primary bg-surface text-xs font-bold text-primary"
                     >
                       {{ stage.step }}
                     </span>
                   } @else {
-                    <span class="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#cfd7d1] bg-[#eef2eb]/50 text-xs font-semibold text-[#6b7b73]">
+                    <span class="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-surface-muted text-xs font-semibold text-ink-muted">
                       {{ stage.step }}
                     </span>
                   }
@@ -387,11 +382,11 @@
                   <div class="min-w-0 pt-0.5">
                     <p
                       class="text-sm font-bold"
-                      [class]="stage.state === 'pending' ? 'text-[#506359]' : 'text-[#14261f]'"
+                      [class]="stage.state === 'pending' ? 'text-ink-secondary' : 'text-ink'"
                     >
                       {{ stage.label }}
                     </p>
-                    <p class="mt-0.5 text-xs text-[#61736a]">
+                    <p class="mt-0.5 text-xs text-ink-secondary">
                       {{ stage.dateLabel }} · {{ stage.description }}
                     </p>
                   </div>
@@ -400,29 +395,26 @@
             </ol>
 
             <!-- Latest Update Highlight Box -->
-            <div class="mt-6 rounded-2xl border border-[#dfe5dd] bg-[#eef2eb] p-4">
-              <p class="text-xs font-bold text-[#1f5643]">
+            <div class="mt-6 rounded-lg border border-primary-border bg-primary-tint p-4">
+              <p class="text-xs font-bold text-primary">
                 Latest update · {{ report.latestUpdateDate }}
               </p>
-              <p class="mt-1.5 text-xs leading-relaxed text-[#3f5148]">
+              <p class="mt-1.5 text-xs leading-relaxed text-ink">
                 {{ report.latestUpdateMessage }}
               </p>
             </div>
 
-            <p class="mt-4 border-t border-[#eceee8] pt-3.5 text-[11px] leading-relaxed text-[#61736a]">
+            <p class="mt-4 border-t border-border pt-3.5 text-[11px] leading-relaxed text-ink-muted">
               Updates stay with your report. Your contact details are never shown publicly.
             </p>
           </div>
         } @else {
-          <div class="rounded-3xl border border-[#e4e8e1] bg-white p-6 shadow-2xs">
-            <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-[#236650]">
-              Report timeline
-            </p>
-            <h2 class="mt-1.5 font-serif text-2xl font-normal text-[#14261f]">
+          <div class="rounded-xl border border-border bg-surface p-6">
+            <h2 class="text-xl font-bold text-ink">
               Select a report to inspect
             </h2>
-            <p class="mt-2 text-xs leading-relaxed text-[#61736a]">
-              Once you submit an issue, every stage from Received to Assigned, In progress, and Resolved appears right here.
+            <p class="mt-2 text-xs leading-relaxed text-ink-secondary">
+              Once you submit an issue, every stage from Received to Assigned, In progress, and Resolved appears here.
             </p>
           </div>
         }

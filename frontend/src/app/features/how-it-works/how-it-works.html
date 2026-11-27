@@ -1,32 +1,31 @@
 <a href="#main-content"
-   class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#236650] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none">
+   class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:outline-none">
   Skip to main content
 </a>
 
-<!--  NAV  -->
+<!-- NAV -->
 <nav aria-label="Site navigation"
-     class="sticky top-0 z-50 border-b border-[#e8ebe5] bg-white/95 backdrop-blur-sm">
+     class="sticky top-0 z-50 border-b border-border bg-surface">
   <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3.5 sm:px-6 sm:py-4 lg:px-12">
 
     <!-- Logo -->
     <a routerLink="/landing"
-       class="flex shrink-0 items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2 rounded-lg">
-      <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#236650] text-white shadow-xs">
+       class="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+      <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white">
         <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M9.25 10.75l1.9 1.9 3.6-3.9" />
         </svg>
       </span>
-      <span class="flex items-center gap-1.5 text-xl font-bold tracking-tight text-[#16362b] sm:text-2xl">
+      <span class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
         fixpoint
-        <span class="mt-1 h-1.5 w-1.5 rounded-full bg-[#236650]"></span>
       </span>
     </a>
 
     <!-- Back link -->
     <a routerLink="/landing"
        aria-current="page"
-       class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[#506359] transition-colors hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2">
+       class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-ink-secondary transition-colors duration-150 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
       <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
       </svg>
@@ -35,194 +34,158 @@
   </div>
 </nav>
 
-<!-- ───────────────────────────── MAIN ───────────────────────────── -->
-<main id="main-content" role="main" class="min-h-screen bg-[#fcfbf8] font-sans text-[#14261f] antialiased selection:bg-[#236650] selection:text-white">
+<main id="main-content" role="main" class="min-h-screen bg-canvas font-sans text-ink antialiased selection:bg-primary selection:text-white">
 
-  <!-- ══════════════════ HERO ══════════════════ -->
-  <section class="bg-gradient-to-b from-[#f4f6f0] to-[#edf1ea] px-5 pb-16 pt-16 text-center sm:px-6 sm:pb-20 sm:pt-20 lg:pb-24 lg:pt-24 lg:px-12">
-    <div class="mx-auto max-w-3xl" animateOnScroll animClass="animate-fade-up">
-      <p class="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[#236650]">How it works</p>
-      <h1 class="mb-5 text-4xl font-bold leading-tight tracking-tight text-[#14261f] sm:text-5xl lg:text-6xl">
-        Three steps to a<br class="hidden sm:block"> better street.
+  <!-- HERO -->
+  <section class="border-b border-border bg-surface-muted px-5 py-12 sm:px-6 sm:py-16 lg:px-12">
+    <div class="mx-auto max-w-4xl">
+      <h1 class="mb-3 text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">
+        How issue reporting works
       </h1>
-      <p class="mx-auto max-w-xl text-lg text-[#506359] sm:text-xl">
-        Snap, pin, describe. Under a minute. We handle the rest.
+      <p class="max-w-2xl text-base text-ink-secondary sm:text-lg">
+        Report a local problem in three steps, then follow repair progress from submission to completion.
       </p>
     </div>
   </section>
 
-  <!-- ══════════════════ STEPS ══════════════════ -->
-  <section class="px-5 py-16 sm:px-6 sm:py-20 lg:px-12 lg:py-24" aria-labelledby="steps-heading">
+  <!-- STEPS -->
+  <section class="px-5 py-12 sm:px-6 sm:py-16 lg:px-12" aria-labelledby="steps-heading">
     <div class="mx-auto max-w-4xl">
       <h2 id="steps-heading" class="sr-only">The three steps</h2>
 
-      <ol role="list" class="space-y-10 sm:space-y-14">
-
-        @for (step of steps; track step.number; let idx = $index) {
+      <ol role="list" class="space-y-6">
+        @for (step of steps; track step.number) {
           <li role="listitem"
-              animateOnScroll
-              animClass="animate-fade-up"
-              [animDelay]="idx * 150"
-              class="flex flex-col gap-6 rounded-2xl border border-[#e4e8e1] bg-white p-6 shadow-sm sm:flex-row sm:gap-8 sm:p-8 lg:p-10">
+              class="flex flex-col gap-5 rounded-xl border border-border bg-surface p-6 sm:flex-row sm:gap-7 sm:p-8">
 
-            <!-- Number circle -->
-            <div class="flex shrink-0 flex-col items-center gap-3 sm:items-start">
-              <div class="flex h-14 w-14 items-center justify-center rounded-full bg-[#236650] text-xl font-bold text-white shadow-sm"
+            <div class="flex shrink-0 items-center gap-3 sm:flex-col sm:items-start">
+              <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-base font-bold text-white"
                    aria-hidden="true">
                 {{ step.number }}
               </div>
-              @if (!$last) {
-                <div class="hidden h-full w-px bg-[#e4e8e1] sm:block" aria-hidden="true"></div>
-              }
             </div>
 
-            <!-- Content -->
             <div class="flex-1">
-              <!-- Icon + heading row -->
-              <div class="mb-3 flex items-center gap-3">
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf1ea] text-[#236650]"
-                      aria-hidden="true">
-                  <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="step.icon" />
-                  </svg>
-                </span>
-                <div>
-                  <p class="text-xs font-semibold uppercase tracking-widest text-[#236650]">Step {{ step.number }}</p>
-                  <h3 class="text-xl font-bold text-[#14261f] sm:text-2xl">{{ step.title }}</h3>
-                </div>
+              <div class="mb-2 flex items-center gap-2.5">
+                <svg class="h-5 w-5 shrink-0 text-primary" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="step.icon" />
+                </svg>
+                <h3 class="text-lg font-bold text-ink sm:text-xl">{{ step.title }}</h3>
               </div>
 
-              <p class="mb-2 text-base font-semibold text-[#506359]">{{ step.description }}</p>
-              <p class="text-base leading-relaxed text-[#61736a]">{{ step.detail }}</p>
+              <p class="mb-1.5 text-base font-medium text-ink">{{ step.description }}</p>
+              <p class="text-sm leading-relaxed text-ink-secondary sm:text-base">{{ step.detail }}</p>
             </div>
           </li>
         }
-
       </ol>
     </div>
   </section>
 
-  <!-- ══════════════════ STATUS TIMELINE ══════════════════ -->
-  <section class="border-t border-[#e4e8e1] bg-white px-5 py-16 sm:px-6 sm:py-20 lg:px-12 lg:py-24"
+  <!-- STATUS TIMELINE -->
+  <section class="border-t border-border bg-surface px-5 py-12 sm:px-6 sm:py-16 lg:px-12"
            aria-labelledby="timeline-heading">
     <div class="mx-auto max-w-4xl">
-      <div class="mb-10 text-center sm:mb-14" animateOnScroll animClass="animate-fade-up">
-        <p class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#236650]">Live tracking</p>
-        <h2 id="timeline-heading" class="text-3xl font-bold text-[#14261f] sm:text-4xl">
-          Track it every step of the way
+      <div class="mb-8 sm:mb-10">
+        <h2 id="timeline-heading" class="text-2xl font-bold text-ink sm:text-3xl">
+          Track status at every stage
         </h2>
-        <p class="mt-3 text-base text-[#506359]">
-          We keep you in the loop from submission to resolution.
+        <p class="mt-2 text-base text-ink-secondary">
+          Follow your report from initial intake to final resolution.
         </p>
       </div>
 
-      <!-- Stepper -->
       <ol aria-label="Report status stages"
-          class="relative flex flex-col gap-0 sm:flex-row sm:items-start sm:justify-between"
-          animateOnScroll
-          animClass="animate-fade-up"
-          [animDelay]="150">
+          class="relative flex flex-col gap-0 sm:flex-row sm:items-start sm:justify-between">
 
         @for (item of timeline; track item.step; let last = $last) {
           <li class="relative flex sm:flex-1 sm:flex-col sm:items-center">
-
-            <!-- Connector line (desktop: horizontal, hidden on mobile) -->
             @if (!last) {
-              <div class="absolute left-[26px] top-[13px] h-full w-px bg-[#e4e8e1] sm:left-1/2 sm:top-[13px] sm:h-px sm:w-full sm:translate-x-1/2"
+              <div class="absolute left-[13px] top-[28px] h-full w-px bg-border sm:left-1/2 sm:top-[13px] sm:h-px sm:w-full sm:translate-x-1/2"
                    aria-hidden="true">
               </div>
             }
 
-            <!-- Dot + label -->
             <div class="relative z-10 mb-3 flex items-center gap-4 pb-6 sm:flex-col sm:gap-2 sm:pb-0"
                  [attr.aria-current]="!item.done && (item.step === 3) ? 'step' : null">
 
-              <!-- Circle -->
-              <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 shadow-sm"
+              <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2"
                    [class]="item.done
-                     ? 'border-[#236650] bg-[#236650] text-white'
+                     ? 'border-primary bg-primary text-white'
                      : (item.step === 3
-                         ? 'border-[#236650] bg-white text-[#236650]'
-                         : 'border-[#c8d3cc] bg-white text-[#9ba9a2]')"
+                         ? 'border-primary bg-surface text-primary'
+                         : 'border-border-strong bg-surface text-ink-muted')"
                    aria-hidden="true">
                 @if (item.done) {
                   <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                   </svg>
                 } @else if (item.step === 3) {
-                  <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-[#236650]"></span>
+                  <span class="h-2.5 w-2.5 rounded-full bg-primary"></span>
                 } @else {
-                  <span class="h-2 w-2 rounded-full bg-[#c8d3cc]"></span>
+                  <span class="h-2 w-2 rounded-full bg-border-strong"></span>
                 }
               </div>
 
-              <!-- Labels -->
               <div class="sm:text-center">
                 <p class="text-sm font-bold"
-                   [class]="item.done || item.step === 3 ? 'text-[#14261f]' : 'text-[#9ba9a2]'">
+                   [class]="item.done || item.step === 3 ? 'text-ink' : 'text-ink-muted'">
                   {{ item.label }}
                   @if (item.step === 3) {
-                    <span class="ml-1 inline-block rounded-full bg-[#edf1ea] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#236650]">Now</span>
+                    <span class="ml-1 inline-block rounded bg-primary-tint px-1.5 py-0.5 text-[11px] font-semibold text-primary">Now</span>
                   }
                 </p>
                 <p class="text-xs"
-                   [class]="item.done || item.step === 3 ? 'text-[#506359]' : 'text-[#9ba9a2]'">
+                   [class]="item.done || item.step === 3 ? 'text-ink-secondary' : 'text-ink-muted'">
                   {{ item.sublabel }}
                 </p>
               </div>
             </div>
-
           </li>
         }
-
       </ol>
     </div>
   </section>
 
-  <!-- ══════════════════ FAQ ══════════════════ -->
-  <section class="border-t border-[#e4e8e1] bg-[#fcfbf8] px-5 py-16 sm:px-6 sm:py-20 lg:px-12 lg:py-24"
+  <!-- FAQ -->
+  <section class="border-t border-border bg-canvas px-5 py-12 sm:px-6 sm:py-16 lg:px-12"
            aria-labelledby="faq-heading">
-    <div class="mx-auto max-w-2xl">
-      <div class="mb-10 text-center sm:mb-12" animateOnScroll animClass="animate-fade-up">
-        <p class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#236650]">FAQ</p>
-        <h2 id="faq-heading" class="text-3xl font-bold text-[#14261f] sm:text-4xl">
-          Questions? We've got answers.
+    <div class="mx-auto max-w-4xl">
+      <div class="mb-8">
+        <h2 id="faq-heading" class="text-2xl font-bold text-ink sm:text-3xl">
+          Frequently asked questions
         </h2>
       </div>
 
-      <div animateOnScroll animClass="animate-fade-up" [animDelay]="100">
+      <div>
         @for (faq of faqs; track faq.question) {
-          <details class="border-b border-[#e4e8e1] py-5 group">
+          <details class="group border-b border-border py-5">
             <summary
-              class="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 font-bold text-[#14261f] transition-colors hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2 rounded-sm">
+              class="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-semibold text-ink transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
               <span class="text-base sm:text-lg">{{ faq.question }}</span>
-              <svg class="faq-chevron h-5 w-5 shrink-0 text-[#506359] transition-transform duration-200 group-open:rotate-180"
+              <svg class="faq-chevron h-5 w-5 shrink-0 text-ink-secondary transition-transform duration-150 group-open:rotate-180"
                    fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"
                    aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
               </svg>
             </summary>
-            <p class="mt-3 text-base leading-relaxed text-[#506359]">{{ faq.answer }}</p>
+            <p class="mt-3 text-base leading-relaxed text-ink-secondary">{{ faq.answer }}</p>
           </details>
         }
       </div>
     </div>
   </section>
 
-  <!-- ══════════════════ CTA BAND ══════════════════ -->
-  <section class="border-t border-[#e4e8e1] bg-[#e9eee7] px-5 py-16 sm:px-6 sm:py-20 lg:px-12 lg:py-24">
-    <div class="mx-auto max-w-2xl text-center"
-         animateOnScroll
-         animClass="animate-scale-in">
-      <blockquote class="mb-8">
-        <p class="text-2xl font-bold leading-snug text-[#14261f] sm:text-3xl lg:text-4xl">
-          "A little local action<br class="hidden sm:block"> goes a long way."
-        </p>
-      </blockquote>
+  <!-- CTA BAND -->
+  <section class="border-t border-border bg-surface-muted px-5 py-12 sm:px-6 sm:py-16 lg:px-12">
+    <div class="mx-auto max-w-4xl text-center">
+      <h2 class="mb-4 text-2xl font-bold text-ink sm:text-3xl">
+        Ready to submit a report?
+      </h2>
       <button
         type="button"
         (click)="onReport()"
-        class="inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-xl bg-[#236650] px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1c5340] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2 sm:text-base"
+        class="inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:text-base"
         aria-label="Report an issue on Fixpoint">
         Report an issue
         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
@@ -232,13 +195,13 @@
     </div>
   </section>
 
-  <!-- ══════════════════ FOOTER ══════════════════ -->
-  <footer class="border-t border-[#e4e8e1] bg-white px-5 py-8 sm:px-6 lg:px-12">
-    <div class="mx-auto max-w-7xl space-y-2 text-center text-xs text-[#61736a]">
+  <!-- FOOTER -->
+  <footer class="border-t border-border bg-surface px-5 py-8 sm:px-6 lg:px-12">
+    <div class="mx-auto max-w-7xl space-y-2 text-center text-xs text-ink-secondary">
       <p>
         Your data is processed in accordance with our
         <a routerLink="/privacy"
-           class="underline underline-offset-2 hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+           class="rounded underline underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">
           privacy policy
         </a>.
         Reports are shared with your local authority only.
@@ -247,17 +210,17 @@
         &copy; {{ currentYear }} Fixpoint. All rights reserved.
         <span class="mx-1.5" aria-hidden="true">&middot;</span>
         <a routerLink="/terms"
-           class="underline underline-offset-2 hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+           class="rounded underline underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">
           Terms
         </a>
         <span class="mx-1.5" aria-hidden="true">&middot;</span>
         <a routerLink="/privacy"
-           class="underline underline-offset-2 hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+           class="rounded underline underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">
           Privacy
         </a>
         <span class="mx-1.5" aria-hidden="true">&middot;</span>
         <a routerLink="/accessibility"
-           class="underline underline-offset-2 hover:text-[#236650] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1 rounded">
+           class="rounded underline underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">
           Accessibility
         </a>
       </p>
