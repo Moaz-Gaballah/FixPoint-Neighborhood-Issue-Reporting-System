@@ -168,8 +168,10 @@ public class ReportService {
                     photoUrls.add("/api/reports/photos/" + sp.storageKey());
                 }
 
-                redisGeoService.addActiveReport(
-                        problemType.getSlug(), saved.getId(), saved.getLatitude(), saved.getLongitude());
+                if (visibility == ReportVisibility.public_view) {
+                    redisGeoService.addActiveReport(
+                            problemType.getSlug(), saved.getId(), saved.getLatitude(), saved.getLongitude());
+                }
 
                 return ReportResponse.from(saved, photoUrls);
             });
@@ -397,6 +399,7 @@ public class ReportService {
         }
 
         return reportRepository.findByStatusIn(List.of(ReportStatus.open, ReportStatus.in_progress)).stream()
+                .filter(r -> "public".equals(r.getVisibility()))
                 .filter(r -> r.getProblemType().getId().equals(problemType.getId()))
                 .map(r -> new AbstractMap.SimpleEntry<>(r, haversineMeters(latitude, longitude, r.getLatitude(), r.getLongitude())))
                 .filter(e -> e.getValue() <= radiusMeters)

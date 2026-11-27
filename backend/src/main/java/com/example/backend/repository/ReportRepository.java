@@ -31,6 +31,7 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
             FROM reports r
             JOIN problem_types pt ON pt.id = r.problem_type_id
             WHERE r.problem_type_id = :problemTypeId
+              AND r.visibility = 'public'
               AND r.status IN ('open', 'in_progress')
               AND ST_DWithin(
                     r.location,

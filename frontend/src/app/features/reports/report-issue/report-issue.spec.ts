@@ -31,6 +31,24 @@ describe('ReportIssueComponent', () => {
   });
 
   afterEach(() => {
+    httpTesting.match((r) => r.url.includes('/api/reports/nearby')).forEach((req) => {
+      if (!req.cancelled) {
+        try {
+          req.flush([]);
+        } catch {
+          // ignore
+        }
+      }
+    });
+    httpTesting.match((r) => r.url.includes('/upvote')).forEach((req) => {
+      if (!req.cancelled) {
+        try {
+          req.flush(null);
+        } catch {
+          // ignore
+        }
+      }
+    });
     httpTesting.verify();
     sessionStorage.clear();
     vi.restoreAllMocks();
@@ -212,5 +230,75 @@ describe('ReportIssueComponent', () => {
     expect(reportsService.reports().length).toBe(beforeCount + 1);
     expect(reportsService.reports()[0].title).toBe('Leaking main pipe');
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard/reports'], expect.any(Object));
+  });
+
+  it('should fetch and display nearby public reports from all users via /api/reports/nearby', () => {
+    component.selectCategory('pothole');
+    fixture.detectChanges();
+
+    const nearbyReqs = httpTesting
+      .match((r) => r.url.includes('/api/reports/nearby'))
+      .filter((r) => !r.cancelled);
+    expect(nearbyReqs.length).toBeGreaterThan(0);
+    nearbyReqs[nearbyReqs.length - 1].flush([
+      {
+        id: '999',
+        title: 'Other user public pothole',
+        category: 'pothole',
+        status: 'received',
+        latitude: 30.0444,
+        longitude: 31.2357,
+        distanceMeters: 15,
+        upvotes: 4,
+        imageUrl: null
+      }
+    ]);
+    fixture.detectChanges();
+
+    expect(component.nearbyDuplicates().length).toBe(1);
+    expect(component.nearbyDuplicates()[0].title).toBe('Other user public pothole');
+    expect(compiled.textContent).toContain('Other user public pothole');
+  });
+
+  it('should surface duplicates instead of creating a local report when backend returns 409 Conflict', () => {
+    const beforeCount = reportsService.reports().length;
+
+    component.selectCategory('water_leak');
+    fixture.detectChanges();
+    httpTesting.match((r) => r.url.includes('/api/reports/nearby')).forEach((r) => {
+      if (!r.cancelled) r.flush([]);
+    });
+
+    component.title.set('Leaking main pipe');
+    component.description.set('Water is pooling along the pavement.');
+    component.address.set('Al-Gezira Street');
+    component.dismissDuplicates();
+
+    component.onSubmit();
+
+    const req = httpTesting.expectOne((r) => r.url.includes('/api/reports') && r.method === 'POST');
+    expect(req.request.body.force).toBe(true);
+    req.flush(
+      {
+        duplicates: [
+          {
+            id: '501',
+            title: 'Existing water leak',
+            category: 'water_leak',
+            status: 'received',
+            distanceMeters: 20,
+            upvotes: 2,
+            imageUrl: null
+          }
+        ]
+      },
+      { status: 409, statusText: 'Conflict' }
+    );
+    fixture.detectChanges();
+
+    expect(reportsService.reports().length).toBe(beforeCount);
+    expect(component.isSubmitting()).toBe(false);
+    expect(component.duplicatesDismissed()).toBe(false);
+    expect(component.nearbyDuplicates()[0].title).toBe('Existing water leak');
   });
 });

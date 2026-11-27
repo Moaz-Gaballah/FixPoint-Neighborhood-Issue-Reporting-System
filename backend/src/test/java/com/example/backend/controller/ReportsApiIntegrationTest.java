@@ -573,6 +573,84 @@ class ReportsApiIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1));
     }
 
+    @Test
+    void duplicateDetection_checksAllUsersPublicReports_andIgnoresPrivateReports() throws Exception {
+        // Resident 1 submits a PRIVATE report at (30.050000, 31.240000)
+        mockMvc.perform(post("/api/reports")
+                        .header("Authorization", "Bearer " + residentToken)
+                        .header("X-Forwarded-For", "10.0.6.1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "category": "pothole",
+                                  "title": "Private pothole report",
+                                  "description": "Only for staff",
+                                  "address": "Private Lane",
+                                  "latitude": 30.050000,
+                                  "longitude": 31.240000,
+                                  "visibility": "private"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        // Nearby public endpoint must NOT return the private report
+        mockMvc.perform(get("/api/reports/nearby")
+                        .param("category", "pothole")
+                        .param("latitude", "30.050000")
+                        .param("longitude", "31.240000")
+                        .param("radius", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        // Resident 2 submits a PUBLIC report at the same spot -> allowed (not blocked by Resident 1's private report)
+        mockMvc.perform(post("/api/reports")
+                        .header("Authorization", "Bearer " + otherResidentToken)
+                        .header("X-Forwarded-For", "10.0.6.2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "category": "pothole",
+                                  "title": "Public pothole by Resident 2",
+                                  "description": "Visible to everyone",
+                                  "address": "Public Square",
+                                  "latitude": 30.050000,
+                                  "longitude": 31.240000,
+                                  "visibility": "public"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        // Resident 1 queries nearby -> sees Resident 2's public report
+        mockMvc.perform(get("/api/reports/nearby")
+                        .header("Authorization", "Bearer " + residentToken)
+                        .param("category", "pothole")
+                        .param("latitude", "30.050000")
+                        .param("longitude", "31.240000")
+                        .param("radius", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("Public pothole by Resident 2"));
+
+        // Resident 1 tries to submit a public report at the same spot -> blocked with 409 due to Resident 2's public report
+        mockMvc.perform(post("/api/reports")
+                        .header("Authorization", "Bearer " + residentToken)
+                        .header("X-Forwarded-For", "10.0.6.3")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "category": "pothole",
+                                  "title": "Duplicate public pothole",
+                                  "description": "Same issue",
+                                  "address": "Public Square",
+                                  "latitude": 30.050000,
+                                  "longitude": 31.240000,
+                                  "visibility": "public"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.duplicates[0].title").value("Public pothole by Resident 2"));
+    }
+
     private static synchronized void startRedis() {
         if (redisProcess != null && redisProcess.isAlive()) {
             return;

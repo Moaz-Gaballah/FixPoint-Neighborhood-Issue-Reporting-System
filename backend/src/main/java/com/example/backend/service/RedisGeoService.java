@@ -46,7 +46,9 @@ public class RedisGeoService {
     @EventListener(ApplicationReadyEvent.class)
     public void rebuildOnStartup() {
         try {
-            List<Report> active = reportRepository.findByStatusIn(List.of(ReportStatus.open, ReportStatus.in_progress));
+            List<Report> active = reportRepository.findByStatusIn(List.of(ReportStatus.open, ReportStatus.in_progress)).stream()
+                    .filter(r -> "public".equals(r.getVisibility()))
+                    .toList();
             Set<String> existingKeys = redisTemplate.keys(GEO_KEY_PREFIX + "*");
             if (existingKeys != null && !existingKeys.isEmpty()) {
                 redisTemplate.delete(existingKeys);
