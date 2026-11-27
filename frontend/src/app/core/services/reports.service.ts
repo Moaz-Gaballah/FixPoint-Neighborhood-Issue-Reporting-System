@@ -1,6 +1,6 @@
 import { Injectable, computed, signal, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, map, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export type IssueCategory =
@@ -52,11 +52,17 @@ export interface IssueReport {
 export interface NearbyDuplicate {
   id: string;
   title: string;
+  description: string;
+  address: string;
+  latitude: number;
+  longitude: number;
   distanceMeters: number;
   status: 'open' | 'in_progress';
   category: IssueCategory;
+  categoryLabel?: string;
   thumbnailUrl: string | null;
   thumbnailAlt: string;
+  images: string[];
   upvotes: number;
   upvoted: boolean;
 }
@@ -105,6 +111,8 @@ export interface ReportResponseDTO {
 export interface NearbyReportDTO {
   id: string;
   title: string;
+  description?: string;
+  address?: string;
   category: string;
   status: string;
   latitude: number;
@@ -112,6 +120,8 @@ export interface NearbyReportDTO {
   distanceMeters: number;
   upvotes: number;
   imageUrl?: string | null;
+  images?: string[];
+  upvoted?: boolean;
 }
 
 export const REPORT_CATEGORIES: readonly CategoryOption[] = [
@@ -343,13 +353,19 @@ export class ReportsService {
       .map((r) => ({
         id: r.id,
         title: r.title,
+        description: r.description || '',
+        address: r.locationLabel || 'Pin location',
+        latitude: r.latitude,
+        longitude: r.longitude,
         distanceMeters: Math.round(
           haversineMeters(latitude, longitude, r.latitude, r.longitude)
         ),
         status: r.status === 'in_progress' ? 'in_progress' : 'open',
         category: r.category,
+        categoryLabel: this.getCategoryLabel(r.category),
         thumbnailUrl: r.imageUrl,
         thumbnailAlt: r.imageAlt,
+        images: r.imageUrl ? [r.imageUrl] : [],
         upvotes: r.upvotes,
         upvoted: upvotedIds.has(r.id)
       } satisfies NearbyDuplicate));
@@ -445,17 +461,29 @@ export class ReportsService {
     return this.http.get<NearbyReportDTO[]>(ENDPOINTS.GET_NEARBY_REPORTS, { params }).pipe(
       map((dtos) => {
         const upvotedIds = this.upvotedIdsSignal();
-        const remoteDuplicates: NearbyDuplicate[] = dtos.map((dto) => ({
-          id: dto.id,
-          title: dto.title,
-          distanceMeters: Math.round(dto.distanceMeters),
-          status: dto.status === 'in_progress' ? 'in_progress' : 'open',
-          category: (dto.category as IssueCategory) || category || 'other',
-          thumbnailUrl: dto.imageUrl || null,
-          thumbnailAlt: `Photo for ${dto.title}`,
-          upvotes: dto.upvotes,
-          upvoted: upvotedIds.has(dto.id)
-        }));
+        const remoteDuplicates: NearbyDuplicate[] = dtos.map((dto) => {
+          const categorySlug = (dto.category as IssueCategory) || category || 'other';
+          const imagesList = (dto.images && dto.images.length > 0)
+            ? dto.images
+            : (dto.imageUrl ? [dto.imageUrl] : []);
+          return {
+            id: dto.id,
+            title: dto.title,
+            description: dto.description || '',
+            address: dto.address || 'Pin location',
+            latitude: dto.latitude,
+            longitude: dto.longitude,
+            distanceMeters: Math.round(dto.distanceMeters),
+            status: dto.status === 'in_progress' ? 'in_progress' : 'open',
+            category: categorySlug,
+            categoryLabel: this.getCategoryLabel(categorySlug),
+            thumbnailUrl: dto.imageUrl || (imagesList[0] ?? null),
+            thumbnailAlt: `Photo for ${dto.title}`,
+            images: imagesList,
+            upvotes: dto.upvotes,
+            upvoted: dto.upvoted === true || upvotedIds.has(dto.id)
+          };
+        });
         const remoteIds = new Set(remoteDuplicates.map((d) => d.id));
         const localOnly = this.getNearbyDuplicates(category, latitude, longitude, maxDistanceMeters).filter(
           (d) => !remoteIds.has(d.id)
@@ -501,11 +529,14 @@ export class ReportsService {
    * Upvote a report on the backend.
    * POST /api/reports/{id}/upvote
    */
-  upvoteReportRemote(reportId: string): Observable<void> {
-    return this.http.post<void>(ENDPOINTS.UPVOTE_REPORT(reportId), {}).pipe(
+  upvoteReportRemote(reportId: string): Observable<ReportResponseDTO | null> {
+    return this.http.post<ReportResponseDTO>(ENDPOINTS.UPVOTE_REPORT(reportId), {}).pipe(
+      tap((res) => {
+        this.upvotedIdsSignal.update((set) => new Set(set).add(reportId));
+      }),
       catchError((error) => {
         console.error('Failed to upvote report:', error);
-        return of(void 0);
+        return of(null);
       })
     );
   }

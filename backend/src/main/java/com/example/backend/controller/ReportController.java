@@ -157,14 +157,18 @@ public class ReportController {
             @RequestParam(required = false) Double longitude,
             @RequestParam(required = false) Double lat,
             @RequestParam(required = false) Double lng,
-            @RequestParam(required = false) Double radius) {
+            @RequestParam(required = false) Double radius,
+            Authentication authentication,
+            HttpServletRequest httpRequest) {
         Double resolvedLat = latitude != null ? latitude : lat;
         Double resolvedLng = longitude != null ? longitude : lng;
         if (resolvedLat == null || resolvedLng == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "latitude and longitude are required.");
         }
         String resolvedCategory = (category != null && !category.isBlank()) ? category : type;
-        return reportService.findNearbyPublic(resolvedCategory, resolvedLat, resolvedLng, radius);
+        Long currentUserId = extractUserId(authentication);
+        String clientIp = httpRequest != null ? sanitizer.extractClientIp(httpRequest) : null;
+        return reportService.findNearbyPublic(resolvedCategory, resolvedLat, resolvedLng, radius, currentUserId, clientIp);
     }
 
     @GetMapping("/api/reports/{id}")

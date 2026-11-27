@@ -101,6 +101,8 @@ export class ReportIssueComponent implements OnDestroy {
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
 
   readonly nearbyDuplicates = signal<NearbyDuplicate[]>([]);
+  readonly lastUpvotedReport = signal<{ id: string; title: string; upvotes: number; categoryLabel: string } | null>(null);
+  readonly selectedPreviewImage = signal<string | null>(null);
 
   readonly titleError = computed(() => {
     if (!this.titleTouched() && !this.submittedOnce()) return null;
@@ -233,11 +235,14 @@ export class ReportIssueComponent implements OnDestroy {
   }
 
   toggleDuplicateUpvote(duplicateId: string): void {
+    const target = this.nearbyDuplicates().find((d) => d.id === duplicateId);
+    const wasUpvoted = target?.upvoted ?? false;
+    const nextUpvoted = !wasUpvoted;
+
     this.reportsService.toggleDuplicateUpvote(duplicateId);
     this.nearbyDuplicates.update((list) =>
       list.map((dup) => {
         if (dup.id !== duplicateId) return dup;
-        const nextUpvoted = !dup.upvoted;
         return {
           ...dup,
           upvoted: nextUpvoted,
@@ -245,7 +250,44 @@ export class ReportIssueComponent implements OnDestroy {
         };
       })
     );
-    this.reportsService.upvoteReportRemote(duplicateId).subscribe();
+
+    if (nextUpvoted && target) {
+      this.lastUpvotedReport.set({
+        id: target.id,
+        title: target.title,
+        upvotes: target.upvotes + 1,
+        categoryLabel: target.categoryLabel || this.reportsService.getCategoryLabel(target.category)
+      });
+    } else if (!nextUpvoted && this.lastUpvotedReport()?.id === duplicateId) {
+      this.lastUpvotedReport.set(null);
+    }
+
+    this.reportsService.upvoteReportRemote(duplicateId).subscribe({
+      next: (res) => {
+        if (res) {
+          this.nearbyDuplicates.update((list) =>
+            list.map((dup) => (dup.id === duplicateId ? { ...dup, upvotes: res.upvotes, upvoted: true } : dup))
+          );
+          if (this.lastUpvotedReport()?.id === duplicateId) {
+            this.lastUpvotedReport.update((cur) => cur ? { ...cur, upvotes: res.upvotes } : null);
+          }
+        }
+      }
+    });
+  }
+
+  trackReport(reportId: string): void {
+    void this.router.navigate(['/dashboard/reports'], {
+      queryParams: { selected: reportId }
+    });
+  }
+
+  openImagePreview(url: string): void {
+    this.selectedPreviewImage.set(url);
+  }
+
+  closeImagePreview(): void {
+    this.selectedPreviewImage.set(null);
   }
 
   dismissDuplicates(): void {
@@ -341,11 +383,17 @@ export class ReportIssueComponent implements OnDestroy {
       error: (err: { status?: number; error?: { duplicates?: Array<{
         id: string;
         title: string;
+        description?: string;
+        address?: string;
         category: string;
         status: string;
-        distanceMeters: number;
-        upvotes: number;
+        latitude?: number;
+        longitude?: number;
+        distanceMeters?: number;
+        upvotes?: number;
         imageUrl?: string | null;
+        images?: string[];
+        upvoted?: boolean;
       }> } }) => {
         if (err?.status === 409) {
           this.isSubmitting.set(false);
@@ -353,17 +401,27 @@ export class ReportIssueComponent implements OnDestroy {
           const serverDups = err.error?.duplicates;
           if (Array.isArray(serverDups) && serverDups.length > 0) {
             this.nearbyDuplicates.set(
-              serverDups.map((d) => ({
-                id: d.id,
-                title: d.title,
-                distanceMeters: Math.round(d.distanceMeters),
-                status: d.status === 'in_progress' ? 'in_progress' : 'open',
-                category: (d.category as IssueCategory) || this.category(),
-                thumbnailUrl: d.imageUrl || null,
-                thumbnailAlt: `Photo for ${d.title}`,
-                upvotes: d.upvotes,
-                upvoted: false
-              }))
+              serverDups.map((d) => {
+                const cat = (d.category as IssueCategory) || this.category() || 'other';
+                const imgs = (d.images && d.images.length > 0) ? d.images : (d.imageUrl ? [d.imageUrl] : []);
+                return {
+                  id: d.id,
+                  title: d.title,
+                  description: d.description || '',
+                  address: d.address || 'Pin location',
+                  latitude: d.latitude ?? this.latitude(),
+                  longitude: d.longitude ?? this.longitude(),
+                  distanceMeters: Math.round(d.distanceMeters ?? 0),
+                  status: d.status === 'in_progress' ? 'in_progress' : 'open',
+                  category: cat,
+                  categoryLabel: this.reportsService.getCategoryLabel(cat),
+                  thumbnailUrl: d.imageUrl || (imgs[0] ?? null),
+                  thumbnailAlt: `Photo for ${d.title}`,
+                  images: imgs,
+                  upvotes: d.upvotes ?? 1,
+                  upvoted: d.upvoted ?? false
+                };
+              })
             );
           }
           return;

@@ -15,6 +15,8 @@ describe('Signup', () => {
   let authService: AuthService;
 
   beforeEach(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [Signup],
       providers: [
@@ -35,6 +37,8 @@ describe('Signup', () => {
 
   afterEach(() => {
     httpMock.verify();
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('should create', () => {
