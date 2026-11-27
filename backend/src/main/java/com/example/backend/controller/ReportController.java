@@ -53,10 +53,24 @@ public class ReportController {
     @ResponseStatus(HttpStatus.CREATED)
     public ReportResponse createReportJson(
             @Valid @RequestBody CreateReportRequest request,
+            @RequestParam(value = "force", required = false) Boolean forceParam,
             Authentication authentication,
             HttpServletRequest httpRequest) {
         String ip = sanitizer.extractClientIp(httpRequest);
         rateLimitService.checkRateLimit("report-submit", ip, 10, Duration.ofMinutes(1));
+        if (Boolean.TRUE.equals(forceParam) && !Boolean.TRUE.equals(request.force())) {
+            request = new CreateReportRequest(
+                    request.category(),
+                    request.title(),
+                    request.description(),
+                    request.address(),
+                    request.latitude(),
+                    request.longitude(),
+                    request.visibility(),
+                    request.imageBase64(),
+                    true
+            );
+        }
         return reportService.createReport(request, List.of(), extractUserId(authentication));
     }
 

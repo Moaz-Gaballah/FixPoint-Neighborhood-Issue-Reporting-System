@@ -23,6 +23,8 @@ spring:
       max-request-size: 26MB
   data:
     redis:
+      repositories:
+        enabled: false
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
@@ -71,3 +73,15 @@ fixpoint:
   admin:
     email: ${FIXPOINT_ADMIN_EMAIL:}
     password: ${FIXPOINT_ADMIN_PASSWORD:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+  health:
+    mail:
+      enabled: false
