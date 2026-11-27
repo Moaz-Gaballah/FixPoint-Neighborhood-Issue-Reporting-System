@@ -116,3 +116,4 @@ backend/target/
 
 # Kiro internal files
 .kiro/
+backend/uploads/

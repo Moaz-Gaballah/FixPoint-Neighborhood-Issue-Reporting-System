@@ -37,11 +37,108 @@
   --color-info-border: #7dd3fc;
 }
 
+/* =====================================================================
+   WCAG 2.1 AA — Base typography & accessibility foundation
+   =====================================================================
+   Root font-size: 17px (up from browser default 16px).
+   This scales the entire rem stack proportionally, so Tailwind's
+   text-sm (0.875rem) renders at ~15px, text-base (1rem) at 17px,
+   text-lg at ~19px, etc.  All body copy meets the 16 px minimum and
+   heading contrast ratios remain comfortably above 4.5:1.
+   ===================================================================== */
+
 html {
+  font-size: 17px;          /* WCAG SC 1.4.4 — scales with browser text-size preferences */
   scroll-behavior: smooth;
   font-family: var(--font-sans);
   color: var(--color-ink);
   background-color: var(--color-canvas);
+  /* WCAG SC 1.4.12 — text spacing: line-height ≥ 1.5× font size */
+  line-height: 1.6;
+}
+
+/* =====================================================================
+   Override sub-threshold text sizes to meet WCAG 1.4.3 (contrast)
+   and 1.4.4 (resize text).  Tailwind's text-xs is 12px — below the
+   recommended 14px minimum for UI chrome.  We remap it to 14px.
+   text-[11px] / text-[12px] / text-[13px] are also clamped to 14px.
+   ===================================================================== */
+@layer base {
+  /* Remap text-xs to 14px (was 12px) */
+  .text-xs {
+    font-size: 0.875rem !important; /* 14.875px @ 17px root */
+    line-height: 1.5 !important;
+  }
+
+  /* Any inline small sizes used in templates → floor at 14px */
+  .text-\[11px\],
+  .text-\[12px\],
+  .text-\[13px\] {
+    font-size: 0.875rem !important;
+    line-height: 1.5 !important;
+  }
+
+  /* text-sm already renders at ~15px @ 17px root — just enforce line-height */
+  .text-sm {
+    line-height: 1.55 !important;
+  }
+
+  /* ── WCAG 2.5.5 — Minimum touch target 44 × 44 CSS px ─────────── */
+  /* Any button or anchor that doesn't already set min-h/min-w gets it */
+  button:not([class*="min-h"]),
+  [role="button"]:not([class*="min-h"]) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* ── WCAG 2.4.7 — Focus visible ───────────────────────────────── */
+  /* Ensure every focusable element that lacks an explicit ring still
+     shows a visible focus indicator.  Components that already use
+     focus-visible:ring-* are unaffected (their rules are more specific). */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* ── WCAG 1.3.5 — Input purpose (autocomplete) ────────────────── */
+  /* Label + input pairing font sizes — boost label to match body */
+  label {
+    font-size: 0.941rem; /* ~16px @ 17px root */
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  /* ── WCAG 1.4.3 — Placeholder contrast ────────────────────────── */
+  /* Default browser placeholder is ~40% opacity (fails 3:1 for large
+     text, fails 4.5:1 for normal text).  Set explicit colour. */
+  ::placeholder {
+    color: var(--color-ink-muted);
+    opacity: 1; /* Firefox reduces opacity by default */
+  }
+
+  /* ── Form input base sizing ────────────────────────────────────── */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="tel"],
+  input[type="search"],
+  input[type="url"],
+  input[type="number"],
+  textarea,
+  select {
+    font-size: 1rem;      /* 17px — never shrink below body size */
+    min-height: 44px;     /* touch target */
+    line-height: 1.5;
+  }
+
+  /* ── WCAG 2.4.3 — Error messages must be readable ─────────────── */
+  [role="alert"],
+  .text-danger,
+  .text-success,
+  .text-warning {
+    font-size: 0.941rem !important; /* ~16px */
+    line-height: 1.5 !important;
+  }
 }
 
 /* =====================================================================
@@ -71,13 +168,25 @@ html {
   animation: fadeInMinimal 0.22s ease-out both;
 }
 
-/* Accessible focus visible utility */
+/* Accessible focus visible utility — used by components explicitly */
 .accessible-focus:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-primary);
 }
 
-/* Respect prefers-reduced-motion */
+/* =====================================================================
+   WCAG 1.4.12 — Text spacing overrides
+   Users must be able to set: line-height ≥ 1.5, letter-spacing ≥ 0.12em,
+   word-spacing ≥ 0.16em without loss of content or functionality.
+   These rules ensure our layout doesn't break under those conditions.
+   ===================================================================== */
+* {
+  word-break: break-word;    /* prevents overflow that clips text */
+}
+
+/* =====================================================================
+   Respect prefers-reduced-motion
+   ===================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

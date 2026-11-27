@@ -45,7 +45,10 @@ export interface IssueReport {
   latestUpdateMessage: string;
   imageUrl: string | null;
   imageAlt: string;
+  images: string[];
   upvotes: number;
+  upvoted: boolean;
+  ownedByMe: boolean;
   timeline: TimelineStage[];
 }
 
@@ -76,6 +79,7 @@ export interface CreateReportInput {
   longitude: number;
   visibility: ReportVisibility;
   previewImageUrl?: string | null;
+  files?: File[];
   force?: boolean;
 }
 
@@ -105,7 +109,10 @@ export interface ReportResponseDTO {
   createdAt: string;
   updatedAt: string;
   upvotes: number;
+  upvoted?: boolean;
+  ownedByMe?: boolean;
   imageUrl?: string | null;
+  photoUrls?: string[];
 }
 
 export interface NearbyReportDTO {
@@ -122,6 +129,7 @@ export interface NearbyReportDTO {
   imageUrl?: string | null;
   images?: string[];
   upvoted?: boolean;
+  ownedByMe?: boolean;
 }
 
 export const REPORT_CATEGORIES: readonly CategoryOption[] = [
@@ -180,7 +188,10 @@ const DEMO_REPORTS: IssueReport[] = [
       'Thank you for reporting. Your submission has been received and queued for triage.',
     imageUrl: null,
     imageAlt: 'Photo for Broken streetlight on main road',
+    images: [],
     upvotes: 3,
+    upvoted: false,
+    ownedByMe: false,
     timeline: [
       { status: 'received', step: 1, label: 'Received', dateLabel: '1 Nov', description: 'We received your report.', state: 'completed' },
       { status: 'assigned', step: 2, label: 'Assigned', dateLabel: 'Next', description: 'Routing to the right local team.', state: 'pending' },
@@ -204,7 +215,10 @@ const DEMO_REPORTS: IssueReport[] = [
     latestUpdateMessage: 'A crew is actively working on resolving this issue.',
     imageUrl: null,
     imageAlt: 'Photo for Street lamp flickering near school',
+    images: [],
     upvotes: 5,
+    upvoted: false,
+    ownedByMe: false,
     timeline: [
       { status: 'received', step: 1, label: 'Received', dateLabel: '31 Oct', description: 'We received your report.', state: 'completed' },
       { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '1 Nov', description: 'Routing to the right local team.', state: 'completed' },
@@ -228,7 +242,10 @@ const DEMO_REPORTS: IssueReport[] = [
     latestUpdateMessage: 'This issue has been resolved. Thank you for your patience.',
     imageUrl: null,
     imageAlt: 'Photo for Pothole on side street',
+    images: [],
     upvotes: 8,
+    upvoted: false,
+    ownedByMe: false,
     timeline: [
       { status: 'received', step: 1, label: 'Received', dateLabel: '28 Oct', description: 'We received your report.', state: 'completed' },
       { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '29 Oct', description: 'Routing to the right local team.', state: 'completed' },
@@ -252,7 +269,10 @@ const DEMO_REPORTS: IssueReport[] = [
     latestUpdateMessage: 'Your report has been assigned to the appropriate team for review.',
     imageUrl: null,
     imageAlt: 'Photo for Overflowing bin by the park',
+    images: [],
     upvotes: 2,
+    upvoted: false,
+    ownedByMe: false,
     timeline: [
       { status: 'received', step: 1, label: 'Received', dateLabel: '2 Nov', description: 'We received your report.', state: 'completed' },
       { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '3 Nov', description: 'Routing to the right local team.', state: 'current' },
@@ -289,6 +309,14 @@ export class ReportsService {
     return REPORT_CATEGORIES.find((c) => c.id === category)?.label ?? 'Other';
   }
 
+  resolveImageUrl(url: string | null | undefined): string | null {
+    if (!url) return null;
+    if (url.startsWith('/api/')) {
+      return `${environment.apiUrl}${url}`;
+    }
+    return url;
+  }
+
   // ==================== Synchronous local store ====================
 
   /**
@@ -322,7 +350,10 @@ export class ReportsService {
         'Thank you for reporting. Your submission has been received and queued for triage.',
       imageUrl: safeImageUrl,
       imageAlt: `Photo for ${input.title.trim()}`,
+      images: safeImageUrl ? [safeImageUrl] : [],
       upvotes: 1,
+      upvoted: false,
+      ownedByMe: true,
       timeline: this.buildTimeline('received', now, now)
     };
 
@@ -391,6 +422,7 @@ export class ReportsService {
         if (report.id !== reportId) return report;
         return {
           ...report,
+          upvoted: isNowUpvoted,
           upvotes: Math.max(0, report.upvotes + (isNowUpvoted ? 1 : -1))
         };
       })
@@ -463,9 +495,13 @@ export class ReportsService {
         const upvotedIds = this.upvotedIdsSignal();
         const remoteDuplicates: NearbyDuplicate[] = dtos.map((dto) => {
           const categorySlug = (dto.category as IssueCategory) || category || 'other';
-          const imagesList = (dto.images && dto.images.length > 0)
+          const rawImages = (dto.images && dto.images.length > 0)
             ? dto.images
             : (dto.imageUrl ? [dto.imageUrl] : []);
+          const imagesList = rawImages
+            .map((img) => this.resolveImageUrl(img))
+            .filter((img): img is string => !!img);
+          const resolvedThumb = this.resolveImageUrl(dto.imageUrl) || (imagesList[0] ?? null);
           return {
             id: dto.id,
             title: dto.title,
@@ -477,7 +513,7 @@ export class ReportsService {
             status: dto.status === 'in_progress' ? 'in_progress' : 'open',
             category: categorySlug,
             categoryLabel: this.getCategoryLabel(categorySlug),
-            thumbnailUrl: dto.imageUrl || (imagesList[0] ?? null),
+            thumbnailUrl: resolvedThumb,
             thumbnailAlt: `Photo for ${dto.title}`,
             images: imagesList,
             upvotes: dto.upvotes,
@@ -500,19 +536,43 @@ export class ReportsService {
    * Also updates the local store with the server-assigned ID.
    */
   createReportRemote(input: CreateReportInput): Observable<IssueReport> {
-    const dto: CreateReportDTO = {
-      category: input.category,
-      title: input.title.trim(),
-      description: input.description.trim(),
-      address: input.address.trim() || 'Pin location',
-      latitude: Number(input.latitude.toFixed(6)),
-      longitude: Number(input.longitude.toFixed(6)),
-      visibility: input.visibility,
-      imageBase64: null,
-      force: input.force ?? false
-    };
+    const trimmedAddress = input.address.trim() || 'Pin location';
+    const lat = Number(input.latitude.toFixed(6));
+    const lng = Number(input.longitude.toFixed(6));
 
-    return this.http.post<ReportResponseDTO>(ENDPOINTS.CREATE_REPORT, dto).pipe(
+    let request$: Observable<ReportResponseDTO>;
+    if (input.files && input.files.length > 0) {
+      const formData = new FormData();
+      formData.append('category', input.category);
+      formData.append('title', input.title.trim());
+      formData.append('description', input.description.trim());
+      formData.append('address', trimmedAddress);
+      formData.append('latitude', String(lat));
+      formData.append('longitude', String(lng));
+      formData.append('visibility', input.visibility);
+      if (input.force) {
+        formData.append('force', 'true');
+      }
+      for (const file of input.files) {
+        formData.append('photos', file, file.name);
+      }
+      request$ = this.http.post<ReportResponseDTO>(ENDPOINTS.CREATE_REPORT, formData);
+    } else {
+      const dto: CreateReportDTO = {
+        category: input.category,
+        title: input.title.trim(),
+        description: input.description.trim(),
+        address: trimmedAddress,
+        latitude: lat,
+        longitude: lng,
+        visibility: input.visibility,
+        imageBase64: null,
+        force: input.force ?? false
+      };
+      request$ = this.http.post<ReportResponseDTO>(ENDPOINTS.CREATE_REPORT, dto);
+    }
+
+    return request$.pipe(
       map((response) => {
         const report = this.mapResponseToReport(response);
         this.reportsSignal.update((current) => [report, ...current]);
@@ -533,10 +593,19 @@ export class ReportsService {
     return this.http.post<ReportResponseDTO>(ENDPOINTS.UPVOTE_REPORT(reportId), {}).pipe(
       tap((res) => {
         this.upvotedIdsSignal.update((set) => new Set(set).add(reportId));
+        if (res) {
+          const mapped = this.mapResponseToReport({ ...res, upvoted: true });
+          this.reportsSignal.update((list) => {
+            const exists = list.some((r) => r.id === mapped.id);
+            return exists
+              ? list.map((r) => (r.id === mapped.id ? mapped : r))
+              : [mapped, ...list];
+          });
+        }
       }),
       catchError((error) => {
-        console.error('Failed to upvote report:', error);
-        return of(null);
+        // Rethrow so callers can display 403 (own report) and 429 (rate limit) errors
+        throw error;
       })
     );
   }
@@ -547,6 +616,13 @@ export class ReportsService {
     const categoryLabel = this.getCategoryLabel(dto.category as IssueCategory);
     const createdDate = new Date(dto.createdAt);
     const updatedDate = new Date(dto.updatedAt);
+    const rawImages = (dto.photoUrls && dto.photoUrls.length > 0)
+      ? dto.photoUrls
+      : (dto.imageUrl ? [dto.imageUrl] : []);
+    const images = rawImages
+      .map((url) => this.resolveImageUrl(url))
+      .filter((url): url is string => !!url);
+    const imageUrl = this.resolveImageUrl(dto.imageUrl) || (images[0] ?? null);
 
     return {
       id: dto.id,
@@ -562,9 +638,12 @@ export class ReportsService {
       updatedAtLabel: `Updated ${this.formatShortDate(updatedDate)}`,
       latestUpdateDate: this.formatShortDate(updatedDate),
       latestUpdateMessage: this.getStatusMessage(dto.status as ReportStatus),
-      imageUrl: dto.imageUrl || null,
+      imageUrl,
       imageAlt: `Photo for ${dto.title}`,
+      images,
       upvotes: dto.upvotes,
+      upvoted: dto.upvoted === true || this.upvotedIdsSignal().has(dto.id),
+      ownedByMe: dto.ownedByMe === true,
       timeline: this.buildTimeline(dto.status as ReportStatus, createdDate, updatedDate)
     };
   }

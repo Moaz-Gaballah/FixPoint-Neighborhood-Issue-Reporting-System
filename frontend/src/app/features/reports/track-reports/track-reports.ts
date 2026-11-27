@@ -40,6 +40,8 @@ export class TrackReportsComponent implements OnInit {
   readonly statusFilter = signal<StatusFilter>('all');
   readonly selectedReportId = signal<string | null>(null);
   readonly createdBannerId = signal<string | null>(null);
+  readonly selectedPreviewImage = signal<string | null>(null);
+  readonly upvoteError = signal<string | null>(null);
 
   readonly filteredReports = computed(() => {
     const filter = this.statusFilter();
@@ -78,12 +80,12 @@ export class TrackReportsComponent implements OnInit {
       const selected = typeof params['selected'] === 'string' ? params['selected'] : null;
       const created = typeof params['created'] === 'string' ? params['created'] : null;
 
-      if (selected && this.reports().some((r) => r.id === selected)) {
+      if (selected) {
         this.selectedReportId.set(selected);
         this.statusFilter.set('all');
         this.searchQuery.set('');
       }
-      if (created && this.reports().some((r) => r.id === created)) {
+      if (created) {
         this.createdBannerId.set(created);
       }
     });
@@ -153,6 +155,41 @@ export class TrackReportsComponent implements OnInit {
 
   dismissCreatedBanner(): void {
     this.createdBannerId.set(null);
+  }
+
+  openImagePreview(url: string): void {
+    this.selectedPreviewImage.set(url);
+  }
+
+  closeImagePreview(): void {
+    this.selectedPreviewImage.set(null);
+  }
+
+  upvoteReport(reportId: string): void {
+    this.upvoteError.set(null);
+    const target = this.reports().find((r) => r.id === reportId);
+    if (!target) return;
+    // Backend forbids upvoting your own report — block it immediately in the UI
+    if (target.ownedByMe) {
+      this.upvoteError.set('You cannot upvote your own report.');
+      return;
+    }
+    if (target.upvoted) return;
+    this.reportsService.toggleDuplicateUpvote(reportId);
+    this.reportsService.upvoteReportRemote(reportId).subscribe({
+      next: () => {},
+      error: (err: { status?: number }) => {
+        // Roll back the optimistic update on failure
+        this.reportsService.toggleDuplicateUpvote(reportId);
+        if (err?.status === 429) {
+          this.upvoteError.set('You\'re upvoting too fast. Wait a moment and try again.');
+        } else if (err?.status === 403) {
+          this.upvoteError.set('You cannot upvote your own report.');
+        } else {
+          this.upvoteError.set('Could not save your upvote. Please try again.');
+        }
+      }
+    });
   }
 
   getStatusLabel(status: ReportStatus): string {

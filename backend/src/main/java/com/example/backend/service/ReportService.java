@@ -173,7 +173,7 @@ public class ReportService {
                             problemType.getSlug(), saved.getId(), saved.getLatitude(), saved.getLongitude());
                 }
 
-                return ReportResponse.from(saved, photoUrls);
+                return ReportResponse.from(saved, photoUrls, false, reporterUserId != null);
             });
         } finally {
             redisGeoService.releaseCellLock(lockHandle);
@@ -250,7 +250,8 @@ public class ReportService {
                                 p.getUpvotes(),
                                 photos.isEmpty() ? null : photos.get(0),
                                 photos,
-                                upvotedIds.contains(p.getId())
+                                upvotedIds.contains(p.getId()),
+                                currentUserId != null && currentUserId.equals(p.getReporterId())
                         );
                     })
                     .toList();
@@ -271,7 +272,11 @@ public class ReportService {
                 : Set.of();
 
         return nearbyReports.stream()
-                .map(e -> toNearbyDto(e.getKey(), e.getValue(), upvotedIds.contains(e.getKey().getId())))
+                .map(e -> toNearbyDto(
+                        e.getKey(),
+                        e.getValue(),
+                        upvotedIds.contains(e.getKey().getId()),
+                        isOwnedBy(e.getKey(), currentUserId)))
                 .toList();
     }
 
@@ -302,16 +307,29 @@ public class ReportService {
         Specification<Report> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
-            // User report ownership isolation:
+            // User report ownership & upvoted reports:
             // 1. If mineOnly == true (or non-admin resident viewing reports without explicit mine=false):
-            //    Only return reports belonging to currentUserId.
+            //    Return reports belonging to currentUserId OR upvoted by currentUserId.
             // 2. If admin/employee (and not mineOnly): can see all reports.
             // 3. If unauthenticated: only public reports.
             boolean shouldFilterByOwner = Boolean.TRUE.equals(mineOnly)
                     || (!isAdminOrEmployee && currentUserId != null && !Boolean.FALSE.equals(mineOnly));
 
             if (shouldFilterByOwner) {
-                predicates.add(cb.equal(root.get("reporter").get("id"), currentUserId));
+                Predicate ownerPred = cb.equal(root.get("reporter").get("id"), currentUserId);
+                if (Boolean.TRUE.equals(mineOnly)) {
+                    predicates.add(ownerPred);
+                } else {
+                    String voterKey = "user:" + currentUserId;
+                    var subquery = query.subquery(Long.class);
+                    var upvoteRoot = subquery.from(ReportUpvote.class);
+                    subquery.select(upvoteRoot.get("report").get("id"))
+                            .where(
+                                    cb.equal(upvoteRoot.get("voterKey"), voterKey),
+                                    cb.equal(upvoteRoot.get("report").get("id"), root.get("id"))
+                            );
+                    predicates.add(cb.or(ownerPred, cb.exists(subquery)));
+                }
             } else if (!isAdminOrEmployee) {
                 predicates.add(cb.equal(root.get("visibility"), "public"));
             }
@@ -329,8 +347,19 @@ public class ReportService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        return reportRepository.findAll(spec, pageable)
-                .map(r -> ReportResponse.from(r, photoUrlsForReport(r.getId())));
+        Page<Report> pageResult = reportRepository.findAll(spec, pageable);
+        List<Long> reportIds = pageResult.getContent().stream().map(Report::getId).toList();
+        String voterKey = currentUserId != null ? "user:" + currentUserId : null;
+        Set<Long> upvotedIds = (voterKey != null && !reportIds.isEmpty())
+                ? upvoteRepository.findUpvotedReportIds(voterKey, reportIds)
+                : Set.of();
+
+        return pageResult.map(r -> ReportResponse.from(
+                r,
+                photoUrlsForReport(r.getId()),
+                upvotedIds.contains(r.getId()),
+                isOwnedBy(r, currentUserId)
+        ));
     }
 
     public Page<ReportResponse> listReports(
@@ -360,7 +389,9 @@ public class ReportService {
                 throw new ApiException(HttpStatus.FORBIDDEN, "You do not have permission to view this private report.");
             }
         }
-        return ReportResponse.from(report, photoUrlsForReport(report.getId()));
+        boolean upvoted = currentUserId != null
+                && upvoteRepository.existsByReportIdAndVoterKey(report.getId(), "user:" + currentUserId);
+        return ReportResponse.from(report, photoUrlsForReport(report.getId()), upvoted);
     }
 
     @Transactional
@@ -386,6 +417,9 @@ public class ReportService {
     public ReportResponse upvote(Long id, Long currentUserId, String clientIp) {
         Report report = reportRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Report not found."));
+        if (isOwnedBy(report, currentUserId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You cannot upvote your own report.");
+        }
         if ("private".equalsIgnoreCase(report.getVisibility())) {
             Long reporterId = report.getReporter() != null ? report.getReporter().getId() : null;
             if (currentUserId == null || !currentUserId.equals(reporterId)) {
@@ -405,7 +439,9 @@ public class ReportService {
             report.setUpvotes(report.getUpvotes() + 1);
             report = reportRepository.save(report);
         }
-        return ReportResponse.from(report, photoUrlsForReport(report.getId()));
+        boolean upvoted = currentUserId != null
+                && upvoteRepository.existsByReportIdAndVoterKey(report.getId(), "user:" + currentUserId);
+        return ReportResponse.from(report, photoUrlsForReport(report.getId()), upvoted);
     }
 
     private List<NearbyReportResponse> findActiveDuplicatesAuthoritative(
@@ -448,7 +484,17 @@ public class ReportService {
                 .toList();
     }
 
+    private boolean isOwnedBy(Report report, Long userId) {
+        return userId != null
+                && report.getReporter() != null
+                && userId.equals(report.getReporter().getId());
+    }
+
     private NearbyReportResponse toNearbyDto(Report r, double distanceMeters, boolean upvoted) {
+        return toNearbyDto(r, distanceMeters, upvoted, false);
+    }
+
+    private NearbyReportResponse toNearbyDto(Report r, double distanceMeters, boolean upvoted, boolean ownedByMe) {
         List<String> photos = photoUrlsForReport(r.getId());
         return new NearbyReportResponse(
                 String.valueOf(r.getId()),
@@ -463,7 +509,8 @@ public class ReportService {
                 r.getUpvotes(),
                 photos.isEmpty() ? null : photos.get(0),
                 photos,
-                upvoted
+                upvoted,
+                ownedByMe
         );
     }
 

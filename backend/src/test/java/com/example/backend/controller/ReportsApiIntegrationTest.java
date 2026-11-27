@@ -6,6 +6,7 @@ import com.example.backend.model.User;
 import com.example.backend.repository.ContactSubmissionRepository;
 import com.example.backend.repository.ProblemTypeRepository;
 import com.example.backend.repository.ReportRepository;
+import com.example.backend.repository.ReportUpvoteRepository;
 import com.example.backend.repository.UserRepository;
 import com.example.backend.security.JwtService;
 import com.example.backend.service.RedisGeoService;
@@ -73,6 +74,7 @@ class ReportsApiIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ProblemTypeRepository problemTypeRepository;
     @Autowired private ReportRepository reportRepository;
+    @Autowired private ReportUpvoteRepository upvoteRepository;
     @Autowired private ContactSubmissionRepository contactRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -108,6 +110,7 @@ class ReportsApiIntegrationTest {
     @BeforeEach
     void setUp() {
         contactRepository.deleteAll();
+        upvoteRepository.deleteAll();
         reportRepository.deleteAll();
         problemTypeRepository.deleteAll();
         userRepository.deleteAll();
@@ -571,6 +574,49 @@ class ReportsApiIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void upvotedReports_appearInTrackMyReports_withUpvotedFlagAndCount() throws Exception {
+        // Resident 1 creates a public report
+        MvcResult createResult = mockMvc.perform(post("/api/reports")
+                        .header("Authorization", "Bearer " + residentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "category": "pothole",
+                                  "title": "Deep pothole near Tahrir",
+                                  "description": "Large pothole blocking lane",
+                                  "address": "Tahrir Square Intersection",
+                                  "latitude": 30.0444,
+                                  "longitude": 31.2357,
+                                  "visibility": "public"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String createdJson = createResult.getResponse().getContentAsString();
+        String reportId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(createdJson).get("id").asText();
+
+        // Resident 2 upvotes the report
+        mockMvc.perform(post("/api/reports/" + reportId + "/upvote")
+                        .header("Authorization", "Bearer " + otherResidentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.upvotes").value(2))
+                .andExpect(jsonPath("$.upvoted").value(true));
+
+        // Resident 2 lists their reports -> sees the upvoted report flagged as upvoted with count 2 and description
+        mockMvc.perform(get("/api/reports")
+                        .header("Authorization", "Bearer " + otherResidentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(reportId))
+                .andExpect(jsonPath("$[0].upvoted").value(true))
+                .andExpect(jsonPath("$[0].upvotes").value(2))
+                .andExpect(jsonPath("$[0].description").value("Large pothole blocking lane"))
+                .andExpect(jsonPath("$[0].address").value("Tahrir Square Intersection"));
     }
 
     @Test

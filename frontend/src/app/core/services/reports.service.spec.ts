@@ -147,4 +147,10 @@ describe('ReportsService', () => {
     const fresh = TestBed.inject(ReportsService);
     expect(fresh.reports().length).toBe(0);
   });
+
+  it('should resolve relative /api/ image URLs against environment.apiUrl', () => {
+    expect(service.resolveImageUrl('/api/reports/photos/abc.jpg')).toBe('http://localhost:8080/api/reports/photos/abc.jpg');
+    expect(service.resolveImageUrl('blob:http://localhost:4200/123')).toBe('blob:http://localhost:4200/123');
+    expect(service.resolveImageUrl(null)).toBeNull();
+  });
 });

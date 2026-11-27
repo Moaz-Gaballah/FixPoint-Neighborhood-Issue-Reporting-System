@@ -26,6 +26,8 @@ describe('AuthLayout', () => {
     const img: HTMLImageElement | null = fixture.nativeElement.querySelector('aside img');
     expect(img).toBeTruthy();
     expect(img?.getAttribute('src')).toBe('/images/egyptian_street.jpeg');
-    expect(img?.getAttribute('alt')).toBe('Egyptian neighbourhood street');
+    // The aside is aria-hidden="true" (purely decorative), so alt must be empty
+    // per WCAG 1.1.1 — decorative images must have alt=""
+    expect(img?.getAttribute('alt')).toBe('');
   });
 });

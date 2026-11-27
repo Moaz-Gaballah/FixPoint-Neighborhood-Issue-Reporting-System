@@ -21,6 +21,7 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
      */
     @Query(value = """
             SELECT r.id AS id,
+                   r.reporter_id AS reporterId,
                    r.title AS title,
                    r.description AS description,
                    r.address AS address,
@@ -54,6 +55,7 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
      */
     @Query(value = """
             SELECT r.id AS id,
+                   r.reporter_id AS reporterId,
                    r.title AS title,
                    r.description AS description,
                    r.address AS address,
@@ -91,6 +93,7 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
 
     interface NearbyReportProjection {
         Long getId();
+        Long getReporterId();
         String getTitle();
         String getDescription();
         String getAddress();

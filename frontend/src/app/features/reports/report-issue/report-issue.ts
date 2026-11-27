@@ -28,6 +28,7 @@ export interface UploadedPhotoItem {
   previewUrl: string;
   progress: number;
   handedOff?: boolean;
+  file?: File;
 }
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -97,6 +98,8 @@ export class ReportIssueComponent implements OnDestroy {
   readonly photoError = signal<string | null>(null);
   readonly photos = signal<UploadedPhotoItem[]>([]);
   readonly isSubmitting = signal(false);
+  readonly submitError = signal<string | null>(null);
+  readonly dupUpvoteError = signal<string | null>(null);
 
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -235,6 +238,7 @@ export class ReportIssueComponent implements OnDestroy {
   }
 
   toggleDuplicateUpvote(duplicateId: string): void {
+    this.dupUpvoteError.set(null);
     const target = this.nearbyDuplicates().find((d) => d.id === duplicateId);
     const wasUpvoted = target?.upvoted ?? false;
     const nextUpvoted = !wasUpvoted;
@@ -271,6 +275,26 @@ export class ReportIssueComponent implements OnDestroy {
           if (this.lastUpvotedReport()?.id === duplicateId) {
             this.lastUpvotedReport.update((cur) => cur ? { ...cur, upvotes: res.upvotes } : null);
           }
+        }
+      },
+      error: (err: { status?: number }) => {
+        // Roll back optimistic update
+        this.reportsService.toggleDuplicateUpvote(duplicateId);
+        this.nearbyDuplicates.update((list) =>
+          list.map((dup) => {
+            if (dup.id !== duplicateId) return dup;
+            return { ...dup, upvoted: wasUpvoted, upvotes: Math.max(0, dup.upvotes + (wasUpvoted ? 0 : -1)) };
+          })
+        );
+        if (this.lastUpvotedReport()?.id === duplicateId) {
+          this.lastUpvotedReport.set(null);
+        }
+        if (err?.status === 429) {
+          this.dupUpvoteError.set('You\'re upvoting too fast. Wait a moment and try again.');
+        } else if (err?.status === 403) {
+          this.dupUpvoteError.set('You cannot upvote your own report.');
+        } else {
+          this.dupUpvoteError.set('Could not save your upvote. Please try again.');
         }
       }
     });
@@ -337,6 +361,7 @@ export class ReportIssueComponent implements OnDestroy {
   onSubmit(): void {
     if (this.isSubmitting()) return;
 
+    this.submitError.set(null);
     this.submittedOnce.set(true);
     this.titleTouched.set(true);
     this.descriptionTouched.set(true);
@@ -362,6 +387,10 @@ export class ReportIssueComponent implements OnDestroy {
       firstPhoto.handedOff = true;
     }
 
+    const files = this.photos()
+      .map((p) => p.file)
+      .filter((f): f is File => !!f);
+
     // Submit to backend; fall back to local store if the backend is unreachable
     this.reportsService.createReportRemote({
       category: this.category(),
@@ -372,6 +401,7 @@ export class ReportIssueComponent implements OnDestroy {
       longitude: this.longitude(),
       visibility: this.visibility(),
       previewImageUrl: firstPhoto?.previewUrl ?? null,
+      files,
       force: this.duplicatesDismissed()
     }).subscribe({
       next: (created) => {
@@ -395,6 +425,11 @@ export class ReportIssueComponent implements OnDestroy {
         images?: string[];
         upvoted?: boolean;
       }> } }) => {
+        if (err?.status === 429) {
+          this.isSubmitting.set(false);
+          this.submitError.set('You\'ve submitted too many reports recently. Please wait a minute and try again.');
+          return;
+        }
         if (err?.status === 409) {
           this.isSubmitting.set(false);
           this.duplicatesDismissed.set(false);
@@ -403,7 +438,11 @@ export class ReportIssueComponent implements OnDestroy {
             this.nearbyDuplicates.set(
               serverDups.map((d) => {
                 const cat = (d.category as IssueCategory) || this.category() || 'other';
-                const imgs = (d.images && d.images.length > 0) ? d.images : (d.imageUrl ? [d.imageUrl] : []);
+                const rawImgs = (d.images && d.images.length > 0) ? d.images : (d.imageUrl ? [d.imageUrl] : []);
+                const imgs = rawImgs
+                  .map((img) => this.reportsService.resolveImageUrl(img))
+                  .filter((img): img is string => !!img);
+                const resolvedThumb = this.reportsService.resolveImageUrl(d.imageUrl) || (imgs[0] ?? null);
                 return {
                   id: d.id,
                   title: d.title,
@@ -415,7 +454,7 @@ export class ReportIssueComponent implements OnDestroy {
                   status: d.status === 'in_progress' ? 'in_progress' : 'open',
                   category: cat,
                   categoryLabel: this.reportsService.getCategoryLabel(cat),
-                  thumbnailUrl: d.imageUrl || (imgs[0] ?? null),
+                  thumbnailUrl: resolvedThumb,
                   thumbnailAlt: `Photo for ${d.title}`,
                   images: imgs,
                   upvotes: d.upvotes ?? 1,
@@ -490,7 +529,7 @@ export class ReportIssueComponent implements OnDestroy {
           ? URL.createObjectURL(file)
           : '/images/egyptian_street.jpeg';
 
-      accepted.push({ id, name: file.name, previewUrl, progress: 64 });
+      accepted.push({ id, name: file.name, previewUrl, progress: 64, file });
     }
 
     if (accepted.length > 0) {
