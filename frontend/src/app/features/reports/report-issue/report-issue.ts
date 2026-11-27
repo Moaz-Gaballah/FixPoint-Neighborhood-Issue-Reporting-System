@@ -99,6 +99,7 @@ export class ReportIssueComponent implements OnDestroy {
   readonly photos = signal<UploadedPhotoItem[]>([]);
   readonly isSubmitting = signal(false);
   readonly submitError = signal<string | null>(null);
+  readonly dupUpvoteError = signal<string | null>(null);
 
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -237,6 +238,7 @@ export class ReportIssueComponent implements OnDestroy {
   }
 
   toggleDuplicateUpvote(duplicateId: string): void {
+    this.dupUpvoteError.set(null);
     const target = this.nearbyDuplicates().find((d) => d.id === duplicateId);
     const wasUpvoted = target?.upvoted ?? false;
     const nextUpvoted = !wasUpvoted;
@@ -288,9 +290,11 @@ export class ReportIssueComponent implements OnDestroy {
           this.lastUpvotedReport.set(null);
         }
         if (err?.status === 429) {
-          this.submitError.set('You\'re upvoting too fast. Wait a moment and try again.');
+          this.dupUpvoteError.set('You\'re upvoting too fast. Wait a moment and try again.');
         } else if (err?.status === 403) {
-          this.submitError.set('You cannot upvote your own report.');
+          this.dupUpvoteError.set('You cannot upvote your own report.');
+        } else {
+          this.dupUpvoteError.set('Could not save your upvote. Please try again.');
         }
       }
     });
