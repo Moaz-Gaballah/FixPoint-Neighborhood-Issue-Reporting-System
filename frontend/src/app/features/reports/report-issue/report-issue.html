@@ -366,10 +366,7 @@
                           <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                           <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
                         </svg>
-                        <span class="truncate">{{ dup.address || 'Near selected pin' }}</span>
-                        @if (dup.latitude && dup.longitude) {
-                          <span class="text-[#9ca3af]">({{ dup.latitude | number:'1.4-4' }}, {{ dup.longitude | number:'1.4-4' }})</span>
-                        }
+                        <span class="truncate">{{ dup.address && dup.address !== 'Pin location' ? dup.address : 'Address not provided' }}</span>
                       </div>
                     </div>
                   </div>
@@ -567,6 +564,28 @@
 
         <!-- Submit Button & Privacy Notice -->
         <div>
+          @if (submitError()) {
+            <div
+              role="alert"
+              class="mb-4 flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-4 py-3 text-sm font-semibold text-danger"
+            >
+              <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+              <span class="flex-1">{{ submitError() }}</span>
+              <button
+                type="button"
+                (click)="submitError.set(null)"
+                aria-label="Dismiss error"
+                class="ml-1 rounded p-0.5 hover:bg-danger-border/30"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          }
+
           <button
             type="submit"
             [disabled]="isSubmitting()"
