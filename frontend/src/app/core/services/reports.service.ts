@@ -380,6 +380,14 @@ export class ReportsService {
   }
 
   /**
+   * Reset all in-memory reports and upvote tracking (e.g. on logout or user switch).
+   */
+  clearReports(): void {
+    this.reportsSignal.set([]);
+    this.upvotedIdsSignal.set(new Set());
+  }
+
+  /**
    * Load a fixed set of demo reports for development / empty-state testing.
    * Idempotent: calling it twice will not duplicate entries.
    */
@@ -406,6 +414,7 @@ export class ReportsService {
       }),
       catchError((error) => {
         console.error('Failed to fetch reports:', error);
+        this.reportsSignal.set([]);
         return of([]);
       })
     );

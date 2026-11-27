@@ -249,6 +249,7 @@ public class ReportService {
             Double maxLat,
             Long currentUserId,
             boolean isAdminOrEmployee,
+            Boolean mineOnly,
             int page,
             int size) {
 
@@ -266,16 +267,20 @@ public class ReportService {
         Specification<Report> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
-            if (!isAdminOrEmployee) {
-                if (currentUserId != null) {
-                    predicates.add(cb.or(
-                            cb.equal(root.get("visibility"), "public"),
-                            cb.equal(root.get("reporter").get("id"), currentUserId)
-                    ));
-                } else {
-                    predicates.add(cb.equal(root.get("visibility"), "public"));
-                }
+            // User report ownership isolation:
+            // 1. If mineOnly == true (or non-admin resident viewing reports without explicit mine=false):
+            //    Only return reports belonging to currentUserId.
+            // 2. If admin/employee (and not mineOnly): can see all reports.
+            // 3. If unauthenticated: only public reports.
+            boolean shouldFilterByOwner = Boolean.TRUE.equals(mineOnly)
+                    || (!isAdminOrEmployee && currentUserId != null && !Boolean.FALSE.equals(mineOnly));
+
+            if (shouldFilterByOwner) {
+                predicates.add(cb.equal(root.get("reporter").get("id"), currentUserId));
+            } else if (!isAdminOrEmployee) {
+                predicates.add(cb.equal(root.get("visibility"), "public"));
             }
+
             if (problemType != null) {
                 predicates.add(cb.equal(root.get("problemType").get("id"), problemType.getId()));
             }
@@ -291,6 +296,22 @@ public class ReportService {
 
         return reportRepository.findAll(spec, pageable)
                 .map(r -> ReportResponse.from(r, photoUrlsForReport(r.getId())));
+    }
+
+    public Page<ReportResponse> listReports(
+            String categorySlug,
+            String statusRaw,
+            Double minLng,
+            Double minLat,
+            Double maxLng,
+            Double maxLat,
+            Long currentUserId,
+            boolean isAdminOrEmployee,
+            int page,
+            int size) {
+        return listReports(
+                categorySlug, statusRaw, minLng, minLat, maxLng, maxLat,
+                currentUserId, isAdminOrEmployee, null, page, size);
     }
 
     public ReportResponse getReport(Long id, Long currentUserId, boolean isAdminOrEmployee) {

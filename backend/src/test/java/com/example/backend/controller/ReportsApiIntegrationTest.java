@@ -534,6 +534,45 @@ class ReportsApiIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(3));
     }
 
+    @Test
+    void reportOwnership_residentOnlySeesOwnReports_differentAccountDoesNotSeeIt_adminSeesAll() throws Exception {
+        // Resident 1 creates a report
+        mockMvc.perform(post("/api/reports")
+                        .header("Authorization", "Bearer " + residentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "category": "pothole",
+                                  "title": "Resident 1 Pothole",
+                                  "description": "Near home",
+                                  "address": "Street 1",
+                                  "latitude": 30.0444,
+                                  "longitude": 31.2357,
+                                  "visibility": "public"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        // Resident 2 lists reports -> must see 0 reports (cannot see Resident 1's report)
+        mockMvc.perform(get("/api/reports")
+                        .header("Authorization", "Bearer " + otherResidentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        // Resident 1 lists reports -> sees their 1 report
+        mockMvc.perform(get("/api/reports")
+                        .header("Authorization", "Bearer " + residentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("Resident 1 Pothole"));
+
+        // Admin lists reports -> sees all reports
+        mockMvc.perform(get("/api/reports")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
     private static synchronized void startRedis() {
         if (redisProcess != null && redisProcess.isAlive()) {
             return;

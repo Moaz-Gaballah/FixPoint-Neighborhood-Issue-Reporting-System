@@ -111,6 +111,7 @@ public class ReportController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String bbox,
+            @RequestParam(required = false) Boolean mine,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             Authentication authentication) {
@@ -137,6 +138,7 @@ public class ReportController {
                 minLng, minLat, maxLng, maxLat,
                 extractUserId(authentication),
                 isAdminOrEmployee(authentication),
+                mine,
                 page,
                 size);
 

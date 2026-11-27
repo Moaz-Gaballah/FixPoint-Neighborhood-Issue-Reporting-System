@@ -22,12 +22,14 @@ export type {
 } from '../auth/auth.models';
 
 import { AuthResponse, LoginRequest, MessageResponse, RegistrationRequest, UserProfile } from '../auth/auth.models';
+import { ReportsService } from './reports.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly reportsService = inject(ReportsService);
 
   private readonly currentUserSignal = signal<UserProfile | null>(readStoredUser());
   readonly currentUser = this.currentUserSignal.asReadonly();
@@ -113,6 +115,7 @@ export class AuthService {
     clearSession();
     this.currentUserSignal.set(null);
     this.isAuthenticated.set(false);
+    this.reportsService.clearReports();
   }
 
   handleOAuthToken(token: string): void {
@@ -120,6 +123,7 @@ export class AuthService {
     writeSession(token, user, true);
     this.currentUserSignal.set(user);
     this.isAuthenticated.set(true);
+    this.reportsService.clearReports();
   }
 
   protected redirectTo(url: string): void {
@@ -130,6 +134,7 @@ export class AuthService {
     writeSession(response.accessToken, response.userResponse, rememberMe);
     this.currentUserSignal.set(response.userResponse);
     this.isAuthenticated.set(true);
+    this.reportsService.clearReports();
   }
 }
 
