@@ -230,6 +230,36 @@
             }
           </div>
 
+          @if (lastUpvotedReport(); as upvoted) {
+            <div class="mt-3 flex items-start gap-2.5 rounded-2xl border border-[#236650]/30 bg-[#edf7f2] p-3.5 text-xs text-[#133c2d] shadow-2xs" role="status">
+              <svg class="h-4 w-4 shrink-0 text-[#236650] mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div class="flex-1">
+                <p class="font-bold text-[#14261f]">Upvote Confirmed & Recorded</p>
+                <p class="mt-0.5 text-[#305345]">
+                  You successfully upvoted report #{{ upvoted.id }} ("{{ upvoted.title }}"). Total upvotes: {{ upvoted.upvotes }}.
+                </p>
+                <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="trackReport(upvoted.id)"
+                    class="inline-flex min-h-[32px] items-center rounded-lg bg-[#236650] px-3 py-1 text-xs font-semibold text-white shadow-2xs hover:bg-[#1a4f3e]"
+                  >
+                    Track this report
+                  </button>
+                  <button
+                    type="button"
+                    (click)="dismissDuplicates()"
+                    class="inline-flex min-h-[32px] items-center rounded-lg border border-[#cfd7d1] bg-white px-3 py-1 text-xs font-semibold text-[#1c352b] hover:bg-stone-50"
+                  >
+                    Continue submitting new report
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
           @if (nearbyDuplicates().length === 0) {
             <div class="mt-3 flex items-center gap-2 rounded-xl border border-[#dfe5dd] bg-[#f4f7f3] px-3.5 py-2.5 text-xs font-medium text-[#253930]">
               <svg class="h-4 w-4 shrink-0 text-[#236650]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -251,71 +281,124 @@
               </span>
             </div>
 
-            <div class="mt-4 space-y-3">
+            <div class="mt-4 space-y-3.5">
               @for (dup of nearbyDuplicates(); track dup.id) {
-                <article class="flex items-start gap-3.5 rounded-2xl border border-[#e4e8e1] bg-[#fcfbf8]/50 p-3.5">
-                  @if (dup.thumbnailUrl) {
-                    <img
-                      [src]="dup.thumbnailUrl"
-                      [alt]="dup.thumbnailAlt"
-                      class="h-16 w-16 shrink-0 rounded-xl bg-stone-200 object-cover"
-                    />
-                  } @else {
-                    <div
-                      class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#dfe5e1] bg-[#eef2eb] text-[#236650]"
-                      aria-hidden="true"
-                    >
-                      @switch (dup.category) {
-                        @case ('streetlight') {
-                          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
-                          </svg>
+                <article class="flex flex-col gap-3 rounded-2xl border border-[#e4e8e1] bg-[#fcfbf8]/60 p-4 shadow-2xs">
+                  <div class="flex items-start gap-3.5">
+                    @if (dup.thumbnailUrl) {
+                      <button
+                        type="button"
+                        (click)="openImagePreview(dup.thumbnailUrl)"
+                        class="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-[#dfe5e1] bg-stone-200"
+                        title="Click to view image"
+                      >
+                        <img
+                          [src]="dup.thumbnailUrl"
+                          [alt]="dup.thumbnailAlt"
+                          class="h-full w-full object-cover transition group-hover:scale-105"
+                        />
+                        <span class="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100 text-white text-[10px] font-semibold">
+                          Zoom
+                        </span>
+                      </button>
+                    } @else {
+                      <div
+                        class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#dfe5e1] bg-[#eef2eb] text-[#236650]"
+                        aria-hidden="true"
+                      >
+                        @switch (dup.category) {
+                          @case ('streetlight') {
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
+                            </svg>
+                          }
+                          @case ('pothole') {
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                            </svg>
+                          }
+                          @case ('garbage') {
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                            </svg>
+                          }
+                          @case ('water_leak') {
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.75c-3.75 4.35-6 7.45-6 10.25a6 6 0 1012 0c0-2.8-2.25-5.9-6-10.25z" />
+                            </svg>
+                          }
+                          @default {
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+                            </svg>
+                          }
                         }
-                        @case ('pothole') {
-                          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                          </svg>
+                      </div>
+                    }
+
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="inline-flex items-center rounded-md bg-[#eef2eb] px-2 py-0.5 text-[11px] font-semibold text-[#236650]">
+                          {{ dup.categoryLabel || dup.category }}
+                        </span>
+                        @if (dup.status === 'open') {
+                          <span class="rounded-full bg-[#e6f3ec] px-2 py-0.5 text-[11px] font-semibold text-[#1f6a4b]">
+                            Open
+                          </span>
+                        } @else {
+                          <span class="rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-semibold text-[#92400e]">
+                            In progress
+                          </span>
                         }
-                        @case ('garbage') {
-                          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                          </svg>
+                        <span class="text-[11px] text-[#61736a] font-medium">
+                          {{ formatDistance(dup.distanceMeters) }}
+                        </span>
+                      </div>
+
+                      <h3 class="mt-1 text-sm font-bold text-[#14261f] leading-snug">{{ dup.title }}</h3>
+
+                      @if (dup.description) {
+                        <p class="mt-1 text-xs text-[#4b5563] line-clamp-2 leading-relaxed">
+                          {{ dup.description }}
+                        </p>
+                      }
+
+                      <div class="mt-1.5 flex items-center gap-1 text-[11px] text-[#6b7280]">
+                        <svg class="h-3.5 w-3.5 shrink-0 text-[#9ca3af]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+                        </svg>
+                        <span class="truncate">{{ dup.address || 'Near selected pin' }}</span>
+                        @if (dup.latitude && dup.longitude) {
+                          <span class="text-[#9ca3af]">({{ dup.latitude | number:'1.4-4' }}, {{ dup.longitude | number:'1.4-4' }})</span>
                         }
-                        @case ('water_leak') {
-                          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.75c-3.75 4.35-6 7.45-6 10.25a6 6 0 1012 0c0-2.8-2.25-5.9-6-10.25z" />
-                          </svg>
-                        }
-                        @default {
-                          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                          </svg>
-                        }
+                      </div>
+                    </div>
+                  </div>
+
+                  @if (dup.images && dup.images.length > 1) {
+                    <div class="flex items-center gap-2 pt-1 overflow-x-auto">
+                      @for (img of dup.images; track img) {
+                        <button
+                          type="button"
+                          (click)="openImagePreview(img)"
+                          class="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#e4e8e1] hover:opacity-80"
+                        >
+                          <img [src]="img" alt="Attached photo" class="h-full w-full object-cover" />
+                        </button>
                       }
                     </div>
                   }
-                  <div class="min-w-0 flex-1">
-                    <h3 class="truncate text-sm font-bold text-[#14261f]">{{ dup.title }}</h3>
-                    <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#61736a]">
-                      <span>{{ formatDistance(dup.distanceMeters) }}</span>
-                      @if (dup.status === 'open') {
-                        <span class="rounded-full bg-[#e6f3ec] px-2 py-0.5 text-[11px] font-semibold text-[#1f6a4b]">
-                          Open
-                        </span>
-                      } @else {
-                        <span class="rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-semibold text-[#92400e]">
-                          In progress
-                        </span>
-                      }
-                    </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#f0f2ee] pt-2.5">
                     <button
                       type="button"
                       (click)="toggleDuplicateUpvote(dup.id)"
                       [attr.aria-pressed]="dup.upvoted"
-                      class="mt-2.5 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1"
+                      class="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1"
                       [class]="dup.upvoted
-                        ? 'border-[#236650] bg-[#236650] text-white'
+                        ? 'border-[#236650] bg-[#236650] text-white shadow-2xs'
                         : 'border-[#cfd7d1] bg-white text-[#1c352b] hover:bg-stone-50'"
                     >
                       @if (dup.upvoted) {
@@ -324,21 +407,39 @@
                         </svg>
                         <span>Upvoted ({{ dup.upvotes }})</span>
                       } @else {
-                        <span>Upvote instead</span>
+                        <svg class="h-3.5 w-3.5 text-[#236650]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
+                        </svg>
+                        <span>Upvote this report ({{ dup.upvotes }})</span>
                       }
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="trackReport(dup.id)"
+                      class="inline-flex items-center text-xs font-semibold text-[#236650] underline underline-offset-2 hover:text-[#1c5340]"
+                    >
+                      View & track
                     </button>
                   </div>
                 </article>
               }
             </div>
 
-            <div class="mt-4 text-center">
+            <!-- Footer: Either submit upvote or continue to a new report -->
+            <div class="mt-4 rounded-2xl border border-[#dfe5dd] bg-[#f8faf7] p-4 text-center">
+              <p class="text-xs font-medium text-[#2d473b]">
+                Found your issue above? Upvoting it gives it higher priority with local crews without creating duplicate work.
+              </p>
+              <p class="mt-1 text-[11px] text-[#61736a]">
+                Is your problem distinct or at a different location?
+              </p>
               <button
                 type="button"
                 (click)="dismissDuplicates()"
-                class="min-h-[36px] text-xs font-bold text-[#236650] transition hover:text-[#1c5340] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-2 rounded px-2"
+                class="mt-2.5 inline-flex min-h-[38px] items-center justify-center rounded-xl bg-[#236650] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1c5340] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
               >
-                This is different, continue
+                Continue to submit as new report
               </button>
             </div>
           } @else {
@@ -492,4 +593,29 @@
   </main>
 
   <app-reports-footer />
+
+  @if (selectedPreviewImage()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      (click)="closeImagePreview()"
+      role="dialog"
+      aria-label="Image preview"
+      aria-modal="true"
+    >
+      <div
+        class="relative max-h-[90vh] max-w-2xl overflow-hidden rounded-2xl bg-white p-2 shadow-2xl"
+        (click)="$event.stopPropagation()"
+      >
+        <button
+          type="button"
+          (click)="closeImagePreview()"
+          class="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+          aria-label="Close image preview"
+        >
+          ✕
+        </button>
+        <img [src]="selectedPreviewImage()" alt="Enlarged report photo" class="max-h-[80vh] w-full rounded-xl object-contain" />
+      </div>
+    </div>
+  }
 </div>

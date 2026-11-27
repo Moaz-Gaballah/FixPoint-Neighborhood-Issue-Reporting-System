@@ -202,6 +202,16 @@ public class ReportService {
             double latitude,
             double longitude,
             Double radiusMeters) {
+        return findNearbyPublic(categorySlug, latitude, longitude, radiusMeters, null, null);
+    }
+
+    public List<NearbyReportResponse> findNearbyPublic(
+            String categorySlug,
+            double latitude,
+            double longitude,
+            Double radiusMeters,
+            Long currentUserId,
+            String clientIp) {
 
         validateCoordinates(latitude, longitude);
         double radius = (radiusMeters != null && radiusMeters > 0) ? Math.min(radiusMeters, 50_000) : duplicateRadiusMeters;
@@ -210,35 +220,58 @@ public class ReportService {
                 ? problemTypeService.resolveActiveBySlug(categorySlug)
                 : null;
 
+        String voterKey = (currentUserId != null) ? "user:" + currentUserId : (clientIp != null ? "ip:" + clientIp : null);
+
         if (isPostgres) {
-            return reportRepository.findNearbyPublicActivePostGis(
+            List<ReportRepository.NearbyReportProjection> projections = reportRepository.findNearbyPublicActivePostGis(
                             problemType != null ? problemType.getId() : null,
                             latitude,
                             longitude,
-                            radius)
-                    .stream()
-                    .map(p -> new NearbyReportResponse(
-                            String.valueOf(p.getId()),
-                            p.getTitle(),
-                            p.getCategory(),
-                            ReportStatus.fromInput(p.getStatus()).toFrontendStatus(),
-                            p.getLatitude(),
-                            p.getLongitude(),
-                            Math.round(p.getDistanceMeters()),
-                            p.getUpvotes(),
-                            firstPhotoUrl(p.getId())
-                    ))
+                            radius);
+
+            List<Long> ids = projections.stream().map(ReportRepository.NearbyReportProjection::getId).toList();
+            Set<Long> upvotedIds = (voterKey != null && !ids.isEmpty())
+                    ? upvoteRepository.findUpvotedReportIds(voterKey, ids)
+                    : Set.of();
+
+            return projections.stream()
+                    .map(p -> {
+                        List<String> photos = photoUrlsForReport(p.getId());
+                        return new NearbyReportResponse(
+                                String.valueOf(p.getId()),
+                                p.getTitle(),
+                                p.getDescription() != null ? p.getDescription() : "",
+                                p.getAddress() != null ? p.getAddress() : "Pin location",
+                                p.getCategory(),
+                                ReportStatus.fromInput(p.getStatus()).toFrontendStatus(),
+                                p.getLatitude(),
+                                p.getLongitude(),
+                                Math.round(p.getDistanceMeters()),
+                                p.getUpvotes(),
+                                photos.isEmpty() ? null : photos.get(0),
+                                photos,
+                                upvotedIds.contains(p.getId())
+                        );
+                    })
                     .toList();
         }
 
         // H2 / non-PostGIS fallback
-        return reportRepository.findByStatusIn(List.of(ReportStatus.open, ReportStatus.in_progress)).stream()
+        var nearbyReports = reportRepository.findByStatusIn(List.of(ReportStatus.open, ReportStatus.in_progress)).stream()
                 .filter(r -> "public".equals(r.getVisibility()))
                 .filter(r -> problemType == null || r.getProblemType().getId().equals(problemType.getId()))
                 .map(r -> new AbstractMap.SimpleEntry<>(r, haversineMeters(latitude, longitude, r.getLatitude(), r.getLongitude())))
                 .filter(e -> e.getValue() <= radius)
                 .sorted(Comparator.comparingDouble(Map.Entry::getValue))
-                .map(e -> toNearbyDto(e.getKey(), e.getValue()))
+                .toList();
+
+        List<Long> ids = nearbyReports.stream().map(e -> e.getKey().getId()).toList();
+        Set<Long> upvotedIds = (voterKey != null && !ids.isEmpty())
+                ? upvoteRepository.findUpvotedReportIds(voterKey, ids)
+                : Set.of();
+
+        return nearbyReports.stream()
+                .map(e -> toNearbyDto(e.getKey(), e.getValue(), upvotedIds.contains(e.getKey().getId())))
                 .toList();
     }
 
@@ -384,17 +417,24 @@ public class ReportService {
             return reportRepository.findNearbyActiveDuplicatesPostGis(
                             problemType.getId(), latitude, longitude, radiusMeters)
                     .stream()
-                    .map(p -> new NearbyReportResponse(
-                            String.valueOf(p.getId()),
-                            p.getTitle(),
-                            p.getCategory(),
-                            ReportStatus.fromInput(p.getStatus()).toFrontendStatus(),
-                            p.getLatitude(),
-                            p.getLongitude(),
-                            Math.round(p.getDistanceMeters()),
-                            p.getUpvotes(),
-                            firstPhotoUrl(p.getId())
-                    ))
+                    .map(p -> {
+                        List<String> photos = photoUrlsForReport(p.getId());
+                        return new NearbyReportResponse(
+                                String.valueOf(p.getId()),
+                                p.getTitle(),
+                                p.getDescription() != null ? p.getDescription() : "",
+                                p.getAddress() != null ? p.getAddress() : "Pin location",
+                                p.getCategory(),
+                                ReportStatus.fromInput(p.getStatus()).toFrontendStatus(),
+                                p.getLatitude(),
+                                p.getLongitude(),
+                                Math.round(p.getDistanceMeters()),
+                                p.getUpvotes(),
+                                photos.isEmpty() ? null : photos.get(0),
+                                photos,
+                                false
+                        );
+                    })
                     .toList();
         }
 
@@ -404,21 +444,26 @@ public class ReportService {
                 .map(r -> new AbstractMap.SimpleEntry<>(r, haversineMeters(latitude, longitude, r.getLatitude(), r.getLongitude())))
                 .filter(e -> e.getValue() <= radiusMeters)
                 .sorted(Comparator.comparingDouble(Map.Entry::getValue))
-                .map(e -> toNearbyDto(e.getKey(), e.getValue()))
+                .map(e -> toNearbyDto(e.getKey(), e.getValue(), false))
                 .toList();
     }
 
-    private NearbyReportResponse toNearbyDto(Report r, double distanceMeters) {
+    private NearbyReportResponse toNearbyDto(Report r, double distanceMeters, boolean upvoted) {
+        List<String> photos = photoUrlsForReport(r.getId());
         return new NearbyReportResponse(
                 String.valueOf(r.getId()),
                 r.getTitle(),
+                r.getDescription() != null ? r.getDescription() : "",
+                r.getAddress() != null ? r.getAddress() : "Pin location",
                 r.getProblemType().getSlug(),
                 r.getStatus().toFrontendStatus(),
                 r.getLatitude(),
                 r.getLongitude(),
                 Math.round(distanceMeters),
                 r.getUpvotes(),
-                firstPhotoUrl(r.getId())
+                photos.isEmpty() ? null : photos.get(0),
+                photos,
+                upvoted
         );
     }
 
