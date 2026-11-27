@@ -15,6 +15,8 @@ describe('LoginComponent', () => {
   let router: Router;
 
   beforeEach(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
@@ -35,6 +37,8 @@ describe('LoginComponent', () => {
 
   afterEach(() => {
     httpMock.verify();
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
   describe('Component Initialization', () => {
