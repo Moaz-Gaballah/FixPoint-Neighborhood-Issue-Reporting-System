@@ -11,15 +11,15 @@ import { AuthService } from '../../../core/services/auth';
   imports: [RouterLink],
   template: `
     <section class="text-center">
-      <h2 class="font-serif text-3xl font-bold text-[#1c352b]">Verify your email</h2>
+      <h2 class="text-2xl font-bold text-ink">Verify your email</h2>
       @if (isVerifying()) {
-        <p role="status" class="mt-4 text-sm text-[#5a6b63]">Verifying your email address...</p>
+        <p role="status" class="mt-4 text-sm text-ink-secondary">Verifying your email address...</p>
       } @else if (message()) {
-        <p role="status" class="mt-4 text-sm text-[#1c5340]">{{ message() }}</p>
+        <p role="status" class="mt-4 text-sm text-primary">{{ message() }}</p>
       } @else if (errorMessage()) {
-        <p role="alert" class="mt-4 text-sm text-red-700">{{ errorMessage() }}</p>
+        <p role="alert" class="mt-4 text-sm text-danger">{{ errorMessage() }}</p>
       }
-      <a routerLink="/login" class="mt-6 inline-block font-bold text-[#236650] underline">
+      <a routerLink="/login" class="mt-6 inline-block font-semibold text-primary underline underline-offset-2">
         Continue to log in
       </a>
     </section>

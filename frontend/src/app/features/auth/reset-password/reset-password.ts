@@ -17,24 +17,24 @@ interface ResetPasswordForm {
   imports: [ReactiveFormsModule, RouterLink],
   template: `
     <section>
-      <h2 class="font-serif text-3xl font-bold text-[#1c352b]">Choose a new password</h2>
+      <h2 class="text-2xl font-bold text-ink">Choose a new password</h2>
       @if (isComplete()) {
-        <p role="status" class="mt-4 text-sm text-[#1c5340]">Your password has been reset. You can now log in.</p>
-        <a routerLink="/login" class="mt-6 inline-block font-bold text-[#236650] underline">Continue to log in</a>
+        <p role="status" class="mt-4 text-sm text-primary">Your password has been reset. You can now log in.</p>
+        <a routerLink="/login" class="mt-6 inline-block font-semibold text-primary underline underline-offset-2">Continue to log in</a>
       } @else if (!token) {
-        <p role="alert" class="mt-4 text-sm text-red-700">This reset link is missing its token. Request a new link.</p>
-        <a routerLink="/forgot-password" class="mt-6 inline-block font-bold text-[#236650] underline">Request a reset link</a>
+        <p role="alert" class="mt-4 text-sm text-danger">This reset link is missing its token. Request a new link.</p>
+        <a routerLink="/forgot-password" class="mt-6 inline-block font-semibold text-primary underline underline-offset-2">Request a reset link</a>
       } @else {
         @if (errorMessage(); as message) {
-          <p role="alert" class="mt-4 text-sm text-red-700">{{ message }}</p>
+          <p role="alert" class="mt-4 text-sm text-danger">{{ message }}</p>
         }
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-5 space-y-4">
           <div>
-            <label for="password" class="mb-1.5 block text-sm font-semibold text-[#1c352b]">New password</label>
+            <label for="password" class="mb-1.5 block text-sm font-semibold text-ink">New password</label>
             <input id="password" type="password" formControlName="password" autocomplete="new-password"
-              class="block w-full rounded-lg border border-[#76867e] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#236650] focus:ring-2 focus:ring-[#236650]/20" />
+              class="block w-full rounded-lg border border-border-strong bg-surface px-3.5 py-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
             @if (form.controls.password.invalid && form.controls.password.touched) {
-              <p class="mt-1 text-xs text-red-600">
+              <p class="mt-1 text-xs text-danger">
                 @if (form.controls.password.hasError('minlength') || form.controls.password.hasError('maxlength') || form.controls.password.hasError('required')) {
                   Use 8 to 72 characters.
                 } @else {
@@ -44,7 +44,7 @@ interface ResetPasswordForm {
             }
           </div>
           <button type="submit" [disabled]="isSubmitting()"
-            class="w-full rounded-lg bg-[#236650] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">
+            class="min-h-[44px] w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-60">
             {{ isSubmitting() ? 'Saving…' : 'Reset password' }}
           </button>
         </form>
