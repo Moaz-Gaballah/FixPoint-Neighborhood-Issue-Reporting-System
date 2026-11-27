@@ -122,6 +122,13 @@ public class PhotoStorageService {
             if (image == null) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Corrupted or unsupported image content.");
             }
+            if (type == DetectedImageType.JPEG && image.getColorModel().hasAlpha()) {
+                BufferedImage rgb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+                var g = rgb.createGraphics();
+                g.drawImage(image, 0, 0, null);
+                g.dispose();
+                image = rgb;
+            }
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             String format = type == DetectedImageType.PNG ? "png" : "jpg";
             if (!ImageIO.write(image, format, out)) {
