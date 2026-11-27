@@ -17,10 +17,20 @@ public record ReportResponse(
         Instant createdAt,
         Instant updatedAt,
         int upvotes,
+        boolean upvoted,
+        boolean ownedByMe,
         String imageUrl,
         List<String> photoUrls
 ) {
     public static ReportResponse from(Report report, List<String> photoUrls) {
+        return from(report, photoUrls, false, false);
+    }
+
+    public static ReportResponse from(Report report, List<String> photoUrls, boolean upvoted) {
+        return from(report, photoUrls, upvoted, false);
+    }
+
+    public static ReportResponse from(Report report, List<String> photoUrls, boolean upvoted, boolean ownedByMe) {
         String firstImage = (photoUrls != null && !photoUrls.isEmpty()) ? photoUrls.get(0) : null;
         return new ReportResponse(
                 String.valueOf(report.getId()),
@@ -35,6 +45,8 @@ public record ReportResponse(
                 report.getCreatedAt(),
                 report.getUpdatedAt(),
                 report.getUpvotes(),
+                upvoted,
+                ownedByMe,
                 firstImage,
                 photoUrls != null ? photoUrls : List.of()
         );
