@@ -103,8 +103,12 @@ export class TrackReportsComponent implements OnInit {
     this.reportsService.loadUserReports().subscribe({
       next: (reports) => {
         this.loading.set(false);
-        if (reports.length > 0 && !this.selectedReportId()) {
-          this.selectedReportId.set(reports[0].id);
+        if (reports.length > 0) {
+          if (!this.selectedReportId() || !reports.some((r) => r.id === this.selectedReportId())) {
+            this.selectedReportId.set(reports[0].id);
+          }
+        } else {
+          this.selectedReportId.set(null);
         }
       },
       error: (err) => {

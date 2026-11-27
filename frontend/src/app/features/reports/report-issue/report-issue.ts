@@ -52,12 +52,15 @@ const KEY_STEP = 0.0001; // ~11 m per arrow key press
 })
 export class ReportIssueComponent implements OnDestroy {
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const cat = this.category();
       const lat = this.latitude();
       const lng = this.longitude();
-      const duplicates = this.reportsService.getNearbyDuplicates(cat, lat, lng);
-      this.nearbyDuplicates.set(duplicates);
+      this.nearbyDuplicates.set(this.reportsService.getNearbyDuplicates(cat, lat, lng));
+      const sub = this.reportsService.getNearbyDuplicatesRemote(cat, lat, lng).subscribe((duplicates) => {
+        this.nearbyDuplicates.set(duplicates);
+      });
+      onCleanup(() => sub.unsubscribe());
     });
   }
 
@@ -231,13 +234,18 @@ export class ReportIssueComponent implements OnDestroy {
 
   toggleDuplicateUpvote(duplicateId: string): void {
     this.reportsService.toggleDuplicateUpvote(duplicateId);
-    // Refresh duplicates signal after upvote
-    const duplicates = this.reportsService.getNearbyDuplicates(
-      this.category(),
-      this.latitude(),
-      this.longitude()
+    this.nearbyDuplicates.update((list) =>
+      list.map((dup) => {
+        if (dup.id !== duplicateId) return dup;
+        const nextUpvoted = !dup.upvoted;
+        return {
+          ...dup,
+          upvoted: nextUpvoted,
+          upvotes: Math.max(0, dup.upvotes + (nextUpvoted ? 1 : -1))
+        };
+      })
     );
-    this.nearbyDuplicates.set(duplicates);
+    this.reportsService.upvoteReportRemote(duplicateId).subscribe();
   }
 
   dismissDuplicates(): void {
@@ -312,8 +320,8 @@ export class ReportIssueComponent implements OnDestroy {
       firstPhoto.handedOff = true;
     }
 
-    // Synchronous local-store creation (works offline and in tests)
-    const created = this.reportsService.createReport({
+    // Submit to backend; fall back to local store if the backend is unreachable
+    this.reportsService.createReportRemote({
       category: this.category(),
       title: this.title(),
       description: this.description(),
@@ -321,12 +329,62 @@ export class ReportIssueComponent implements OnDestroy {
       latitude: this.latitude(),
       longitude: this.longitude(),
       visibility: this.visibility(),
-      previewImageUrl: firstPhoto?.previewUrl ?? null
-    });
+      previewImageUrl: firstPhoto?.previewUrl ?? null,
+      force: this.duplicatesDismissed()
+    }).subscribe({
+      next: (created) => {
+        this.isSubmitting.set(false);
+        void this.router.navigate(['/dashboard/reports'], {
+          queryParams: { selected: created.id, created: created.id }
+        });
+      },
+      error: (err: { status?: number; error?: { duplicates?: Array<{
+        id: string;
+        title: string;
+        category: string;
+        status: string;
+        distanceMeters: number;
+        upvotes: number;
+        imageUrl?: string | null;
+      }> } }) => {
+        if (err?.status === 409) {
+          this.isSubmitting.set(false);
+          this.duplicatesDismissed.set(false);
+          const serverDups = err.error?.duplicates;
+          if (Array.isArray(serverDups) && serverDups.length > 0) {
+            this.nearbyDuplicates.set(
+              serverDups.map((d) => ({
+                id: d.id,
+                title: d.title,
+                distanceMeters: Math.round(d.distanceMeters),
+                status: d.status === 'in_progress' ? 'in_progress' : 'open',
+                category: (d.category as IssueCategory) || this.category(),
+                thumbnailUrl: d.imageUrl || null,
+                thumbnailAlt: `Photo for ${d.title}`,
+                upvotes: d.upvotes,
+                upvoted: false
+              }))
+            );
+          }
+          return;
+        }
 
-    this.isSubmitting.set(false);
-    void this.router.navigate(['/dashboard/reports'], {
-      queryParams: { selected: created.id, created: created.id }
+        // Fallback: create locally so the user isn't left stranded when offline
+        const created = this.reportsService.createReport({
+          category: this.category(),
+          title: this.title(),
+          description: this.description(),
+          address: this.address(),
+          latitude: this.latitude(),
+          longitude: this.longitude(),
+          visibility: this.visibility(),
+          previewImageUrl: firstPhoto?.previewUrl ?? null
+        });
+        this.isSubmitting.set(false);
+        void this.router.navigate(['/dashboard/reports'], {
+          queryParams: { selected: created.id, created: created.id }
+        });
+      }
     });
   }
 

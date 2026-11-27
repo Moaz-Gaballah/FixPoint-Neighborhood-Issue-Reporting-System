@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { AuthService, LoginRequest, AuthResponse, UserProfile } from './auth';
+import { ReportsService } from './reports.service';
 import { firstValueFrom } from 'rxjs';
 import { vi } from 'vitest';
 
@@ -207,13 +208,26 @@ describe('AuthService', () => {
       expect(service.currentUser()).toBeNull();
     });
 
-    it('should remove tokens from storage', () => {
+    it('should remove tokens from storage and clear reports', () => {
+      const reportsService = TestBed.inject(ReportsService);
+      reportsService.createReport({
+        category: 'pothole',
+        title: 'Road issue',
+        description: 'Deep pothole',
+        address: 'Main St',
+        latitude: 30.0,
+        longitude: 31.0,
+        visibility: 'public'
+      });
+      expect(reportsService.reports().length).toBe(1);
+
       expect(localStorage.getItem('fixpoint_token')).toBeTruthy();
 
       service.logout();
 
       expect(localStorage.getItem('fixpoint_token')).toBeNull();
       expect(sessionStorage.getItem('fixpoint_token')).toBeNull();
+      expect(reportsService.reports().length).toBe(0);
     });
   });
 

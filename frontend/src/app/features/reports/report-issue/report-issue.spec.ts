@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
@@ -12,6 +12,7 @@ describe('ReportIssueComponent', () => {
   let compiled: HTMLElement;
   let router: Router;
   let reportsService: ReportsService;
+  let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
     sessionStorage.clear();
@@ -22,6 +23,7 @@ describe('ReportIssueComponent', () => {
 
     router = TestBed.inject(Router);
     reportsService = TestBed.inject(ReportsService);
+    httpTesting = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ReportIssueComponent);
     component = fixture.componentInstance;
     compiled = fixture.nativeElement;
@@ -29,6 +31,25 @@ describe('ReportIssueComponent', () => {
   });
 
   afterEach(() => {
+    httpTesting.match((r) => r.url.includes('/api/reports/nearby')).forEach((req) => {
+      if (!req.cancelled) {
+        try {
+          req.flush([]);
+        } catch {
+          // ignore
+        }
+      }
+    });
+    httpTesting.match((r) => r.url.includes('/upvote')).forEach((req) => {
+      if (!req.cancelled) {
+        try {
+          req.flush(null);
+        } catch {
+          // ignore
+        }
+      }
+    });
+    httpTesting.verify();
     sessionStorage.clear();
     vi.restoreAllMocks();
   });
@@ -155,9 +176,8 @@ describe('ReportIssueComponent', () => {
     expect(compiled.textContent).toContain('Only you and city staff can see this.');
   });
 
-  it('should submit valid report to ReportsService and navigate to track reports', () => {
+  it('should submit valid report to backend and navigate to track reports on success', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const beforeCount = reportsService.reports().length;
 
     component.selectCategory('water_leak');
     component.title.set('Leaking main pipe');
@@ -167,11 +187,118 @@ describe('ReportIssueComponent', () => {
 
     component.onSubmit();
 
-    expect(reportsService.reports().length).toBe(beforeCount + 1);
-    const newest = reportsService.reports()[0];
-    expect(newest.title).toBe('Leaking main pipe');
+    // Backend responds with created report
+    const req = httpTesting.expectOne((r) => r.url.includes('/api/reports') && r.method === 'POST');
+    const serverReport = {
+      id: 'FP-9001',
+      category: 'water_leak',
+      title: 'Leaking main pipe',
+      description: 'Water is pooling along the pavement near building 12.',
+      address: 'Al-Gezira Street',
+      latitude: 30.0444,
+      longitude: 31.2357,
+      visibility: 'public',
+      status: 'received',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      upvotes: 1,
+      imageUrl: null
+    };
+    req.flush(serverReport);
+
+    expect(reportsService.reports()[0].title).toBe('Leaking main pipe');
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard/reports'], {
-      queryParams: { selected: newest.id, created: newest.id }
+      queryParams: { selected: 'FP-9001', created: 'FP-9001' }
     });
+  });
+
+  it('should fall back to local store and navigate when backend returns an error', () => {
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const beforeCount = reportsService.reports().length;
+
+    component.selectCategory('water_leak');
+    component.title.set('Leaking main pipe');
+    component.description.set('Water is pooling along the pavement near building 12.');
+    component.address.set('Al-Gezira Street');
+
+    component.onSubmit();
+
+    const req = httpTesting.expectOne((r) => r.url.includes('/api/reports') && r.method === 'POST');
+    req.flush('Server error', { status: 500, statusText: 'Internal Server Error' });
+
+    // Falls back to local store
+    expect(reportsService.reports().length).toBe(beforeCount + 1);
+    expect(reportsService.reports()[0].title).toBe('Leaking main pipe');
+    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard/reports'], expect.any(Object));
+  });
+
+  it('should fetch and display nearby public reports from all users via /api/reports/nearby', () => {
+    component.selectCategory('pothole');
+    fixture.detectChanges();
+
+    const nearbyReqs = httpTesting
+      .match((r) => r.url.includes('/api/reports/nearby'))
+      .filter((r) => !r.cancelled);
+    expect(nearbyReqs.length).toBeGreaterThan(0);
+    nearbyReqs[nearbyReqs.length - 1].flush([
+      {
+        id: '999',
+        title: 'Other user public pothole',
+        category: 'pothole',
+        status: 'received',
+        latitude: 30.0444,
+        longitude: 31.2357,
+        distanceMeters: 15,
+        upvotes: 4,
+        imageUrl: null
+      }
+    ]);
+    fixture.detectChanges();
+
+    expect(component.nearbyDuplicates().length).toBe(1);
+    expect(component.nearbyDuplicates()[0].title).toBe('Other user public pothole');
+    expect(compiled.textContent).toContain('Other user public pothole');
+  });
+
+  it('should surface duplicates instead of creating a local report when backend returns 409 Conflict', () => {
+    const beforeCount = reportsService.reports().length;
+
+    component.selectCategory('water_leak');
+    fixture.detectChanges();
+    httpTesting.match((r) => r.url.includes('/api/reports/nearby')).forEach((r) => {
+      if (!r.cancelled) r.flush([]);
+    });
+
+    component.title.set('Leaking main pipe');
+    component.description.set('Water is pooling along the pavement.');
+    component.address.set('Al-Gezira Street');
+    component.dismissDuplicates();
+
+    component.onSubmit();
+
+    const req = httpTesting.expectOne((r) => r.url.includes('/api/reports') && r.method === 'POST');
+    expect(req.request.body.force).toBe(true);
+    req.flush(
+      {
+        duplicates: [
+          {
+            id: '501',
+            title: 'Existing water leak',
+            category: 'water_leak',
+            status: 'received',
+            distanceMeters: 20,
+            upvotes: 2,
+            imageUrl: null
+          }
+        ]
+      },
+      { status: 409, statusText: 'Conflict' }
+    );
+    fixture.detectChanges();
+
+    expect(reportsService.reports().length).toBe(beforeCount);
+    expect(component.isSubmitting()).toBe(false);
+    expect(component.duplicatesDismissed()).toBe(false);
+    expect(component.nearbyDuplicates()[0].title).toBe('Existing water leak');
   });
 });

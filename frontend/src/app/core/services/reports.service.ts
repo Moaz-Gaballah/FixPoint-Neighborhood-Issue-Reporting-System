@@ -70,6 +70,7 @@ export interface CreateReportInput {
   longitude: number;
   visibility: ReportVisibility;
   previewImageUrl?: string | null;
+  force?: boolean;
 }
 
 // Backend DTOs (matching Spring Boot backend)
@@ -82,6 +83,7 @@ export interface CreateReportDTO {
   longitude: number;
   visibility: string;
   imageBase64?: string | null;
+  force?: boolean;
 }
 
 export interface ReportResponseDTO {
@@ -324,7 +326,7 @@ export class ReportsService {
    * Excludes resolved reports and private visibility.
    */
   getNearbyDuplicates(
-    category: IssueCategory,
+    category: IssueCategory | null,
     latitude: number,
     longitude: number,
     maxDistanceMeters = 100
@@ -333,7 +335,7 @@ export class ReportsService {
     return this.reportsSignal()
       .filter(
         (r) =>
-          r.category === category &&
+          (!category || r.category === category) &&
           r.visibility === 'public' &&
           r.status !== 'resolved' &&
           haversineMeters(latitude, longitude, r.latitude, r.longitude) <= maxDistanceMeters
@@ -380,6 +382,14 @@ export class ReportsService {
   }
 
   /**
+   * Reset all in-memory reports and upvote tracking (e.g. on logout or user switch).
+   */
+  clearReports(): void {
+    this.reportsSignal.set([]);
+    this.upvotedIdsSignal.set(new Set());
+  }
+
+  /**
    * Load a fixed set of demo reports for development / empty-state testing.
    * Idempotent: calling it twice will not duplicate entries.
    */
@@ -406,8 +416,53 @@ export class ReportsService {
       }),
       catchError((error) => {
         console.error('Failed to fetch reports:', error);
+        this.reportsSignal.set([]);
         return of([]);
       })
+    );
+  }
+
+  /**
+   * Fetch nearby public open/in-progress reports from ALL users via the backend.
+   * GET /api/reports/nearby
+   * Falls back to local in-memory reports if the backend is unreachable.
+   */
+  getNearbyDuplicatesRemote(
+    category: IssueCategory | null,
+    latitude: number,
+    longitude: number,
+    maxDistanceMeters = 100
+  ): Observable<NearbyDuplicate[]> {
+    let params = new HttpParams()
+      .set('latitude', latitude.toFixed(6))
+      .set('longitude', longitude.toFixed(6))
+      .set('radius', String(maxDistanceMeters));
+
+    if (category) {
+      params = params.set('category', category);
+    }
+
+    return this.http.get<NearbyReportDTO[]>(ENDPOINTS.GET_NEARBY_REPORTS, { params }).pipe(
+      map((dtos) => {
+        const upvotedIds = this.upvotedIdsSignal();
+        const remoteDuplicates: NearbyDuplicate[] = dtos.map((dto) => ({
+          id: dto.id,
+          title: dto.title,
+          distanceMeters: Math.round(dto.distanceMeters),
+          status: dto.status === 'in_progress' ? 'in_progress' : 'open',
+          category: (dto.category as IssueCategory) || category || 'other',
+          thumbnailUrl: dto.imageUrl || null,
+          thumbnailAlt: `Photo for ${dto.title}`,
+          upvotes: dto.upvotes,
+          upvoted: upvotedIds.has(dto.id)
+        }));
+        const remoteIds = new Set(remoteDuplicates.map((d) => d.id));
+        const localOnly = this.getNearbyDuplicates(category, latitude, longitude, maxDistanceMeters).filter(
+          (d) => !remoteIds.has(d.id)
+        );
+        return [...remoteDuplicates, ...localOnly];
+      }),
+      catchError(() => of(this.getNearbyDuplicates(category, latitude, longitude, maxDistanceMeters)))
     );
   }
 
@@ -425,7 +480,8 @@ export class ReportsService {
       latitude: Number(input.latitude.toFixed(6)),
       longitude: Number(input.longitude.toFixed(6)),
       visibility: input.visibility,
-      imageBase64: null
+      imageBase64: null,
+      force: input.force ?? false
     };
 
     return this.http.post<ReportResponseDTO>(ENDPOINTS.CREATE_REPORT, dto).pipe(
