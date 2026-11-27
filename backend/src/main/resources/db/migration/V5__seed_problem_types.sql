@@ -1,0 +1,23 @@
+INSERT INTO problem_types (slug, name, description, icon, is_active) VALUES
+    ('pothole', 'Pothole', 'Road surface holes or depressions hazardous to vehicles and cyclists.', 'alert-triangle', TRUE),
+    ('streetlight', 'Broken Streetlight', 'Non-functioning, flickering, or damaged street lighting.', 'lightbulb', TRUE),
+    ('garbage', 'Garbage Accumulation', 'Overflowing bins or uncollected household waste.', 'trash-2', TRUE),
+    ('illegal_dumping', 'Illegal Dumping', 'Unauthorized dumping of bulk waste, rubble, or debris.', 'dumpster', TRUE),
+    ('water_leak', 'Water Leak', 'Burst pipes or continuous clean water leakage on streets.', 'droplet', TRUE),
+    ('sewage_overflow', 'Sewage Overflow', 'Blocked or overflowing wastewater and sewage lines.', 'waves', TRUE),
+    ('damaged_sidewalk', 'Damaged Sidewalk', 'Cracked, lifted, or obstructed pedestrian walkways.', 'footprints', TRUE),
+    ('broken_traffic_light', 'Broken Traffic Light', 'Malfunctioning or dark intersection traffic signals.', 'traffic-cone', TRUE),
+    ('damaged_road_sign', 'Damaged/Missing Road Sign', 'Faded, knocked-down, or missing street and safety signage.', 'signpost', TRUE),
+    ('fallen_tree', 'Fallen Tree', 'Uprooted trees or heavy branches blocking roads or sidewalks.', 'trees', TRUE),
+    ('blocked_drain', 'Blocked Drain', 'Clogged storm drains causing pooling or odor.', 'filter', TRUE),
+    ('road_flooding', 'Road Flooding', 'Standing water making streets impassable.', 'cloud-rain', TRUE),
+    ('graffiti', 'Graffiti / Vandalism', 'Defacement of public walls, signs, or facilities.', 'spray-can', TRUE),
+    ('damaged_public_bench', 'Damaged Public Bench or Playground', 'Broken seating, park equipment, or playground structures.', 'armchair', TRUE),
+    ('stray_animals', 'Stray Animals', 'Stray or injured animals requiring municipal attention.', 'paw-print', TRUE),
+    ('noise_complaint', 'Noise Complaint', 'Persistent excessive noise disturbing the neighborhood.', 'volume-2', TRUE),
+    ('abandoned_vehicle', 'Abandoned Vehicle', 'Unattended, derelict vehicles occupying public space.', 'car', TRUE),
+    ('exposed_electrical_wires', 'Exposed Electrical Wires', 'Live or hanging power cables posing an electrical hazard.', 'zap', TRUE),
+    ('open_manhole', 'Open Manhole', 'Uncovered or broken manhole covers on roads or walkways.', 'circle-alert', TRUE),
+    ('burning_waste', 'Burning Waste / Air Pollution', 'Open trash burning or hazardous smoke emissions.', 'flame', TRUE),
+    ('other', 'Other', 'Other neighborhood infrastructure or safety issue.', 'help-circle', TRUE)
+ON CONFLICT (slug) DO NOTHING;

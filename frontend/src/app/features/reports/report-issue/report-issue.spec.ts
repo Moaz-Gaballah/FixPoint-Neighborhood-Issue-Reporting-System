@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
@@ -12,6 +12,7 @@ describe('ReportIssueComponent', () => {
   let compiled: HTMLElement;
   let router: Router;
   let reportsService: ReportsService;
+  let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
     sessionStorage.clear();
@@ -22,6 +23,7 @@ describe('ReportIssueComponent', () => {
 
     router = TestBed.inject(Router);
     reportsService = TestBed.inject(ReportsService);
+    httpTesting = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ReportIssueComponent);
     component = fixture.componentInstance;
     compiled = fixture.nativeElement;
@@ -29,6 +31,7 @@ describe('ReportIssueComponent', () => {
   });
 
   afterEach(() => {
+    httpTesting.verify();
     sessionStorage.clear();
     vi.restoreAllMocks();
   });
@@ -155,9 +158,8 @@ describe('ReportIssueComponent', () => {
     expect(compiled.textContent).toContain('Only you and city staff can see this.');
   });
 
-  it('should submit valid report to ReportsService and navigate to track reports', () => {
+  it('should submit valid report to backend and navigate to track reports on success', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const beforeCount = reportsService.reports().length;
 
     component.selectCategory('water_leak');
     component.title.set('Leaking main pipe');
@@ -167,11 +169,48 @@ describe('ReportIssueComponent', () => {
 
     component.onSubmit();
 
-    expect(reportsService.reports().length).toBe(beforeCount + 1);
-    const newest = reportsService.reports()[0];
-    expect(newest.title).toBe('Leaking main pipe');
+    // Backend responds with created report
+    const req = httpTesting.expectOne((r) => r.url.includes('/api/reports') && r.method === 'POST');
+    const serverReport = {
+      id: 'FP-9001',
+      category: 'water_leak',
+      title: 'Leaking main pipe',
+      description: 'Water is pooling along the pavement near building 12.',
+      address: 'Al-Gezira Street',
+      latitude: 30.0444,
+      longitude: 31.2357,
+      visibility: 'public',
+      status: 'received',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      upvotes: 1,
+      imageUrl: null
+    };
+    req.flush(serverReport);
+
+    expect(reportsService.reports()[0].title).toBe('Leaking main pipe');
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard/reports'], {
-      queryParams: { selected: newest.id, created: newest.id }
+      queryParams: { selected: 'FP-9001', created: 'FP-9001' }
     });
+  });
+
+  it('should fall back to local store and navigate when backend returns an error', () => {
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const beforeCount = reportsService.reports().length;
+
+    component.selectCategory('water_leak');
+    component.title.set('Leaking main pipe');
+    component.description.set('Water is pooling along the pavement near building 12.');
+    component.address.set('Al-Gezira Street');
+
+    component.onSubmit();
+
+    const req = httpTesting.expectOne((r) => r.url.includes('/api/reports') && r.method === 'POST');
+    req.flush('Server error', { status: 500, statusText: 'Internal Server Error' });
+
+    // Falls back to local store
+    expect(reportsService.reports().length).toBe(beforeCount + 1);
+    expect(reportsService.reports()[0].title).toBe('Leaking main pipe');
+    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard/reports'], expect.any(Object));
   });
 });

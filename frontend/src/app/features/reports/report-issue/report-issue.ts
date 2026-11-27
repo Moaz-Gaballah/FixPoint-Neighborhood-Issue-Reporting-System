@@ -312,8 +312,8 @@ export class ReportIssueComponent implements OnDestroy {
       firstPhoto.handedOff = true;
     }
 
-    // Synchronous local-store creation (works offline and in tests)
-    const created = this.reportsService.createReport({
+    // Submit to backend; fall back to local store if the backend is unreachable
+    this.reportsService.createReportRemote({
       category: this.category(),
       title: this.title(),
       description: this.description(),
@@ -322,11 +322,30 @@ export class ReportIssueComponent implements OnDestroy {
       longitude: this.longitude(),
       visibility: this.visibility(),
       previewImageUrl: firstPhoto?.previewUrl ?? null
-    });
-
-    this.isSubmitting.set(false);
-    void this.router.navigate(['/dashboard/reports'], {
-      queryParams: { selected: created.id, created: created.id }
+    }).subscribe({
+      next: (created) => {
+        this.isSubmitting.set(false);
+        void this.router.navigate(['/dashboard/reports'], {
+          queryParams: { selected: created.id, created: created.id }
+        });
+      },
+      error: () => {
+        // Fallback: create locally so the user isn't left stranded
+        const created = this.reportsService.createReport({
+          category: this.category(),
+          title: this.title(),
+          description: this.description(),
+          address: this.address(),
+          latitude: this.latitude(),
+          longitude: this.longitude(),
+          visibility: this.visibility(),
+          previewImageUrl: firstPhoto?.previewUrl ?? null
+        });
+        this.isSubmitting.set(false);
+        void this.router.navigate(['/dashboard/reports'], {
+          queryParams: { selected: created.id, created: created.id }
+        });
+      }
     });
   }
 

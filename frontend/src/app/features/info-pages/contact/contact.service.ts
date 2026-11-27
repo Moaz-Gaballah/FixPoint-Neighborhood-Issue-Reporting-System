@@ -1,6 +1,7 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { delay } from 'rxjs/operators';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { API_ORIGIN } from '../../../core/config/api.config';
 
 export interface ContactPayload {
   name: string;
@@ -11,8 +12,9 @@ export interface ContactPayload {
 
 @Injectable({ providedIn: 'root' })
 export class ContactService {
+  private readonly http = inject(HttpClient);
+
   submitContactForm(payload: ContactPayload): Observable<void> {
-    // TODO: Replace with actual HTTP POST to contact API endpoint
-    return of(void 0).pipe(delay(800));
+    return this.http.post<void>(`${API_ORIGIN}/api/contact`, payload);
   }
 }
