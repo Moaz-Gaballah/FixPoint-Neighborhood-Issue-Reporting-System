@@ -48,6 +48,7 @@ export interface IssueReport {
   images: string[];
   upvotes: number;
   upvoted: boolean;
+  ownedByMe: boolean;
   timeline: TimelineStage[];
 }
 
@@ -190,6 +191,7 @@ const DEMO_REPORTS: IssueReport[] = [
     images: [],
     upvotes: 3,
     upvoted: false,
+    ownedByMe: false,
     timeline: [
       { status: 'received', step: 1, label: 'Received', dateLabel: '1 Nov', description: 'We received your report.', state: 'completed' },
       { status: 'assigned', step: 2, label: 'Assigned', dateLabel: 'Next', description: 'Routing to the right local team.', state: 'pending' },
@@ -216,6 +218,7 @@ const DEMO_REPORTS: IssueReport[] = [
     images: [],
     upvotes: 5,
     upvoted: false,
+    ownedByMe: false,
     timeline: [
       { status: 'received', step: 1, label: 'Received', dateLabel: '31 Oct', description: 'We received your report.', state: 'completed' },
       { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '1 Nov', description: 'Routing to the right local team.', state: 'completed' },
@@ -242,6 +245,7 @@ const DEMO_REPORTS: IssueReport[] = [
     images: [],
     upvotes: 8,
     upvoted: false,
+    ownedByMe: false,
     timeline: [
       { status: 'received', step: 1, label: 'Received', dateLabel: '28 Oct', description: 'We received your report.', state: 'completed' },
       { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '29 Oct', description: 'Routing to the right local team.', state: 'completed' },
@@ -268,6 +272,7 @@ const DEMO_REPORTS: IssueReport[] = [
     images: [],
     upvotes: 2,
     upvoted: false,
+    ownedByMe: false,
     timeline: [
       { status: 'received', step: 1, label: 'Received', dateLabel: '2 Nov', description: 'We received your report.', state: 'completed' },
       { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '3 Nov', description: 'Routing to the right local team.', state: 'current' },
@@ -348,6 +353,7 @@ export class ReportsService {
       images: safeImageUrl ? [safeImageUrl] : [],
       upvotes: 1,
       upvoted: false,
+      ownedByMe: true,
       timeline: this.buildTimeline('received', now, now)
     };
 
