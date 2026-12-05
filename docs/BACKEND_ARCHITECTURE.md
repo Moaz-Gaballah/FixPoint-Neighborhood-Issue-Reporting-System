@@ -4,29 +4,72 @@ Spring Boot 4.1 (Java 21) REST API backed by PostgreSQL + PostGIS, Redis, and Fl
 
 ---
 
-## 1. Module & Package Layout (`com.example.backend`)
+## 1. Feature-Based Module Layout (`com.example.backend`)
 
-| Package / Class | Responsibility |
-|---|---|
-| `config/` | `SecurityConfig` (JWT + OAuth2 + CORS + role rules), `AdminSeeder`, `PasswordConfig` |
-| `security/` | `JwtService`, `JwtAuthFilter`, `OAuth2SuccessHandler`, `LoginRoleMatcher`, `SecurityAuthHelper` |
-| `controller/` | Thin HTTP controllers (`AuthController`, `ReportController`, `EmployeeReportController`, `AdminController`, `ProblemTypeController`, `ContactController`, `HealthController`) |
-| `service/` | Focused business services: |
-| ↳ `AuthService`, `UserService`, `EmailActionService`, `AuthActionTokenStore` | Registration, login, email verification, password reset, user/staff management |
-| ↳ `ReportService` | Resident report submission, PostGIS/Redis duplicate detection, upvoting, resident listing |
-| ↳ `EmployeeReportService` | Governor/Employee triage queue, assignment, status transitions, staff notes |
-| ↳ `ReportAnalyticsService` | Admin dashboard metrics (counts by status/category, average resolution time, top open issues) |
-| ↳ `SystemSettingsService` | Singleton system rules (`duplicateRadiusMeters`, SLA hours per category) |
-| ↳ `ProblemTypeService`, `ContactService` | Issue category CRUD and resident contact inbox |
-| ↳ `PhotoStorageService` | Magic-byte validation, EXIF/GPS stripping, disk storage |
-| ↳ `RedisGeoService`, `RateLimitService`, `InputSanitizer` | Redis GEO fast-path, Redis + fallback rate limiting (`429` + `Retry-After`), input/IP sanitization |
-| `model/` & `repository/` | JPA entities and Spring Data JPA repositories |
-| `dto/` | Immutable Java `record` DTOs with `@JsonIgnoreProperties(ignoreUnknown = false)` |
-| `exception/` | `ApiException`, `DuplicateReportException`, `RateLimitExceededException`, `ApiExceptionHandler` |
+Every feature owns its own directory with `controller/`, `service/`, `model/`, `repository/`, and `dto/` subpackages:
+
+```text
+com.example.backend/
+├── BackendApplication.java
+├── admin/          # Admin dashboard, system settings, and admin seeding
+│   ├── config/     (AdminSeeder)
+│   ├── controller/ (AdminController)
+│   ├── dto/        (AdminAnalyticsResponse, SystemSettingsDto)
+│   ├── model/      (SystemSettings)
+│   ├── repository/ (SystemSettingsRepository)
+│   └── service/    (SystemSettingsService)
+├── auth/           # Registration, login, verification, password reset, OAuth2
+│   ├── controller/ (AuthController)
+│   ├── dto/        (AuthResponse, EmailRequest, LoginRequest, RegisterRequest, ResetPasswordRequest, TokenRequest)
+│   ├── security/   (LoginRoleMatcher, OAuth2SuccessHandler)
+│   └── service/    (AuthActionTokenStore, AuthService, EmailActionService)
+├── common/         # Shared security, rate limiting, sanitization, exceptions, health
+│   ├── config/     (PasswordConfig, SecurityConfig)
+│   ├── controller/ (HealthController)
+│   ├── dto/        (MessageResponse)
+│   ├── exception/  (ApiException, ApiExceptionHandler, RateLimitExceededException)
+│   ├── security/   (JwtAuthFilter, JwtService, SecurityAuthHelper)
+│   └── service/    (InputSanitizer, RateLimitService)
+├── contact/        # Resident contact form & admin inbox
+│   ├── controller/ (ContactController)
+│   ├── dto/        (ContactRequest, ContactSubmissionResponse)
+│   ├── model/      (ContactSubmission)
+│   ├── repository/ (ContactSubmissionRepository)
+│   └── service/    (ContactService)
+├── problemtype/    # Issue categories CRUD
+│   ├── controller/ (ProblemTypeController)
+│   ├── dto/        (ProblemTypeRequest, ProblemTypeResponse)
+│   ├── model/      (ProblemType)
+│   ├── repository/ (ProblemTypeRepository)
+│   └── service/    (ProblemTypeService)
+├── report/         # Resident reporting, duplicate detection, employee triage, analytics
+│   ├── controller/ (ReportController, EmployeeReportController)
+│   ├── dto/        (AssignReportRequest, CreateReportRequest, NearbyReportResponse, ReportNoteResponse, ReportResponse, UpdateReportStatusRequest)
+│   ├── exception/  (DuplicateReportException)
+│   ├── model/      (Report, ReportNote, ReportPhoto, ReportStatus, ReportUpvote, ReportVisibility)
+│   ├── repository/ (ReportNoteRepository, ReportPhotoRepository, ReportRepository, ReportUpvoteRepository)
+│   └── service/    (EmployeeReportService, PhotoStorageService, RedisGeoService, ReportAnalyticsService, ReportService)
+└── user/           # User entity, roles, and staff/user management
+    ├── dto/        (CreateStaffRequest, UpdateUserStatusRequest, UserResponse)
+    ├── model/      (Role, User)
+    ├── repository/ (UserRepository)
+    └── service/    (UserService)
+```
 
 ---
 
-## 2. Database & Migrations (`src/main/resources/db/migration`)
+## 2. Doxygen Documentation
+
+All backend controllers, services, security filters, and exception handlers are documented with Doxygen/Javadoc comments (`@param`, `@return`). To generate HTML documentation:
+
+```bash
+cd backend && doxygen Doxyfile
+# Output → backend/target/doxygen/html/index.html
+```
+
+---
+
+## 3. Database & Migrations (`src/main/resources/db/migration`)
 
 Managed by **Flyway** (`ddl-auto: validate` in Hibernate):
 - `V1__init.sql` — `users` table and roles (`RESIDENT`, `EMPLOYEE`, `ADMIN`)
@@ -34,15 +77,6 @@ Managed by **Flyway** (`ddl-auto: validate` in Hibernate):
 - `V4__create_problem_types_and_reports.sql` — `problem_types`, `reports` (with PostGIS `geography(Point, 4326)` + `GIST` index + sync trigger), `report_photos`, `report_upvotes`, `contact_submissions`
 - `V5__seed_problem_types.sql` — default categories (`pothole`, `streetlight`, `garbage`, `water_leak`, `graffiti`, `other`)
 - `V6__report_notes_assignment_and_settings.sql` — `assigned_to` & `resolved_at` on `reports`, `report_notes`, and `system_settings`
-
----
-
-## 3. Duplicate Detection & Caching
-
-1. **Cell Locking:** Local `ReentrantLock` + Redis distributed cell lock prevents concurrent duplicate inserts.
-2. **Redis GEO (`RedisGeoService`):** Fast-path candidate lookup for active public reports within radius.
-3. **PostGIS (`ReportRepository`):** Authoritative `ST_DWithin` check inside the insert transaction (falls back to Haversine in H2 tests).
-4. **Rate Limiting (`RateLimitService`):** Redis-backed fixed window with automatic in-memory fallback when Redis is unavailable; returns `429 Too Many Requests` with `Retry-After`.
 
 ---
 

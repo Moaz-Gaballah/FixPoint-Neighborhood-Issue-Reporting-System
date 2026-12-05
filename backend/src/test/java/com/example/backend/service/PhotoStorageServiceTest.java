@@ -1,6 +1,8 @@
 package com.example.backend.service;
 
-import com.example.backend.exception.ApiException;
+import com.example.backend.report.service.PhotoStorageService;
+
+import com.example.backend.common.exception.ApiException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;

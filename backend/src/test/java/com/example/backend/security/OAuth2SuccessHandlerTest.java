@@ -1,8 +1,11 @@
 package com.example.backend.security;
 
-import com.example.backend.model.Role;
-import com.example.backend.model.User;
-import com.example.backend.service.UserService;
+import com.example.backend.auth.security.OAuth2SuccessHandler;
+import com.example.backend.common.security.JwtService;
+
+import com.example.backend.user.model.Role;
+import com.example.backend.user.model.User;
+import com.example.backend.user.service.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

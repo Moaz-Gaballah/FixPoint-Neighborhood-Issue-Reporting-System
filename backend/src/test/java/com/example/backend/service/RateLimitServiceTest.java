@@ -1,6 +1,8 @@
 package com.example.backend.service;
 
-import com.example.backend.exception.RateLimitExceededException;
+import com.example.backend.common.service.RateLimitService;
+
+import com.example.backend.common.exception.RateLimitExceededException;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;

@@ -1,10 +1,17 @@
 package com.example.backend.controller;
 
-import com.example.backend.model.ProblemType;
-import com.example.backend.model.Role;
-import com.example.backend.model.User;
-import com.example.backend.repository.*;
-import com.example.backend.security.JwtService;
+import com.example.backend.problemtype.model.ProblemType;
+import com.example.backend.user.model.Role;
+import com.example.backend.user.model.User;
+import com.example.backend.contact.repository.ContactSubmissionRepository;
+import com.example.backend.problemtype.repository.ProblemTypeRepository;
+import com.example.backend.report.repository.ReportNoteRepository;
+import com.example.backend.report.repository.ReportPhotoRepository;
+import com.example.backend.report.repository.ReportRepository;
+import com.example.backend.report.repository.ReportUpvoteRepository;
+import com.example.backend.admin.repository.SystemSettingsRepository;
+import com.example.backend.user.repository.UserRepository;
+import com.example.backend.common.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
