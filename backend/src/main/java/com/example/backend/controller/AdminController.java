@@ -6,7 +6,7 @@ import com.example.backend.dto.SystemSettingsDto;
 import com.example.backend.dto.UpdateUserStatusRequest;
 import com.example.backend.dto.UserResponse;
 import com.example.backend.model.Role;
-import com.example.backend.service.ReportService;
+import com.example.backend.service.ReportAnalyticsService;
 import com.example.backend.service.SystemSettingsService;
 import com.example.backend.service.UserService;
 import jakarta.validation.Valid;
@@ -19,15 +19,15 @@ import java.util.List;
 public class AdminController {
     private final UserService userService;
     private final SystemSettingsService settingsService;
-    private final ReportService reportService;
+    private final ReportAnalyticsService analyticsService;
 
     public AdminController(
             UserService userService,
             SystemSettingsService settingsService,
-            ReportService reportService) {
+            ReportAnalyticsService analyticsService) {
         this.userService = userService;
         this.settingsService = settingsService;
-        this.reportService = reportService;
+        this.analyticsService = analyticsService;
     }
 
     @PostMapping({"/admin/users", "/api/admin/users"})
@@ -62,6 +62,6 @@ public class AdminController {
 
     @GetMapping("/api/admin/analytics")
     public AdminAnalyticsResponse getAnalytics() {
-        return reportService.getAnalytics();
+        return analyticsService.getAnalytics();
     }
 }

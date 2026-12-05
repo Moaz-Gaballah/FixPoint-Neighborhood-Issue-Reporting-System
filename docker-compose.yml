@@ -65,6 +65,7 @@ services:
       retries: 10
 
   frontend:
+    profiles: ["full"]
     build:
       context: ./frontend
       dockerfile: Dockerfile

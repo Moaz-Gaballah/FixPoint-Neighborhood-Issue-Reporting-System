@@ -3,12 +3,13 @@ package com.example.backend.controller;
 import com.example.backend.dto.AssignReportRequest;
 import com.example.backend.dto.ReportResponse;
 import com.example.backend.dto.UpdateReportStatusRequest;
+import com.example.backend.security.SecurityAuthHelper;
+import com.example.backend.service.EmployeeReportService;
 import com.example.backend.service.ReportService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,9 +17,11 @@ import org.springframework.web.bind.annotation.*;
 public class EmployeeReportController {
 
     private final ReportService reportService;
+    private final EmployeeReportService employeeReportService;
 
-    public EmployeeReportController(ReportService reportService) {
+    public EmployeeReportController(ReportService reportService, EmployeeReportService employeeReportService) {
         this.reportService = reportService;
+        this.employeeReportService = employeeReportService;
     }
 
     @GetMapping
@@ -32,9 +35,9 @@ public class EmployeeReportController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             Authentication authentication) {
-        Page<ReportResponse> result = reportService.listEmployeeReports(
+        Page<ReportResponse> result = employeeReportService.listQueue(
                 category, status, governorate, search, assignedToMe, sort,
-                extractUserId(authentication), page, size);
+                SecurityAuthHelper.extractUserId(authentication), page, size);
         return ResponseEntity.ok()
                 .header("X-Total-Count", String.valueOf(result.getTotalElements()))
                 .header("X-Page", String.valueOf(result.getNumber()))
@@ -44,7 +47,7 @@ public class EmployeeReportController {
 
     @GetMapping("/{id}")
     public ReportResponse getReport(@PathVariable Long id, Authentication authentication) {
-        return reportService.getReport(id, extractUserId(authentication), true);
+        return reportService.getReport(id, SecurityAuthHelper.extractUserId(authentication), true);
     }
 
     @PatchMapping("/{id}/status")
@@ -52,7 +55,8 @@ public class EmployeeReportController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateReportStatusRequest request,
             Authentication authentication) {
-        return reportService.updateStatus(id, request.status(), request.note(), extractUserId(authentication));
+        return employeeReportService.updateStatus(
+                id, request.status(), request.note(), SecurityAuthHelper.extractUserId(authentication));
     }
 
     @PatchMapping("/{id}/assign")
@@ -61,29 +65,10 @@ public class EmployeeReportController {
             @RequestBody(required = false) AssignReportRequest request,
             Authentication authentication) {
         Long assigneeId = request != null ? request.assigneeId() : null;
-        return reportService.assignReport(id, assigneeId, extractUserId(authentication), isAdmin(authentication));
-    }
-
-    private Long extractUserId(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return null;
-        }
-        try {
-            return Long.valueOf(authentication.getName());
-        } catch (NumberFormatException ex) {
-            return null;
-        }
-    }
-
-    private boolean isAdmin(Authentication authentication) {
-        if (authentication == null) {
-            return false;
-        }
-        for (GrantedAuthority auth : authentication.getAuthorities()) {
-            if ("ROLE_ADMIN".equals(auth.getAuthority())) {
-                return true;
-            }
-        }
-        return false;
+        return employeeReportService.assignReport(
+                id,
+                assigneeId,
+                SecurityAuthHelper.extractUserId(authentication),
+                SecurityAuthHelper.hasAnyRole(authentication, "ROLE_ADMIN"));
     }
 }

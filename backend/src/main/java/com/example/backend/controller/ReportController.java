@@ -8,6 +8,8 @@ import com.example.backend.exception.ApiException;
 import com.example.backend.model.Report;
 import com.example.backend.model.ReportPhoto;
 import com.example.backend.repository.ReportPhotoRepository;
+import com.example.backend.security.SecurityAuthHelper;
+import com.example.backend.service.EmployeeReportService;
 import com.example.backend.service.InputSanitizer;
 import com.example.backend.service.PhotoStorageService;
 import com.example.backend.service.RateLimitService;
@@ -20,7 +22,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -31,6 +32,7 @@ import java.util.List;
 public class ReportController {
 
     private final ReportService reportService;
+    private final EmployeeReportService employeeReportService;
     private final RateLimitService rateLimitService;
     private final InputSanitizer sanitizer;
     private final PhotoStorageService photoStorageService;
@@ -38,11 +40,13 @@ public class ReportController {
 
     public ReportController(
             ReportService reportService,
+            EmployeeReportService employeeReportService,
             RateLimitService rateLimitService,
             InputSanitizer sanitizer,
             PhotoStorageService photoStorageService,
             ReportPhotoRepository photoRepository) {
         this.reportService = reportService;
+        this.employeeReportService = employeeReportService;
         this.rateLimitService = rateLimitService;
         this.sanitizer = sanitizer;
         this.photoStorageService = photoStorageService;
@@ -214,30 +218,15 @@ public class ReportController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateReportStatusRequest request,
             Authentication authentication) {
-        return reportService.updateStatus(id, request.status(), request.note(), extractUserId(authentication));
+        return employeeReportService.updateStatus(
+                id, request.status(), request.note(), SecurityAuthHelper.extractUserId(authentication));
     }
 
     private Long extractUserId(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return null;
-        }
-        try {
-            return Long.valueOf(authentication.getName());
-        } catch (NumberFormatException ex) {
-            return null;
-        }
+        return SecurityAuthHelper.extractUserId(authentication);
     }
 
     private boolean isAdminOrEmployee(Authentication authentication) {
-        if (authentication == null) {
-            return false;
-        }
-        for (GrantedAuthority auth : authentication.getAuthorities()) {
-            String role = auth.getAuthority();
-            if ("ROLE_ADMIN".equals(role) || "ROLE_EMPLOYEE".equals(role)) {
-                return true;
-            }
-        }
-        return false;
+        return SecurityAuthHelper.hasAnyRole(authentication, "ROLE_ADMIN", "ROLE_EMPLOYEE");
     }
 }

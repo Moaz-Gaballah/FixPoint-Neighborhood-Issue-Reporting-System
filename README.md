@@ -96,6 +96,7 @@ Set `FIXPOINT_ADMIN_EMAIL` and `FIXPOINT_ADMIN_PASSWORD` in `.env` before first 
 ## Docs
 
 - [docs/API.md](docs/API.md) — full REST API contract (Auth, Reports, Employee/Governor, Admin)
+- [docs/BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) — backend module layout, migrations, caching, and Docker setup
 - [AUTHENTICATION.md](AUTHENTICATION.md) — email verification & password reset flow
 - [CONFIGURATION.md](CONFIGURATION.md) — all environment variables, email providers, OAuth, production checklist
 - [EMAIL_SETUP.md](EMAIL_SETUP.md) — SMTP configuration guide

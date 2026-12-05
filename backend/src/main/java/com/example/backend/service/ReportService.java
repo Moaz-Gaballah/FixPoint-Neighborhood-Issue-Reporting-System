@@ -1,6 +1,5 @@
 package com.example.backend.service;
 
-import com.example.backend.dto.AdminAnalyticsResponse;
 import com.example.backend.dto.CreateReportRequest;
 import com.example.backend.dto.NearbyReportResponse;
 import com.example.backend.dto.ReportNoteResponse;
@@ -13,7 +12,6 @@ import com.example.backend.repository.ReportPhotoRepository;
 import com.example.backend.repository.ReportRepository;
 import com.example.backend.repository.ReportUpvoteRepository;
 import com.example.backend.repository.UserRepository;
-import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -403,186 +401,9 @@ public class ReportService {
                 photoUrlsForReport(report.getId()),
                 upvoted,
                 isOwnedBy(report, currentUserId),
-                notesForReport(report.getId()));
-    }
-
-    @Transactional
-    public ReportResponse updateStatus(Long id, String rawStatus) {
-        return updateStatus(id, rawStatus, null, null);
-    }
-
-    @Transactional
-    public ReportResponse updateStatus(Long id, String rawStatus, String rawNote, Long actorUserId) {
-        Report report = reportRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Report not found."));
-        ReportStatus newStatus = ReportStatus.fromInput(rawStatus);
-        report.setStatus(newStatus);
-        if (newStatus == ReportStatus.resolved && report.getResolvedAt() == null) {
-            report.setResolvedAt(java.time.Instant.now());
-        } else if (newStatus != ReportStatus.resolved) {
-            report.setResolvedAt(null);
-        }
-        Report saved = reportRepository.save(report);
-
-        String cleanNote = (rawNote != null && !rawNote.isBlank()) ? sanitizer.sanitizeText(rawNote) : null;
-        if (cleanNote != null && !cleanNote.isBlank()) {
-            ReportNote note = new ReportNote();
-            note.setReport(saved);
-            if (actorUserId != null) {
-                userRepository.findById(actorUserId).ifPresent(note::setAuthor);
-            }
-            note.setStatus(newStatus.toFrontendStatus());
-            note.setNote(cleanNote);
-            noteRepository.save(note);
-        }
-
-        if (newStatus.isActiveForDuplicates()) {
-            redisGeoService.addActiveReport(
-                    saved.getProblemType().getSlug(), saved.getId(), saved.getLatitude(), saved.getLongitude());
-        } else {
-            // Explicitly clean up resolved/rejected members from Redis GEO set
-            redisGeoService.removeReport(saved.getProblemType().getSlug(), saved.getId());
-        }
-
-        return ReportResponse.from(
-                saved,
-                photoUrlsForReport(saved.getId()),
-                false,
-                isOwnedBy(saved, actorUserId),
-                notesForReport(saved.getId()));
-    }
-
-    @Transactional
-    public ReportResponse assignReport(Long id, Long assigneeId, Long actorUserId, boolean isAdmin) {
-        Report report = reportRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Report not found."));
-        Long targetId = (assigneeId != null && isAdmin) ? assigneeId : actorUserId;
-        if (targetId == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Assignee user ID is required.");
-        }
-        User assignee = userRepository.findById(targetId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Assignee user not found."));
-        if (assignee.getRole() != Role.EMPLOYEE && assignee.getRole() != Role.ADMIN) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Reports can only be assigned to staff members.");
-        }
-        report.setAssignedTo(assignee);
-        if (report.getStatus() == ReportStatus.open) {
-            report.setStatus(ReportStatus.in_progress);
-        }
-        Report saved = reportRepository.save(report);
-        return ReportResponse.from(
-                saved,
-                photoUrlsForReport(saved.getId()),
-                false,
-                isOwnedBy(saved, actorUserId),
-                notesForReport(saved.getId()));
-    }
-
-    public Page<ReportResponse> listEmployeeReports(
-            String categorySlug,
-            String statusRaw,
-            String governorate,
-            String search,
-            Boolean assignedToMe,
-            String sortBy,
-            Long currentUserId,
-            int page,
-            int size) {
-        int safePage = Math.max(page, 0);
-        int safeSize = Math.min(Math.max(size, 1), 100);
-        Sort sort = "priority".equalsIgnoreCase(sortBy) || "upvotes".equalsIgnoreCase(sortBy)
-                ? Sort.by(Sort.Order.desc("upvotes"), Sort.Order.desc("createdAt"))
-                : Sort.by(Sort.Direction.DESC, "createdAt");
-        Pageable pageable = PageRequest.of(safePage, safeSize, sort);
-
-        ProblemType problemType = (categorySlug != null && !categorySlug.isBlank())
-                ? problemTypeService.resolveActiveBySlug(categorySlug)
-                : null;
-        ReportStatus status = (statusRaw != null && !statusRaw.isBlank())
-                ? ReportStatus.fromInput(statusRaw)
-                : null;
-
-        Specification<Report> spec = (root, query, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            if (problemType != null) {
-                predicates.add(cb.equal(root.get("problemType").get("id"), problemType.getId()));
-            }
-            if (status != null) {
-                predicates.add(cb.equal(root.get("status"), status));
-            }
-            if (Boolean.TRUE.equals(assignedToMe) && currentUserId != null) {
-                predicates.add(cb.equal(root.get("assignedTo").get("id"), currentUserId));
-            }
-            if (governorate != null && !governorate.isBlank()) {
-                var reporterJoin = root.join("reporter", JoinType.LEFT);
-                String govPattern = "%" + governorate.trim().toLowerCase(Locale.ROOT) + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(reporterJoin.get("governorate")), govPattern),
-                        cb.like(cb.lower(root.get("address")), govPattern)
-                ));
-            }
-            if (search != null && !search.isBlank()) {
-                String q = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("title")), q),
-                        cb.like(cb.lower(root.get("address")), q),
-                        cb.like(cb.lower(root.get("description")), q)
-                ));
-            }
-            return cb.and(predicates.toArray(new Predicate[0]));
-        };
-
-        return reportRepository.findAll(spec, pageable)
-                .map(r -> ReportResponse.from(
-                        r,
-                        photoUrlsForReport(r.getId()),
-                        false,
-                        isOwnedBy(r, currentUserId),
-                        notesForReport(r.getId())));
-    }
-
-    public AdminAnalyticsResponse getAnalytics() {
-        List<Report> all = reportRepository.findAll();
-        Map<String, Long> byStatus = new LinkedHashMap<>();
-        byStatus.put("received", 0L);
-        byStatus.put("in_progress", 0L);
-        byStatus.put("resolved", 0L);
-        byStatus.put("rejected", 0L);
-
-        Map<String, Long> byCategory = new LinkedHashMap<>();
-        double totalResolutionHours = 0.0;
-        long resolvedCount = 0;
-
-        for (Report r : all) {
-            String feStatus = r.getStatus().toFrontendStatus();
-            byStatus.merge(feStatus, 1L, Long::sum);
-            String slug = r.getProblemType().getSlug();
-            byCategory.merge(slug, 1L, Long::sum);
-            if (r.getStatus() == ReportStatus.resolved && r.getResolvedAt() != null && r.getCreatedAt() != null) {
-                long minutes = Duration.between(r.getCreatedAt(), r.getResolvedAt()).toMinutes();
-                totalResolutionHours += Math.max(0, minutes) / 60.0;
-                resolvedCount++;
-            }
-        }
-
-        double avgHours = resolvedCount > 0
-                ? Math.round((totalResolutionHours / resolvedCount) * 10.0) / 10.0
-                : 0.0;
-
-        List<ReportResponse> topOpen = all.stream()
-                .filter(r -> r.getStatus() == ReportStatus.open || r.getStatus() == ReportStatus.in_progress)
-                .sorted(Comparator.comparingInt(Report::getUpvotes).reversed())
-                .limit(5)
-                .map(r -> ReportResponse.from(r, photoUrlsForReport(r.getId())))
-                .toList();
-
-        return new AdminAnalyticsResponse(all.size(), byStatus, byCategory, avgHours, topOpen);
-    }
-
-    private List<ReportNoteResponse> notesForReport(Long reportId) {
-        return noteRepository.findByReportIdOrderByCreatedAtDesc(reportId).stream()
-                .map(ReportNoteResponse::from)
-                .toList();
+                noteRepository.findByReportIdOrderByCreatedAtDesc(report.getId()).stream()
+                        .map(ReportNoteResponse::from)
+                        .toList());
     }
 
     @Transactional
@@ -656,7 +477,7 @@ public class ReportService {
                 .toList();
     }
 
-    private boolean isOwnedBy(Report report, Long userId) {
+    boolean isOwnedBy(Report report, Long userId) {
         return userId != null
                 && report.getReporter() != null
                 && userId.equals(report.getReporter().getId());
@@ -686,7 +507,7 @@ public class ReportService {
         );
     }
 
-    private List<String> photoUrlsForReport(Long reportId) {
+    List<String> photoUrlsForReport(Long reportId) {
         return photoRepository.findByReportIdOrderByIdAsc(reportId).stream()
                 .map(p -> "/api/reports/photos/" + p.getStorageKey())
                 .toList();
