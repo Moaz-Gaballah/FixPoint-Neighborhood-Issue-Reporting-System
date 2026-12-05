@@ -238,6 +238,60 @@ describe('LoginComponent', () => {
       expect(component.isSubmitting()).toBe(false);
     });
 
+    it('should navigate to /employee when an EMPLOYEE logs in', () => {
+      const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      component.loginForm.patchValue({
+        role: 'OPERATOR',
+        email: 'staff@city.gov.eg',
+        password: 'password123',
+        rememberMe: false
+      });
+
+      component.onSubmit();
+      const req = httpMock.expectOne('http://localhost:8080/auth/login');
+      req.flush({
+        accessToken: 'jwt',
+        tokenType: 'Bearer',
+        expiresInSeconds: 3600,
+        userResponse: {
+          id: 2,
+          email: 'staff@city.gov.eg',
+          fullName: 'City Staff',
+          role: 'EMPLOYEE',
+          emailVerified: true
+        }
+      });
+
+      expect(navSpy).toHaveBeenCalledWith('/employee');
+    });
+
+    it('should navigate to /admin when an ADMIN logs in', () => {
+      const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      component.loginForm.patchValue({
+        role: 'SYSTEM_ADMIN',
+        email: 'admin@city.gov.eg',
+        password: 'password123',
+        rememberMe: false
+      });
+
+      component.onSubmit();
+      const req = httpMock.expectOne('http://localhost:8080/auth/login');
+      req.flush({
+        accessToken: 'jwt',
+        tokenType: 'Bearer',
+        expiresInSeconds: 3600,
+        userResponse: {
+          id: 3,
+          email: 'admin@city.gov.eg',
+          fullName: 'City Admin',
+          role: 'ADMIN',
+          emailVerified: true
+        }
+      });
+
+      expect(navSpy).toHaveBeenCalledWith('/admin');
+    });
+
     it('should delegate Google login to AuthService', () => {
       const googleSpy = vi.spyOn(authService, 'loginWithGoogle').mockImplementation(() => {});
       component.onGoogleLogin();

@@ -1,0 +1,354 @@
+<div class="min-h-screen bg-canvas font-sans text-ink antialiased">
+  <app-staff-header mode="admin" activeTab="issue-types" />
+
+  <main id="main-content" class="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-10">
+    <!-- Header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Government administration</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Issue types</h1>
+        <p class="mt-1 text-sm text-ink-secondary">
+          Configure the problem categories residents can select when submitting reports. Deactivating hides a type without deleting past reports.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="openCreateModal()"
+        class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      >
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Add issue type</span>
+      </button>
+    </div>
+
+    @if (actionFeedback(); as feedback) {
+      <div
+        [attr.role]="feedback.type === 'error' ? 'alert' : 'status'"
+        class="mt-5 rounded-xl border px-4 py-3 text-sm font-medium"
+        [class]="feedback.type === 'error'
+          ? 'border-danger-border bg-danger-bg text-danger'
+          : 'border-success-border bg-success-bg text-success'"
+      >
+        {{ feedback.message }}
+      </div>
+    }
+
+    <!-- Filter bar -->
+    <section aria-label="Filter issue types" class="mt-6 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="w-full md:max-w-md">
+          <label for="issue-type-search" class="sr-only">Search issue types</label>
+          <input
+            id="issue-type-search"
+            type="search"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            placeholder="Search by name, slug, or description..."
+            class="w-full rounded-xl border border-border-strong bg-surface px-4 py-2 text-base text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
+          <button
+            type="button"
+            (click)="statusFilter.set('all')"
+            [attr.aria-pressed]="statusFilter() === 'all'"
+            class="inline-flex min-h-[44px] items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors"
+            [class]="statusFilter() === 'all'
+              ? 'bg-primary text-white'
+              : 'border border-border bg-surface-muted text-ink-secondary hover:text-ink'"
+          >
+            All ({{ counts().all }})
+          </button>
+          <button
+            type="button"
+            (click)="statusFilter.set('active')"
+            [attr.aria-pressed]="statusFilter() === 'active'"
+            class="inline-flex min-h-[44px] items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors"
+            [class]="statusFilter() === 'active'
+              ? 'bg-primary text-white'
+              : 'border border-border bg-surface-muted text-ink-secondary hover:text-ink'"
+          >
+            Active ({{ counts().active }})
+          </button>
+          <button
+            type="button"
+            (click)="statusFilter.set('inactive')"
+            [attr.aria-pressed]="statusFilter() === 'inactive'"
+            class="inline-flex min-h-[44px] items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors"
+            [class]="statusFilter() === 'inactive'
+              ? 'bg-primary text-white'
+              : 'border border-border bg-surface-muted text-ink-secondary hover:text-ink'"
+          >
+            Inactive ({{ counts().inactive }})
+          </button>
+        </div>
+      </div>
+    </section>
+
+    @if (errorMessage(); as error) {
+      <div role="alert" class="mt-6 flex flex-col gap-3 rounded-2xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between">
+        <p class="font-medium text-danger">{{ error }}</p>
+        <button
+          type="button"
+          (click)="loadIssueTypes()"
+          class="inline-flex min-h-[44px] items-center rounded-xl border border-danger-border bg-surface px-4 py-2 text-sm font-semibold text-danger"
+        >
+          Try again
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="mt-6 space-y-3" aria-busy="true" aria-label="Loading issue types">
+        @for (s of [1, 2, 3, 4]; track s) {
+          <div class="h-20 animate-pulse rounded-2xl border border-border bg-surface"></div>
+        }
+      </div>
+    } @else if (filteredTypes().length === 0) {
+      <section class="mt-6 rounded-2xl border border-border bg-surface p-10 text-center">
+        <h2 class="text-xl font-bold text-ink">No issue types match your filters</h2>
+        <p class="mt-2 text-sm text-ink-secondary">
+          Clear your search query or add a new issue type for residents.
+        </p>
+      </section>
+    } @else {
+      <!-- Desktop table -->
+      <div class="mt-6 hidden overflow-hidden rounded-2xl border border-border bg-surface shadow-sm md:block">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-border bg-canvas text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                <th class="px-5 py-3.5">Issue type</th>
+                <th class="px-5 py-3.5">Slug</th>
+                <th class="px-5 py-3.5">Reports</th>
+                <th class="px-5 py-3.5">Status</th>
+                <th class="px-5 py-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (item of filteredTypes(); track item.id) {
+                <tr class="hover:bg-canvas/60">
+                  <td class="px-5 py-4">
+                    <p class="font-semibold text-ink">{{ item.name }}</p>
+                    @if (item.description) {
+                      <p class="mt-0.5 max-w-md text-xs text-ink-secondary">{{ item.description }}</p>
+                    }
+                  </td>
+                  <td class="px-5 py-4">
+                    <code class="rounded-md border border-border bg-surface-muted px-2 py-1 font-mono text-xs text-ink">
+                      {{ item.slug }}
+                    </code>
+                  </td>
+                  <td class="px-5 py-4 font-semibold text-ink-secondary">{{ reportCount(item.slug) }}</td>
+                  <td class="px-5 py-4">
+                    <span
+                      class="rounded-full px-3 py-1 text-xs font-semibold"
+                      [class]="item.isActive
+                        ? 'border border-success-border bg-success-bg text-success'
+                        : 'border border-border bg-surface-muted text-ink-muted'"
+                    >
+                      {{ item.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-4 text-right">
+                    <div class="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        (click)="openEditModal(item)"
+                        class="inline-flex min-h-[44px] items-center rounded-lg border border-border-strong bg-surface px-3.5 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        (click)="toggleActive(item)"
+                        [disabled]="togglingId() === item.id"
+                        class="inline-flex min-h-[44px] items-center rounded-lg border px-3.5 py-1.5 text-sm font-semibold transition-colors disabled:opacity-50"
+                        [class]="item.isActive
+                          ? 'border-danger-border bg-danger-bg text-danger hover:bg-danger hover:text-white'
+                          : 'border-primary-border bg-primary-tint text-primary hover:bg-primary hover:text-white'"
+                      >
+                        {{ togglingId() === item.id ? 'Updating…' : (item.isActive ? 'Deactivate' : 'Reactivate') }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile card list -->
+      <ul class="mt-6 space-y-3 md:hidden">
+        @for (item of filteredTypes(); track item.id) {
+          <li class="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="font-bold text-ink">{{ item.name }}</p>
+                <code class="mt-1 inline-block rounded border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-ink">
+                  {{ item.slug }}
+                </code>
+              </div>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                [class]="item.isActive
+                  ? 'border border-success-border bg-success-bg text-success'
+                  : 'border border-border bg-surface-muted text-ink-muted'"
+              >
+                {{ item.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+            @if (item.description) {
+              <p class="mt-2 text-sm text-ink-secondary">{{ item.description }}</p>
+            }
+            <p class="mt-2 text-xs font-medium text-ink-muted">{{ reportCount(item.slug) }} reports</p>
+            <div class="mt-4 flex items-center gap-2">
+              <button
+                type="button"
+                (click)="openEditModal(item)"
+                class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm font-semibold text-ink"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                (click)="toggleActive(item)"
+                [disabled]="togglingId() === item.id"
+                class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                [class]="item.isActive
+                  ? 'border-danger-border bg-danger-bg text-danger'
+                  : 'border-primary-border bg-primary-tint text-primary'"
+              >
+                {{ item.isActive ? 'Deactivate' : 'Reactivate' }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </main>
+
+  <!-- Create / Edit Modal -->
+  @if (modalOpen()) {
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="issue-type-modal-title"
+      class="fixed inset-0 z-[100] flex items-center justify-center bg-ink/70 p-4"
+      (click)="onModalBackdropClick($event)"
+    >
+      <div class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-xl">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="issue-type-modal-title" class="text-xl font-bold text-ink">
+            {{ editingItem() ? 'Edit issue type' : 'Add issue type' }}
+          </h2>
+          <button
+            type="button"
+            (click)="closeModal()"
+            aria-label="Close dialog"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-border text-ink hover:bg-surface-muted"
+          >
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="submitModal()" class="mt-5 space-y-4" novalidate>
+          @if (modalError(); as error) {
+            <div role="alert" class="rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm font-medium text-danger">
+              {{ error }}
+            </div>
+          }
+
+          <div>
+            <label for="pt-name" class="block text-sm font-semibold text-ink">Display name</label>
+            <input
+              id="pt-name"
+              type="text"
+              formControlName="name"
+              (input)="onNameInput(form.controls.name.value)"
+              placeholder="e.g. Damaged road sign"
+              class="mt-1.5 w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+              <p class="mt-1 text-sm text-danger">Enter a display name (up to 150 characters).</p>
+            }
+          </div>
+
+          <div>
+            <label for="pt-slug" class="block text-sm font-semibold text-ink">Slug identifier</label>
+            <input
+              id="pt-slug"
+              type="text"
+              formControlName="slug"
+              (input)="onSlugInput()"
+              placeholder="e.g. damaged_road_sign"
+              class="mt-1.5 w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 font-mono text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+            <p class="mt-1 text-xs text-ink-muted">Lowercase letters, numbers, and underscores only.</p>
+            @if (form.controls.slug.touched && form.controls.slug.invalid) {
+              <p class="mt-1 text-sm text-danger">Slug must use only lowercase letters, numbers, and underscores.</p>
+            }
+          </div>
+
+          <div>
+            <label for="pt-description" class="block text-sm font-semibold text-ink">Description (optional)</label>
+            <textarea
+              id="pt-description"
+              rows="3"
+              formControlName="description"
+              placeholder="Brief guidance for residents choosing this issue type."
+              class="mt-1.5 w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            ></textarea>
+          </div>
+
+          <div>
+            <label for="pt-icon" class="block text-sm font-semibold text-ink">Icon</label>
+            <select
+              id="pt-icon"
+              formControlName="icon"
+              class="mt-1.5 w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              @for (choice of iconChoices(); track choice.value) {
+                <option [value]="choice.value">{{ choice.label }} ({{ choice.value }})</option>
+              }
+            </select>
+          </div>
+
+          <label class="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-border bg-canvas px-4 py-2.5">
+            <input
+              type="checkbox"
+              formControlName="isActive"
+              class="h-5 w-5 rounded border-border-strong text-primary focus:ring-primary"
+            />
+            <span class="text-sm font-medium text-ink">Active (visible to residents on the report form)</span>
+          </label>
+
+          <div class="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              (click)="closeModal()"
+              [disabled]="savingModal()"
+              class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink hover:bg-surface-muted"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="savingModal()"
+              class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+            >
+              {{ savingModal() ? 'Saving…' : (editingItem() ? 'Save changes' : 'Create issue type') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

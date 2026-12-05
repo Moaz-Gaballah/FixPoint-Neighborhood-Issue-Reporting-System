@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth';
+import { getDefaultRouteForRole } from './role.guard';
 
 export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
@@ -12,8 +13,12 @@ export const authGuard: CanActivateFn = (_route, state) => {
   });
 };
 
-/** Sends people who already have a session to the home page, and everyone else to log in. */
+/** Sends signed-in users to their role's home route, and everyone else to log in. */
 export const entryRedirectGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return inject(Router).createUrlTree([auth.getToken() ? '/landing' : '/login']);
+  const router = inject(Router);
+  if (!auth.getToken()) {
+    return router.createUrlTree(['/login']);
+  }
+  return router.createUrlTree([getDefaultRouteForRole(auth.currentUser()?.role)]);
 };

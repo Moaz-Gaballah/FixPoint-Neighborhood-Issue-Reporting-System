@@ -1,0 +1,446 @@
+<div class="min-h-screen bg-canvas font-sans text-ink antialiased">
+  <app-staff-header mode="employee" activeTab="queue" />
+
+  <main id="main-content" class="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-10">
+    <!-- Page header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Operations workspace</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Issue queue</h1>
+        <p class="mt-1 text-sm text-ink-secondary">
+          Review neighbourhood reports, check community priority, and inspect full details.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a
+          routerLink="/employee/map"
+          class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <svg class="h-4 w-4 text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z" />
+          </svg>
+          <span>Open map view</span>
+        </a>
+        <button
+          type="button"
+          (click)="loadReports()"
+          [disabled]="loading()"
+          class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI strip -->
+    <section aria-label="Queue summary" class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div class="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+        <p class="text-sm font-medium text-ink-muted">Total reports</p>
+        <p class="mt-1 text-2xl font-bold text-ink sm:text-3xl">{{ kpis().total }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+        <p class="text-sm font-medium text-ink-muted">Received</p>
+        <p class="mt-1 text-2xl font-bold text-info sm:text-3xl">{{ kpis().received }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+        <p class="text-sm font-medium text-ink-muted">In progress</p>
+        <p class="mt-1 text-2xl font-bold text-warning sm:text-3xl">{{ kpis().inProgress }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+        <p class="text-sm font-medium text-ink-muted">Resolved</p>
+        <p class="mt-1 text-2xl font-bold text-success sm:text-3xl">{{ kpis().resolved }}</p>
+      </div>
+    </section>
+
+    <!-- Filters bar -->
+    <section aria-label="Filter and sort reports" class="mt-6 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+        <div class="md:col-span-5">
+          <label for="queue-search" class="sr-only">Search reports</label>
+          <input
+            id="queue-search"
+            type="search"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            placeholder="Search by title, ID, street, or category..."
+            class="w-full rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-base text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+
+        <div class="md:col-span-4">
+          <label for="queue-category" class="sr-only">Filter by issue type</label>
+          <select
+            id="queue-category"
+            [ngModel]="categoryFilter()"
+            (ngModelChange)="onCategoryChange($event)"
+            class="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            <option value="all">All issue types</option>
+            @for (type of problemTypes(); track type.slug) {
+              <option [value]="type.slug">{{ type.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="md:col-span-3">
+          <label for="queue-sort" class="sr-only">Sort reports</label>
+          <select
+            id="queue-sort"
+            [ngModel]="sortBy()"
+            (ngModelChange)="onSortChange($event)"
+            class="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            <option value="priority">Priority (Most supported)</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
+          @for (chip of filterChips; track chip.id) {
+            <button
+              type="button"
+              (click)="setStatusFilter(chip.id)"
+              [attr.aria-pressed]="statusFilter() === chip.id"
+              class="inline-flex min-h-[44px] items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              [class]="statusFilter() === chip.id
+                ? 'bg-primary text-white'
+                : 'border border-border bg-surface-muted text-ink-secondary hover:border-border-strong hover:text-ink'"
+            >
+              {{ chip.label }}
+            </button>
+          }
+        </div>
+
+        @if (hasActiveFilters()) {
+          <button
+            type="button"
+            (click)="clearFilters()"
+            class="inline-flex min-h-[44px] items-center rounded-lg px-3 py-1.5 text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-hover"
+          >
+            Clear filters
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Error state -->
+    @if (errorMessage(); as error) {
+      <div
+        role="alert"
+        class="mt-6 flex flex-col gap-3 rounded-2xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div>
+          <p class="font-semibold text-danger">Could not load reports</p>
+          <p class="mt-1 text-sm text-ink-secondary">{{ error }}</p>
+        </div>
+        <button
+          type="button"
+          (click)="loadReports()"
+          class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-danger-border bg-surface px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger-bg"
+        >
+          Try again
+        </button>
+      </div>
+    }
+
+    <!-- Loading skeletons -->
+    @if (loading()) {
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12" aria-busy="true" aria-label="Loading reports">
+        <div class="space-y-3 lg:col-span-7">
+          @for (skeleton of [1, 2, 3, 4]; track skeleton) {
+            <div class="h-28 animate-pulse rounded-2xl border border-border bg-surface p-5">
+              <div class="h-4 w-1/3 rounded bg-surface-muted"></div>
+              <div class="mt-3 h-5 w-2/3 rounded bg-surface-muted"></div>
+              <div class="mt-3 h-4 w-1/2 rounded bg-surface-muted"></div>
+            </div>
+          }
+        </div>
+        <div class="hidden h-96 animate-pulse rounded-2xl border border-border bg-surface p-6 lg:col-span-5 lg:block">
+          <div class="h-44 rounded-xl bg-surface-muted"></div>
+          <div class="mt-4 h-6 w-3/4 rounded bg-surface-muted"></div>
+          <div class="mt-3 h-4 w-full rounded bg-surface-muted"></div>
+        </div>
+      </div>
+    } @else if (filteredReports().length === 0) {
+      <!-- Empty state -->
+      <section class="mt-6 rounded-2xl border border-border bg-surface p-10 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary-tint text-primary">
+          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+          </svg>
+        </div>
+        <h2 class="mt-4 text-xl font-bold text-ink">
+          @if (hasActiveFilters()) {
+            No reports match your filters
+          } @else {
+            No reports in the queue yet
+          }
+        </h2>
+        <p class="mx-auto mt-2 max-w-md text-sm text-ink-secondary">
+          @if (hasActiveFilters()) {
+            Try widening your search or clearing the active status and issue type filters.
+          } @else {
+            New resident reports will appear here automatically once submitted.
+          }
+        </p>
+        @if (hasActiveFilters()) {
+          <button
+            type="button"
+            (click)="clearFilters()"
+            class="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+          >
+            Clear filters
+          </button>
+        }
+      </section>
+    } @else {
+      <!-- Main queue + detail inspector -->
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Left column: Queue list -->
+        <section aria-label="Reports list" class="space-y-3 lg:col-span-7">
+          <div class="flex items-center justify-between px-1 text-sm text-ink-muted">
+            <span>
+              Showing <strong class="font-semibold text-ink">{{ filteredReports().length }}</strong>
+              @if (totalReportsCount() > reports().length) {
+                of {{ totalReportsCount() }} total reports
+              } @else {
+                reports
+              }
+            </span>
+          </div>
+
+          <ul class="space-y-3">
+            @for (report of filteredReports(); track report.id) {
+              <li
+                class="overflow-hidden rounded-2xl border bg-surface transition-colors"
+                [class]="selectedReport()?.id === report.id
+                  ? 'border-primary bg-primary-tint/40 ring-1 ring-primary'
+                  : 'border-border hover:border-border-strong'"
+              >
+                <button
+                  type="button"
+                  (click)="selectReport(report)"
+                  [attr.aria-current]="selectedReport()?.id === report.id ? 'true' : null"
+                  class="flex w-full flex-col gap-3 p-4 text-left sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="badgeClass(report.status)">
+                        {{ formatStatus(report.status) }}
+                      </span>
+                      <span class="rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
+                        {{ categoryName(report.category) }}
+                      </span>
+                      @if (report.visibility === 'private') {
+                        <span class="rounded-full border border-border-strong bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+                          Private
+                        </span>
+                      }
+                    </div>
+                    <span class="inline-flex items-center gap-1 rounded-full border border-primary-border bg-primary-tint px-2.5 py-0.5 text-xs font-bold text-primary">
+                      +{{ report.upvotes }}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h2 class="text-base font-bold text-ink">
+                      <span class="mr-1.5 font-mono text-sm font-medium text-ink-muted">#{{ report.id }}</span>
+                      {{ report.title }}
+                    </h2>
+                    <p class="mt-1 line-clamp-2 text-sm text-ink-secondary">{{ report.description }}</p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                    <span class="truncate">{{ report.address }}</span>
+                    <span>Reported {{ formatDate(report.createdAt) }}</span>
+                  </div>
+                </button>
+
+                <div class="flex items-center justify-end border-t border-border/70 px-4 py-1.5 lg:hidden">
+                  <a
+                    [routerLink]="['/employee/reports', report.id]"
+                    class="inline-flex min-h-[44px] items-center text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-hover"
+                  >
+                    Open full report →
+                  </a>
+                </div>
+              </li>
+            }
+          </ul>
+
+          @if (totalPages() > 1) {
+            <nav aria-label="Queue pagination" class="flex items-center justify-between pt-3">
+              <button
+                type="button"
+                (click)="goToPage(currentPage() - 1)"
+                [disabled]="currentPage() === 0"
+                class="inline-flex min-h-[44px] items-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <span class="text-sm font-medium text-ink-secondary">
+                Page {{ currentPage() + 1 }} of {{ totalPages() }}
+              </span>
+              <button
+                type="button"
+                (click)="goToPage(currentPage() + 1)"
+                [disabled]="currentPage() + 1 >= totalPages()"
+                class="inline-flex min-h-[44px] items-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </nav>
+          }
+        </section>
+
+        <!-- Right column: Selected report quick inspector -->
+        @if (selectedReport(); as active) {
+          <aside aria-label="Selected report details" class="lg:col-span-5">
+            <div class="sticky top-24 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="rounded-full px-3 py-1 text-xs font-semibold" [class]="badgeClass(active.status)">
+                    {{ formatStatus(active.status) }}
+                  </span>
+                  <span class="rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-medium text-ink-secondary">
+                    {{ categoryName(active.category) }}
+                  </span>
+                </div>
+                <span class="font-mono text-sm font-semibold text-ink-muted">#{{ active.id }}</span>
+              </div>
+
+              <h2 class="mt-3 text-xl font-bold text-ink">{{ active.title }}</h2>
+              <p class="mt-2 text-sm text-ink-secondary">{{ active.description }}</p>
+
+              <!-- Photo preview -->
+              @if (active.photoUrls.length > 0) {
+                <div class="mt-4">
+                  <button
+                    type="button"
+                    (click)="openLightbox(active, 0)"
+                    class="group relative block h-52 w-full overflow-hidden rounded-xl border border-border bg-surface-muted text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    [attr.aria-label]="'Zoom photo for report ' + active.title"
+                  >
+                    <app-protected-photo
+                      [src]="active.photoUrls[0]"
+                      [alt]="'Photo for ' + active.title"
+                      [isPrivate]="active.visibility === 'private'"
+                      imgClass="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                    />
+                    <span class="absolute bottom-3 right-3 rounded-lg bg-ink/80 px-3 py-1 text-xs font-semibold text-white">
+                      @if (active.photoUrls.length > 1) {
+                        View {{ active.photoUrls.length }} photos
+                      } @else {
+                        Zoom photo
+                      }
+                    </span>
+                  </button>
+                </div>
+              }
+
+              <!-- Metadata -->
+              <dl class="mt-4 space-y-2.5 rounded-xl border border-border bg-canvas p-4 text-sm">
+                <div class="flex items-start justify-between gap-3">
+                  <dt class="font-medium text-ink-muted">Location</dt>
+                  <dd class="text-right font-semibold text-ink">{{ active.address }}</dd>
+                </div>
+                <div class="flex items-start justify-between gap-3">
+                  <dt class="font-medium text-ink-muted">Coordinates</dt>
+                  <dd class="font-mono text-xs font-medium text-ink-secondary">
+                    {{ active.latitude.toFixed(5) }}, {{ active.longitude.toFixed(5) }}
+                  </dd>
+                </div>
+                <div class="flex items-start justify-between gap-3">
+                  <dt class="font-medium text-ink-muted">Community support</dt>
+                  <dd class="font-semibold text-primary">{{ active.upvotes }} supporter{{ active.upvotes === 1 ? '' : 's' }}</dd>
+                </div>
+                <div class="flex items-start justify-between gap-3">
+                  <dt class="font-medium text-ink-muted">Visibility</dt>
+                  <dd class="font-semibold capitalize text-ink">{{ active.visibility }}</dd>
+                </div>
+                <div class="flex items-start justify-between gap-3">
+                  <dt class="font-medium text-ink-muted">Last updated</dt>
+                  <dd class="text-ink-secondary">{{ formatDate(active.updatedAt) }}</dd>
+                </div>
+              </dl>
+
+              <!-- Status update controls -->
+              <div class="mt-5 border-t border-border pt-5">
+                @if (isAdmin()) {
+                  <label for="quick-status-select" class="block text-sm font-semibold text-ink">
+                    Update status
+                  </label>
+                  <div class="mt-2 flex flex-col gap-2.5 sm:flex-row">
+                    <select
+                      id="quick-status-select"
+                      [ngModel]="draftStatus()"
+                      (ngModelChange)="draftStatus.set($event)"
+                      class="flex-1 rounded-xl border border-border-strong bg-surface px-3.5 py-2 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    >
+                      @for (opt of statusOptions; track opt.value) {
+                        <option [value]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                    <button
+                      type="button"
+                      (click)="saveStatusUpdate()"
+                      [disabled]="updatingStatus() || draftStatus() === active.status"
+                      class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {{ updatingStatus() ? 'Saving…' : 'Save status' }}
+                    </button>
+                  </div>
+
+                  @if (statusFeedback(); as feedback) {
+                    <div
+                      [attr.role]="feedback.type === 'error' ? 'alert' : 'status'"
+                      class="mt-3 rounded-xl border px-3.5 py-2.5 text-sm font-medium"
+                      [class]="feedback.type === 'error'
+                        ? 'border-danger-border bg-danger-bg text-danger'
+                        : 'border-success-border bg-success-bg text-success'"
+                    >
+                      {{ feedback.message }}
+                    </div>
+                  }
+                } @else {
+                  <div class="rounded-xl border border-border bg-surface-muted p-3.5 text-sm text-ink-secondary">
+                    <p class="font-semibold text-ink">Status changes require admin approval</p>
+                    <p class="mt-1">
+                      Employee status transitions will enable automatically once the dedicated employee status endpoint is deployed.
+                    </p>
+                  </div>
+                }
+              </div>
+
+              <div class="mt-5 flex flex-col gap-2.5 sm:flex-row">
+                <a
+                  [routerLink]="['/employee/reports', active.id]"
+                  class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-primary-border bg-primary-tint px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  Open full report
+                </a>
+              </div>
+            </div>
+          </aside>
+        }
+      </div>
+    }
+  </main>
+
+  @if (lightboxOpen()) {
+    <app-photo-lightbox
+      [photos]="lightboxPhotos()"
+      [currentIndex]="lightboxIndex()"
+      [title]="lightboxTitle()"
+      [isPrivate]="lightboxPrivate()"
+      (indexChange)="lightboxIndex.set($event)"
+      (close)="closeLightbox()"
+    />
+  }
+</div>

@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, UserRole } from '../../../../core/services/auth';
+import { getDefaultRouteForRole } from '../../../../core/guards/role.guard';
 
 interface LoginForm {
   role: FormControl<UserRole>;
@@ -81,9 +82,9 @@ export class LoginComponent {
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (response) => {
           this.isSubmitting.set(false);
-          void this.router.navigateByUrl(this.destination());
+          void this.router.navigateByUrl(this.destination(response.userResponse?.role));
         },
         error: (err: unknown) => {
           this.isSubmitting.set(false);
@@ -100,11 +101,11 @@ export class LoginComponent {
     this.authService.loginWithGoogle();
   }
 
-  private destination(): string {
+  private destination(userRole?: string): string {
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     if (returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//')) {
       return returnUrl;
     }
-    return '/landing';
+    return getDefaultRouteForRole(userRole ?? this.authService.currentUser()?.role);
   }
 }

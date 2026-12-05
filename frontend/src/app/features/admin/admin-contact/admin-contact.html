@@ -1,0 +1,258 @@
+<div class="min-h-screen bg-canvas font-sans text-ink antialiased">
+  <app-staff-header mode="admin" activeTab="contact" />
+
+  <main id="main-content" class="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-10">
+    <!-- Header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Government administration</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Contact inbox</h1>
+        <p class="mt-1 text-sm text-ink-secondary">
+          Review resident enquiries submitted through the Fixpoint Contact Us page and mark resolved items as handled.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="loadMessages()"
+        [disabled]="loading()"
+        class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
+      >
+        Refresh
+      </button>
+    </div>
+
+    <!-- Filter chips -->
+    <section aria-label="Filter contact messages" class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Message status filter">
+        <button
+          type="button"
+          (click)="setFilter('open')"
+          [attr.aria-pressed]="filter() === 'open'"
+          class="inline-flex min-h-[44px] items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors"
+          [class]="filter() === 'open'
+            ? 'bg-primary text-white'
+            : 'border border-border bg-surface-muted text-ink-secondary hover:text-ink'"
+        >
+          Open
+        </button>
+        <button
+          type="button"
+          (click)="setFilter('handled')"
+          [attr.aria-pressed]="filter() === 'handled'"
+          class="inline-flex min-h-[44px] items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors"
+          [class]="filter() === 'handled'
+            ? 'bg-primary text-white'
+            : 'border border-border bg-surface-muted text-ink-secondary hover:text-ink'"
+        >
+          Handled
+        </button>
+        <button
+          type="button"
+          (click)="setFilter('all')"
+          [attr.aria-pressed]="filter() === 'all'"
+          class="inline-flex min-h-[44px] items-center rounded-full px-4 py-1.5 text-sm font-semibold transition-colors"
+          [class]="filter() === 'all'
+            ? 'bg-primary text-white'
+            : 'border border-border bg-surface-muted text-ink-secondary hover:text-ink'"
+        >
+          All messages
+        </button>
+      </div>
+
+      <p class="text-sm text-ink-muted">
+        <strong class="font-semibold text-ink">{{ totalElements() }}</strong>
+        message{{ totalElements() === 1 ? '' : 's' }}
+      </p>
+    </section>
+
+    @if (actionFeedback(); as feedback) {
+      <div
+        [attr.role]="feedback.type === 'error' ? 'alert' : 'status'"
+        class="mt-5 rounded-xl border px-4 py-3 text-sm font-medium"
+        [class]="feedback.type === 'error'
+          ? 'border-danger-border bg-danger-bg text-danger'
+          : 'border-success-border bg-success-bg text-success'"
+      >
+        {{ feedback.message }}
+      </div>
+    }
+
+    @if (errorMessage(); as error) {
+      <div role="alert" class="mt-6 flex flex-col gap-3 rounded-2xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between">
+        <p class="font-medium text-danger">{{ error }}</p>
+        <button
+          type="button"
+          (click)="loadMessages()"
+          class="inline-flex min-h-[44px] items-center rounded-xl border border-danger-border bg-surface px-4 py-2 text-sm font-semibold text-danger"
+        >
+          Try again
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12" aria-busy="true" aria-label="Loading contact inbox">
+        <div class="space-y-3 lg:col-span-5">
+          @for (s of [1, 2, 3]; track s) {
+            <div class="h-24 animate-pulse rounded-2xl border border-border bg-surface"></div>
+          }
+        </div>
+        <div class="hidden h-80 animate-pulse rounded-2xl border border-border bg-surface lg:col-span-7 lg:block"></div>
+      </div>
+    } @else if (messages().length === 0) {
+      <section class="mt-6 rounded-2xl border border-border bg-surface p-10 text-center">
+        <h2 class="text-xl font-bold text-ink">
+          @if (filter() === 'open') {
+            All caught up
+          } @else if (filter() === 'handled') {
+            No handled messages yet
+          } @else {
+            No contact messages yet
+          }
+        </h2>
+        <p class="mt-2 text-sm text-ink-secondary">
+          @if (filter() === 'open') {
+            There are no open resident enquiries waiting for a response.
+          } @else {
+            Messages submitted via the Contact Us page will appear here.
+          }
+        </p>
+      </section>
+    } @else {
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Message list (hidden on mobile when reading detail) -->
+        <section
+          aria-label="Message list"
+          class="space-y-3 lg:col-span-5"
+          [class.hidden]="mobileDetailOpen()"
+          [class.lg:block]="true"
+        >
+          <ul class="space-y-2.5">
+            @for (item of messages(); track item.id) {
+              <li>
+                <button
+                  type="button"
+                  (click)="selectMessage(item)"
+                  [attr.aria-current]="selectedMessage()?.id === item.id ? 'true' : null"
+                  class="flex w-full flex-col gap-2 rounded-2xl border bg-surface p-4 text-left transition-colors"
+                  [class]="selectedMessage()?.id === item.id
+                    ? 'border-primary bg-primary-tint/40 ring-1 ring-primary'
+                    : 'border-border hover:border-border-strong'"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="truncate font-semibold text-ink">{{ item.name }}</span>
+                    <span
+                      class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class]="item.handled
+                        ? 'border border-success-border bg-success-bg text-success'
+                        : 'border border-warning-border bg-warning-bg text-warning'"
+                    >
+                      {{ item.handled ? 'Handled' : 'Open' }}
+                    </span>
+                  </div>
+                  <p class="truncate text-sm font-semibold text-ink-secondary">{{ item.subject }}</p>
+                  <p class="line-clamp-2 text-xs text-ink-muted">{{ item.message }}</p>
+                  <p class="text-xs text-ink-muted">{{ formatDate(item.createdAt) }}</p>
+                </button>
+              </li>
+            }
+          </ul>
+
+          @if (totalPages() > 1) {
+            <nav aria-label="Inbox pagination" class="flex items-center justify-between pt-2">
+              <button
+                type="button"
+                (click)="goToPage(currentPage() - 1)"
+                [disabled]="currentPage() === 0"
+                class="inline-flex min-h-[44px] items-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <span class="text-sm text-ink-secondary">
+                Page {{ currentPage() + 1 }} of {{ totalPages() }}
+              </span>
+              <button
+                type="button"
+                (click)="goToPage(currentPage() + 1)"
+                [disabled]="currentPage() + 1 >= totalPages()"
+                class="inline-flex min-h-[44px] items-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+              >
+                Next
+              </button>
+            </nav>
+          }
+        </section>
+
+        <!-- Message reader pane -->
+        @if (selectedMessage(); as active) {
+          <section
+            aria-label="Selected message"
+            class="lg:col-span-7"
+            [class.hidden]="!mobileDetailOpen()"
+            [class.lg:block]="true"
+          >
+            <div class="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+              <button
+                type="button"
+                (click)="closeMobileDetail()"
+                class="mb-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4 lg:hidden"
+              >
+                ← Back to inbox
+              </button>
+
+              <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+                <div>
+                  <span
+                    class="inline-flex rounded-full px-3 py-0.5 text-xs font-semibold"
+                    [class]="active.handled
+                      ? 'border border-success-border bg-success-bg text-success'
+                      : 'border border-warning-border bg-warning-bg text-warning'"
+                  >
+                    {{ active.handled ? 'Handled' : 'Open enquiry' }}
+                  </span>
+                  <h2 class="mt-2 text-xl font-bold text-ink">{{ active.subject }}</h2>
+                  <p class="mt-1 text-sm text-ink-secondary">
+                    From <strong class="font-semibold text-ink">{{ active.name }}</strong>
+                    &lt;{{ active.email }}&gt;
+                  </p>
+                  <p class="mt-0.5 text-xs text-ink-muted">Received {{ formatDate(active.createdAt) }}</p>
+                </div>
+              </div>
+
+              <div class="mt-5 whitespace-pre-line rounded-xl border border-border bg-canvas p-5 text-base text-ink">
+                {{ active.message }}
+              </div>
+
+              @if (active.handled && active.handledAt) {
+                <p class="mt-4 text-xs text-ink-muted">
+                  Marked handled on {{ formatDate(active.handledAt) }}
+                </p>
+              }
+
+              <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+                <a
+                  [href]="mailtoHref(active)"
+                  class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
+                >
+                  Reply by email
+                </a>
+
+                @if (!active.handled) {
+                  <button
+                    type="button"
+                    (click)="markAsHandled(active)"
+                    [disabled]="handlingId() === active.id"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
+                  >
+                    {{ handlingId() === active.id ? 'Marking handled…' : 'Mark as handled' }}
+                  </button>
+                }
+              </div>
+            </div>
+          </section>
+        }
+      </div>
+    }
+  </main>
+</div>
