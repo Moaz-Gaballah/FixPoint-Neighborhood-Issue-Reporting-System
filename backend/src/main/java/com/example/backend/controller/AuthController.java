@@ -9,24 +9,33 @@ import com.example.backend.dto.ResetPasswordRequest;
 import com.example.backend.dto.TokenRequest;
 import com.example.backend.dto.UserResponse;
 import com.example.backend.service.AuthService;
+import com.example.backend.service.InputSanitizer;
+import com.example.backend.service.RateLimitService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.Duration;
 
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
     private final AuthService authService;
+    private final RateLimitService rateLimitService;
+    private final InputSanitizer sanitizer;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, RateLimitService rateLimitService, InputSanitizer sanitizer) {
         this.authService = authService;
+        this.rateLimitService = rateLimitService;
+        this.sanitizer = sanitizer;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public MessageResponse register(@Valid @RequestBody RegisterRequest request) {
+    public MessageResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+        rateLimitService.checkRateLimit("auth-register", sanitizer.extractClientIp(httpRequest), 10, Duration.ofMinutes(1));
         return authService.register(request);
     }
 
@@ -36,12 +45,14 @@ public class AuthController {
     }
 
     @PostMapping("/resend-verification")
-    public MessageResponse resendVerification(@Valid @RequestBody EmailRequest request) {
+    public MessageResponse resendVerification(@Valid @RequestBody EmailRequest request, HttpServletRequest httpRequest) {
+        rateLimitService.checkRateLimit("auth-resend", sanitizer.extractClientIp(httpRequest), 5, Duration.ofMinutes(5));
         return authService.resendVerification(request.email());
     }
 
     @PostMapping("/forgot-password")
-    public MessageResponse forgotPassword(@Valid @RequestBody EmailRequest request) {
+    public MessageResponse forgotPassword(@Valid @RequestBody EmailRequest request, HttpServletRequest httpRequest) {
+        rateLimitService.checkRateLimit("auth-forgot", sanitizer.extractClientIp(httpRequest), 5, Duration.ofMinutes(5));
         return authService.requestPasswordReset(request.email());
     }
 
@@ -51,7 +62,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        rateLimitService.checkRateLimit("auth-login", sanitizer.extractClientIp(httpRequest), 15, Duration.ofMinutes(1));
         return authService.login(request);
     }
 

@@ -1,6 +1,7 @@
 package com.example.backend.service;
 
 import com.example.backend.exception.ApiException;
+import com.example.backend.exception.RateLimitExceededException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -32,7 +33,9 @@ public class RateLimitService {
                 redisTemplate.expire(redisKey, window);
             }
             if (count != null && count > maxRequests) {
-                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Too many requests. Please wait and try again.");
+                Long ttl = redisTemplate.getExpire(redisKey);
+                long retryAfter = (ttl != null && ttl > 0) ? ttl : window.toSeconds();
+                throw new RateLimitExceededException("Too many requests. Please wait and try again.", retryAfter);
             }
             return;
         } catch (ApiException ex) {
@@ -52,7 +55,11 @@ public class RateLimitService {
             return existing;
         });
         if (current.count.get() > maxRequests) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Too many requests. Please wait and try again.");
+            long remainingMs = Math.max(1000L, windowMillis - (now - current.windowStartMs));
+            throw new RateLimitExceededException(
+                    "Too many requests. Please wait and try again.",
+                    (remainingMs + 999L) / 1000L
+            );
         }
     }
 

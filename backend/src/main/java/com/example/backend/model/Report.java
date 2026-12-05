@@ -19,6 +19,13 @@ public class Report {
     @JoinColumn(name = "reporter_id")
     private User reporter;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_to")
+    private User assignedTo;
+
+    @Column(name = "resolved_at")
+    private Instant resolvedAt;
+
     @Column(nullable = false, length = 120)
     private String title;
 
@@ -67,6 +74,10 @@ public class Report {
     public void setProblemType(ProblemType problemType) { this.problemType = problemType; }
     public User getReporter() { return reporter; }
     public void setReporter(User reporter) { this.reporter = reporter; }
+    public User getAssignedTo() { return assignedTo; }
+    public void setAssignedTo(User assignedTo) { this.assignedTo = assignedTo; }
+    public Instant getResolvedAt() { return resolvedAt; }
+    public void setResolvedAt(Instant resolvedAt) { this.resolvedAt = resolvedAt; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }

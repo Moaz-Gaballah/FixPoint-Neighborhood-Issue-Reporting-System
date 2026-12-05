@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -83,5 +84,22 @@ public class UserService {
 
     public User save(User user) {
         return userRepository.save(user);
+    }
+
+    public List<UserResponse> listUsers(Role role, Boolean active) {
+        List<User> users = (role != null)
+                ? userRepository.findByRoleOrderByIdDesc(role)
+                : userRepository.findAllByOrderByIdDesc();
+        return users.stream()
+                .filter(u -> active == null || u.isActive() == active)
+                .map(UserResponse::from)
+                .toList();
+    }
+
+    public UserResponse updateUserStatus(Long userId, boolean active) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found."));
+        user.setIsActive(active);
+        return UserResponse.from(userRepository.save(user));
     }
 }

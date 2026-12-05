@@ -212,8 +212,9 @@ public class ReportController {
     @PatchMapping("/api/admin/reports/{id}/status")
     public ReportResponse updateStatus(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateReportStatusRequest request) {
-        return reportService.updateStatus(id, request.status());
+            @Valid @RequestBody UpdateReportStatusRequest request,
+            Authentication authentication) {
+        return reportService.updateStatus(id, request.status(), request.note(), extractUserId(authentication));
     }
 
     private Long extractUserId(Authentication authentication) {

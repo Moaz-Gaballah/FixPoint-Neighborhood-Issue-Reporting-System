@@ -20,17 +20,30 @@ public record ReportResponse(
         boolean upvoted,
         boolean ownedByMe,
         String imageUrl,
-        List<String> photoUrls
+        List<String> photoUrls,
+        Long assignedToId,
+        String assignedToName,
+        Instant resolvedAt,
+        List<ReportNoteResponse> notes
 ) {
     public static ReportResponse from(Report report, List<String> photoUrls) {
-        return from(report, photoUrls, false, false);
+        return from(report, photoUrls, false, false, List.of());
     }
 
     public static ReportResponse from(Report report, List<String> photoUrls, boolean upvoted) {
-        return from(report, photoUrls, upvoted, false);
+        return from(report, photoUrls, upvoted, false, List.of());
     }
 
     public static ReportResponse from(Report report, List<String> photoUrls, boolean upvoted, boolean ownedByMe) {
+        return from(report, photoUrls, upvoted, ownedByMe, List.of());
+    }
+
+    public static ReportResponse from(
+            Report report,
+            List<String> photoUrls,
+            boolean upvoted,
+            boolean ownedByMe,
+            List<ReportNoteResponse> notes) {
         String firstImage = (photoUrls != null && !photoUrls.isEmpty()) ? photoUrls.get(0) : null;
         return new ReportResponse(
                 String.valueOf(report.getId()),
@@ -48,7 +61,11 @@ public record ReportResponse(
                 upvoted,
                 ownedByMe,
                 firstImage,
-                photoUrls != null ? photoUrls : List.of()
+                photoUrls != null ? photoUrls : List.of(),
+                report.getAssignedTo() != null ? report.getAssignedTo().getId() : null,
+                report.getAssignedTo() != null ? report.getAssignedTo().getFullName() : null,
+                report.getResolvedAt(),
+                notes != null ? notes : List.of()
         );
     }
 }
