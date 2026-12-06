@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, entryRedirectGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -38,6 +39,107 @@ export const routes: Routes = [
     path: 'reports',
     pathMatch: 'full',
     redirectTo: 'dashboard/reports'
+  },
+
+  // Employee / Governor Dashboard (P2)
+  {
+    path: 'employee',
+    canActivate: [roleGuard(['EMPLOYEE', 'ADMIN'])],
+    loadComponent: () =>
+      import('./features/employee/employee-dashboard/employee-dashboard').then(
+        (m) => m.EmployeeDashboardComponent
+      ),
+    title: 'Issue Queue · Fixpoint Staff'
+  },
+
+  {
+    path: 'employee/map',
+    canActivate: [roleGuard(['EMPLOYEE', 'ADMIN'])],
+    loadComponent: () =>
+      import('./features/employee/employee-map/employee-map').then(
+        (m) => m.EmployeeMapComponent
+      ),
+    title: 'Staff Map View · Fixpoint Staff'
+  },
+
+  {
+    path: 'employee/activity',
+    canActivate: [roleGuard(['EMPLOYEE', 'ADMIN'])],
+    loadComponent: () =>
+      import('./features/employee/employee-activity/employee-activity').then(
+        (m) => m.EmployeeActivityComponent
+      ),
+    title: 'Team Activity · Fixpoint Staff'
+  },
+
+  {
+    path: 'employee/reports/:id',
+    canActivate: [roleGuard(['EMPLOYEE', 'ADMIN'])],
+    loadComponent: () =>
+      import('./features/employee/employee-report-detail/employee-report-detail').then(
+        (m) => m.EmployeeReportDetailComponent
+      ),
+    title: 'Report Details · Fixpoint Staff'
+  },
+
+  // Government Admin Dashboard (P3)
+  {
+    path: 'admin',
+    canActivate: [roleGuard(['ADMIN'])],
+    loadComponent: () =>
+      import('./features/admin/admin-overview/admin-overview').then(
+        (m) => m.AdminOverviewComponent
+      ),
+    title: 'Admin Overview · Fixpoint'
+  },
+
+  {
+    path: 'admin/issue-types',
+    canActivate: [roleGuard(['ADMIN'])],
+    loadComponent: () =>
+      import('./features/admin/admin-issue-types/admin-issue-types').then(
+        (m) => m.AdminIssueTypesComponent
+      ),
+    title: 'Issue Types · Fixpoint Admin'
+  },
+
+  {
+    path: 'admin/users',
+    canActivate: [roleGuard(['ADMIN'])],
+    loadComponent: () =>
+      import('./features/admin/admin-users/admin-users').then(
+        (m) => m.AdminUsersComponent
+      ),
+    title: 'Staff & Roles · Fixpoint Admin'
+  },
+
+  {
+    path: 'admin/system-rules',
+    canActivate: [roleGuard(['ADMIN'])],
+    loadComponent: () =>
+      import('./features/admin/admin-system-rules/admin-system-rules').then(
+        (m) => m.AdminSystemRulesComponent
+      ),
+    title: 'System Rules · Fixpoint Admin'
+  },
+
+  {
+    path: 'admin/contact',
+    canActivate: [roleGuard(['ADMIN'])],
+    loadComponent: () =>
+      import('./features/admin/admin-contact/admin-contact').then(
+        (m) => m.AdminContactComponent
+      ),
+    title: 'Contact Inbox · Fixpoint Admin'
+  },
+
+  // Staff-only access notice
+  {
+    path: 'unauthorized',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/auth/unauthorized/unauthorized').then((m) => m.UnauthorizedComponent),
+    title: 'Staff Only · Fixpoint'
   },
 
   // Authentication routes

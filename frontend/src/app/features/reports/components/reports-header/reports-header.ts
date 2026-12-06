@@ -1,6 +1,7 @@
-import { Component, Input, inject, signal } from '@angular/core';
+import { Component, Input, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth';
+import { isStaffRole, normalizeRole } from '../../../../core/guards/role.guard';
 
 @Component({
   selector: 'app-reports-header',
@@ -19,6 +20,8 @@ export class ReportsHeaderComponent {
 
   readonly currentUser = this.authService.currentUser;
   readonly userMenuOpen = signal(false);
+  readonly isStaff = computed(() => isStaffRole(this.currentUser()?.role));
+  readonly isAdmin = computed(() => normalizeRole(this.currentUser()?.role) === 'ADMIN');
 
   getUserInitials(): string {
     const user = this.currentUser();

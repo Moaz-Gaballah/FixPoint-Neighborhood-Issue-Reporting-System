@@ -114,6 +114,26 @@
                 >
                   Track my reports
                 </a>
+                @if (isStaff()) {
+                  <a
+                    routerLink="/employee"
+                    role="menuitem"
+                    (click)="closeUserMenu()"
+                    class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-primary transition-colors duration-150 hover:bg-primary-tint"
+                  >
+                    Employee queue
+                  </a>
+                }
+                @if (isAdmin()) {
+                  <a
+                    routerLink="/admin"
+                    role="menuitem"
+                    (click)="closeUserMenu()"
+                    class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-primary transition-colors duration-150 hover:bg-primary-tint"
+                  >
+                    Admin portal
+                  </a>
+                }
                 <button
                   type="button"
                   role="menuitem"
