@@ -1,8 +1,10 @@
 package com.example.backend.config;
 
-import com.example.backend.model.Role;
-import com.example.backend.model.User;
-import com.example.backend.service.UserService;
+import com.example.backend.admin.config.AdminSeeder;
+
+import com.example.backend.user.model.Role;
+import com.example.backend.user.model.User;
+import com.example.backend.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

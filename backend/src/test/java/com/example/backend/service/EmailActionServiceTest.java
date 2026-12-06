@@ -1,8 +1,12 @@
 package com.example.backend.service;
 
-import com.example.backend.exception.ApiException;
-import com.example.backend.model.Role;
-import com.example.backend.model.User;
+import com.example.backend.auth.service.AuthActionTokenStore;
+import com.example.backend.auth.service.EmailActionService;
+import com.example.backend.user.service.UserService;
+
+import com.example.backend.common.exception.ApiException;
+import com.example.backend.user.model.Role;
+import com.example.backend.user.model.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

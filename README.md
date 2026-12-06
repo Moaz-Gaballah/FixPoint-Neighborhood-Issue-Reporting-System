@@ -20,7 +20,19 @@ A platform for residents to report neighborhood issues (potholes, broken streetl
 
 ## Quick Start
 
-### 1. Database
+### Option A — Single-Command Docker Release (Recommended)
+
+```bash
+cp .env.example .env          # optional: customize DB/JWT/OAuth/Mail vars
+docker compose up --build
+# App      → http://localhost:4200
+# API      → http://localhost:8080
+# Swagger  → http://localhost:8080/swagger-ui.html
+```
+
+### Option B — Local Development
+
+#### 1. Database
 
 ```bash
 psql -U postgres -c "CREATE USER admin WITH PASSWORD '12345';"
@@ -83,6 +95,8 @@ Set `FIXPOINT_ADMIN_EMAIL` and `FIXPOINT_ADMIN_PASSWORD` in `.env` before first 
 
 ## Docs
 
+- [docs/API.md](docs/API.md) — full REST API contract (Auth, Reports, Employee/Governor, Admin)
+- [docs/BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) — backend module layout, migrations, caching, and Docker setup
 - [AUTHENTICATION.md](AUTHENTICATION.md) — email verification & password reset flow
 - [CONFIGURATION.md](CONFIGURATION.md) — all environment variables, email providers, OAuth, production checklist
 - [EMAIL_SETUP.md](EMAIL_SETUP.md) — SMTP configuration guide

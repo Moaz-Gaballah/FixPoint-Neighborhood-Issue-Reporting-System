@@ -1,14 +1,19 @@
 package com.example.backend.service;
 
-import com.example.backend.dto.AuthResponse;
-import com.example.backend.dto.LoginRequest;
-import com.example.backend.dto.MessageResponse;
-import com.example.backend.dto.RegisterRequest;
-import com.example.backend.dto.ResetPasswordRequest;
-import com.example.backend.exception.ApiException;
-import com.example.backend.model.Role;
-import com.example.backend.model.User;
-import com.example.backend.security.JwtService;
+import com.example.backend.auth.service.AuthActionTokenStore;
+import com.example.backend.auth.service.AuthService;
+import com.example.backend.auth.service.EmailActionService;
+import com.example.backend.user.service.UserService;
+
+import com.example.backend.auth.dto.AuthResponse;
+import com.example.backend.auth.dto.LoginRequest;
+import com.example.backend.common.dto.MessageResponse;
+import com.example.backend.auth.dto.RegisterRequest;
+import com.example.backend.auth.dto.ResetPasswordRequest;
+import com.example.backend.common.exception.ApiException;
+import com.example.backend.user.model.Role;
+import com.example.backend.user.model.User;
+import com.example.backend.common.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
