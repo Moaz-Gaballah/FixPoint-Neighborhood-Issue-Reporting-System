@@ -163,6 +163,6 @@ describe('EmployeeDashboardComponent', () => {
     fixture.detectChanges();
 
     const alert = fixture.nativeElement.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain('Could not load reports');
+    expect(alert?.textContent).toContain("We couldn't load the queue");
   });
 });

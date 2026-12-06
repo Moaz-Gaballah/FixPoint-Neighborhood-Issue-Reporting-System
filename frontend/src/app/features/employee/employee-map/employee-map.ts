@@ -66,6 +66,20 @@ export class EmployeeMapComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly statusFilter = signal<MapStatusFilter>('all');
   readonly categoryFilter = signal<string>('all');
   readonly selectedReportId = signal<string | null>(null);
+  readonly showAllListReports = signal<boolean>(false);
+
+  readonly markerColor = statusMarkerColor;
+
+  readonly statusCounts = computed(() => {
+    const all = this.reports();
+    return {
+      all: all.length,
+      received: all.filter((r) => r.status === 'received').length,
+      in_progress: all.filter((r) => r.status === 'in_progress').length,
+      resolved: all.filter((r) => r.status === 'resolved').length,
+      rejected: all.filter((r) => r.status === 'rejected').length
+    };
+  });
 
   private map: L.Map | null = null;
   private markerLayer: L.LayerGroup | null = null;
@@ -103,6 +117,24 @@ export class EmployeeMapComponent implements OnInit, AfterViewInit, OnDestroy {
     const id = this.selectedReportId();
     return items.find((r) => r.id === id) ?? items[0];
   });
+
+  readonly visibleReports = computed(() => {
+    const items = this.filteredReports();
+    return this.showAllListReports() || items.length <= 4 ? items : items.slice(0, 4);
+  });
+
+  readonly hiddenReportsCount = computed(() => {
+    const items = this.filteredReports();
+    return this.showAllListReports() ? 0 : Math.max(0, items.length - 4);
+  });
+
+  toggleShowAllReports(): void {
+    this.showAllListReports.update((show) => !show);
+  }
+
+  countForStatus(status: MapStatusFilter): number {
+    return this.statusCounts()[status] ?? 0;
+  }
 
   constructor() {
     effect(() => {

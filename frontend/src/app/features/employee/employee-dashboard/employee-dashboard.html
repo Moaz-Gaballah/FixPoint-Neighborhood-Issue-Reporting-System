@@ -133,38 +133,49 @@
     @if (errorMessage(); as error) {
       <div
         role="alert"
-        class="mt-6 flex flex-col gap-3 rounded-2xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between"
+        class="mt-6 rounded-2xl border border-border bg-surface p-5"
       >
-        <div>
-          <p class="font-semibold text-danger">Could not load reports</p>
-          <p class="mt-1 text-sm text-ink-secondary">{{ error }}</p>
+        <div class="flex flex-col gap-3 rounded-xl border border-danger-border bg-danger-bg p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p class="font-semibold text-danger">We couldn't load the queue</p>
+            <p class="mt-1 text-sm text-ink-secondary">
+              Check your connection and try again. Nothing you typed has been lost. ({{ error }})
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="loadReports()"
+            class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-danger-border bg-surface px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger-bg"
+          >
+            Try again
+          </button>
         </div>
-        <button
-          type="button"
-          (click)="loadReports()"
-          class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-danger-border bg-surface px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger-bg"
-        >
-          Try again
-        </button>
+        <p class="mt-2.5 text-xs text-ink-muted">Reports will return as soon as the service responds.</p>
       </div>
     }
 
     <!-- Loading skeletons -->
     @if (loading()) {
-      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12" aria-busy="true" aria-label="Loading reports">
-        <div class="space-y-3 lg:col-span-7">
-          @for (skeleton of [1, 2, 3, 4]; track skeleton) {
-            <div class="h-28 animate-pulse rounded-2xl border border-border bg-surface p-5">
-              <div class="h-4 w-1/3 rounded bg-surface-muted"></div>
-              <div class="mt-3 h-5 w-2/3 rounded bg-surface-muted"></div>
-              <div class="mt-3 h-4 w-1/2 rounded bg-surface-muted"></div>
-            </div>
-          }
+      <div class="mt-6 space-y-4" aria-busy="true" aria-label="Loading reports">
+        <div class="flex items-center gap-2 text-sm font-semibold text-ink">
+          <span class="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true"></span>
+          <span>Loading today's queue...</span>
         </div>
-        <div class="hidden h-96 animate-pulse rounded-2xl border border-border bg-surface p-6 lg:col-span-5 lg:block">
-          <div class="h-44 rounded-xl bg-surface-muted"></div>
-          <div class="mt-4 h-6 w-3/4 rounded bg-surface-muted"></div>
-          <div class="mt-3 h-4 w-full rounded bg-surface-muted"></div>
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div class="space-y-3 lg:col-span-7">
+            @for (skeleton of [1, 2, 3, 4]; track skeleton) {
+              <div class="h-28 animate-pulse rounded-2xl border border-border bg-surface p-5">
+                <div class="h-4 w-1/3 rounded bg-surface-muted"></div>
+                <div class="mt-3 h-5 w-2/3 rounded bg-surface-muted"></div>
+                <div class="mt-3 h-4 w-1/2 rounded bg-surface-muted"></div>
+              </div>
+            }
+          </div>
+          <div class="hidden h-96 animate-pulse rounded-2xl border border-border bg-surface p-6 lg:col-span-5 lg:block">
+            <div class="h-44 rounded-xl bg-surface-muted"></div>
+            <div class="mt-4 h-6 w-3/4 rounded bg-surface-muted"></div>
+            <div class="mt-3 h-4 w-full rounded bg-surface-muted"></div>
+          </div>
         </div>
       </div>
     } @else if (filteredReports().length === 0) {
@@ -177,14 +188,14 @@
         </div>
         <h2 class="mt-4 text-xl font-bold text-ink">
           @if (hasActiveFilters()) {
-            No reports match your filters
+            Nothing to review right now
           } @else {
             No reports in the queue yet
           }
         </h2>
         <p class="mx-auto mt-2 max-w-md text-sm text-ink-secondary">
           @if (hasActiveFilters()) {
-            Try widening your search or clearing the active status and issue type filters.
+            No reports match these filters. Clear them to see everything in your zone.
           } @else {
             New resident reports will appear here automatically once submitted.
           }
@@ -432,6 +443,18 @@
       </div>
     }
   </main>
+
+  <footer class="mx-auto w-full max-w-7xl px-4 pb-8 pt-4 text-xs text-ink-muted sm:px-6 lg:px-10">
+    <p>Your details stay safe. Your voice makes a difference.</p>
+    <div class="mt-2 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
+      <p>© 2026 Fixpoint</p>
+      <div class="flex items-center gap-4">
+        <a routerLink="/privacy" class="hover:text-ink">Privacy</a>
+        <a routerLink="/terms" class="hover:text-ink">Terms</a>
+        <a routerLink="/faq" class="hover:text-ink">Help</a>
+      </div>
+    </div>
+  </footer>
 
   @if (lightboxOpen()) {
     <app-photo-lightbox

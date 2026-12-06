@@ -4,7 +4,7 @@ import { AuthService } from '../../../core/services/auth';
 import { normalizeRole, roleLabel } from '../../../core/guards/role.guard';
 
 export type StaffHeaderMode = 'employee' | 'admin';
-export type EmployeeNavTab = 'queue' | 'map' | 'detail';
+export type EmployeeNavTab = 'queue' | 'map' | 'activity' | 'detail';
 export type AdminNavTab = 'overview' | 'issue-types' | 'users' | 'system-rules' | 'contact';
 
 interface NavLinkItem {
@@ -50,7 +50,8 @@ export class StaffHeaderComponent {
     }
     return [
       { id: 'queue', label: 'Queue', route: '/employee' },
-      { id: 'map', label: 'Map view', route: '/employee/map' }
+      { id: 'map', label: 'Map view', route: '/employee/map' },
+      { id: 'activity', label: 'Team activity', route: '/employee/activity' }
     ];
   });
 

@@ -63,6 +63,16 @@ export const routes: Routes = [
   },
 
   {
+    path: 'employee/activity',
+    canActivate: [roleGuard(['EMPLOYEE', 'ADMIN'])],
+    loadComponent: () =>
+      import('./features/employee/employee-activity/employee-activity').then(
+        (m) => m.EmployeeActivityComponent
+      ),
+    title: 'Team Activity · Fixpoint Staff'
+  },
+
+  {
     path: 'employee/reports/:id',
     canActivate: [roleGuard(['EMPLOYEE', 'ADMIN'])],
     loadComponent: () =>

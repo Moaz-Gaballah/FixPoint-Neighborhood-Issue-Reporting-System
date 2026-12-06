@@ -68,6 +68,7 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
   readonly errorMessage = signal<string | null>(null);
 
   readonly draftStatus = signal<StaffReportStatus>('received');
+  readonly staffNote = signal<string>('');
   readonly updatingStatus = signal<boolean>(false);
   readonly statusFeedback = signal<{ type: 'success' | 'error'; message: string } | null>(null);
   readonly copiedCoordinates = signal<boolean>(false);
@@ -76,6 +77,14 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
   readonly lightboxIndex = signal<number>(0);
 
   readonly isAdmin = computed(() => normalizeRole(this.authService.currentUser()?.role) === 'ADMIN');
+
+  readonly changeHistory = computed(() => {
+    const item = this.report();
+    if (!item) {
+      return [];
+    }
+    return [...item.timeline].filter((step) => step.state !== 'pending').reverse();
+  });
 
   private reportId = '';
 
@@ -148,6 +157,15 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
       });
   }
 
+  cancelStatusEdit(): void {
+    const current = this.report();
+    if (current) {
+      this.draftStatus.set(current.status);
+    }
+    this.staffNote.set('');
+    this.statusFeedback.set(null);
+  }
+
   saveStatus(): void {
     const current = this.report();
     if (!current || !this.isAdmin() || this.updatingStatus()) {
@@ -171,10 +189,11 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
         next: (updated) => {
           this.report.set(updated);
           this.draftStatus.set(updated.status);
+          this.staffNote.set('');
           this.syncMap();
           this.statusFeedback.set({
             type: 'success',
-            message: `Status updated to ${formatReportStatus(updated.status)}.`
+            message: `Update saved. Status set to ${formatReportStatus(updated.status)}.`
           });
         },
         error: (err: unknown) => {

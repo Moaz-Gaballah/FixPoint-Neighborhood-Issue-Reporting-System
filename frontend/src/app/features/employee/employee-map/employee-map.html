@@ -1,100 +1,29 @@
-<div class="min-h-screen bg-canvas font-sans text-ink antialiased">
+<div class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased">
   <app-staff-header mode="employee" activeTab="map" />
 
-  <main id="main-content" class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <main id="main-content" class="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6 lg:px-10">
+    <!-- Hero banner -->
+    <section
+      aria-labelledby="employee-map-heading"
+      class="flex flex-col gap-4 rounded-2xl border border-primary-border/70 bg-primary-tint px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8"
+    >
       <div>
-        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Operations workspace</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Staff map view</h1>
-        <p class="mt-1 text-sm text-ink-secondary">
-          Inspect open and resolved reports by location. Pin size scales with community upvotes.
+        <p class="text-xs font-semibold uppercase tracking-wider text-primary">Employee map</p>
+        <h1 id="employee-map-heading" class="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          Map view
+        </h1>
+        <p class="mt-1.5 text-sm text-ink-secondary">
+          Every pin is a report in your queue. Select a pin or a card and both stay in step.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          (click)="fitAllPins()"
-          [disabled]="filteredReports().length === 0"
-          class="inline-flex min-h-[44px] items-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Fit all pins
-        </button>
-        <a
-          routerLink="/employee"
-          class="inline-flex min-h-[44px] items-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
-        >
-          Back to queue
-        </a>
-      </div>
-    </div>
-
-    <!-- Filters & Legend -->
-    <section aria-label="Map filters" class="mt-5 rounded-2xl border border-border bg-surface p-4">
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-        <div class="md:col-span-5">
-          <label for="map-search" class="sr-only">Search reports on map</label>
-          <input
-            id="map-search"
-            type="search"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
-            placeholder="Filter pins by title, ID, or street..."
-            class="w-full rounded-xl border border-border-strong bg-surface px-4 py-2 text-base text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-        </div>
-        <div class="md:col-span-4">
-          <label for="map-category" class="sr-only">Filter map by issue type</label>
-          <select
-            id="map-category"
-            [ngModel]="categoryFilter()"
-            (ngModelChange)="categoryFilter.set($event)"
-            class="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          >
-            <option value="all">All issue types</option>
-            @for (type of problemTypes(); track type.slug) {
-              <option [value]="type.slug">{{ type.name }}</option>
-            }
-          </select>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 md:col-span-3 md:justify-end">
-          <button
-            type="button"
-            (click)="loadReports()"
-            [disabled]="loading()"
-            class="inline-flex min-h-[44px] items-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
-          >
-            Refresh
-          </button>
-        </div>
-      </div>
-
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter pins by status">
-          @for (chip of filterChips; track chip.id) {
-            <button
-              type="button"
-              (click)="statusFilter.set(chip.id)"
-              [attr.aria-pressed]="statusFilter() === chip.id"
-              class="inline-flex min-h-[44px] items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors"
-              [class]="statusFilter() === chip.id
-                ? 'bg-primary text-white'
-                : 'border border-border bg-surface-muted text-ink-secondary hover:border-border-strong hover:text-ink'"
-            >
-              {{ chip.label }}
-            </button>
-          }
-        </div>
-
-        <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-ink-secondary" aria-label="Pin colour legend">
-          @for (item of legendItems; track item.status) {
-            <span class="inline-flex items-center gap-1.5">
-              <span class="h-3 w-3 rounded-full" [style.background-color]="item.color" aria-hidden="true"></span>
-              <span>{{ item.label }}</span>
-            </span>
-          }
-        </div>
-      </div>
+      <a
+        routerLink="/employee"
+        class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+      >
+        <span>Open queue</span>
+        <span aria-hidden="true">→</span>
+      </a>
     </section>
 
     @if (errorMessage(); as error) {
@@ -114,100 +43,214 @@
     }
 
     <!-- Map + Synchronized List -->
-    <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
-      <!-- Side list -->
-      <section aria-label="Filtered map reports" class="order-2 space-y-3 lg:order-1 lg:col-span-4">
-        <div class="flex items-center justify-between text-sm text-ink-muted">
-          <span><strong class="font-semibold text-ink">{{ filteredReports().length }}</strong> pins visible</span>
-          @if (searchQuery() || statusFilter() !== 'all' || categoryFilter() !== 'all') {
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left column: On the map + filter chips + report cards -->
+      <section aria-label="Filtered map reports" class="order-2 space-y-4 lg:order-1 lg:col-span-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 class="text-xl font-bold tracking-tight text-ink">On the map</h2>
+          <span class="text-xs font-medium text-ink-muted">
+            {{ filteredReports().length }} {{ filteredReports().length === 1 ? 'report' : 'reports' }}
+          </span>
+        </div>
+
+        <!-- Status filter chips with colored dots & counts -->
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter pins by status">
+          @for (chip of filterChips; track chip.id) {
             <button
               type="button"
-              (click)="clearFilters()"
-              class="min-h-[44px] px-2 text-sm font-semibold text-primary underline underline-offset-4"
+              (click)="statusFilter.set(chip.id)"
+              [attr.aria-pressed]="statusFilter() === chip.id"
+              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
+              [class]="statusFilter() === chip.id
+                ? 'bg-primary text-white'
+                : 'border border-border bg-surface text-ink-secondary hover:border-border-strong hover:text-ink'"
             >
-              Clear filters
+              @if (chip.id !== 'all') {
+                <span
+                  class="h-2 w-2 rounded-full"
+                  [style.background-color]="statusFilter() === chip.id ? '#ffffff' : markerColor(chip.id)"
+                  aria-hidden="true"
+                ></span>
+              }
+              <span>{{ chip.label }} {{ countForStatus(chip.id) }}</span>
             </button>
           }
         </div>
 
+        <!-- Search & issue type filter -->
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          <div>
+            <label for="map-search" class="sr-only">Search reports on map</label>
+            <input
+              id="map-search"
+              type="search"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+              placeholder="Filter pins by title, ID, or street..."
+              class="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="map-category" class="sr-only">Filter map by issue type</label>
+            <select
+              id="map-category"
+              [ngModel]="categoryFilter()"
+              (ngModelChange)="categoryFilter.set($event)"
+              class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="all">All issue types</option>
+              @for (type of problemTypes(); track type.slug) {
+                <option [value]="type.slug">{{ type.name }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              (click)="fitAllPins()"
+              [disabled]="filteredReports().length === 0"
+              class="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-border-strong bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Fit pins
+            </button>
+          </div>
+        </div>
+
         @if (loading()) {
           <div class="space-y-3" aria-busy="true">
-            @for (s of [1, 2, 3]; track s) {
+            @for (s of [1, 2, 3, 4]; track s) {
               <div class="h-24 animate-pulse rounded-2xl border border-border bg-surface p-4"></div>
             }
           </div>
         } @else if (filteredReports().length === 0) {
           <div class="rounded-2xl border border-border bg-surface p-6 text-center text-sm text-ink-secondary">
-            No reports match the current filters.
+            <p>No reports match the current filters.</p>
+            @if (searchQuery() || statusFilter() !== 'all' || categoryFilter() !== 'all') {
+              <button
+                type="button"
+                (click)="clearFilters()"
+                class="mt-3 min-h-[44px] px-3 text-sm font-semibold text-primary underline underline-offset-4"
+              >
+                Clear filters
+              </button>
+            }
           </div>
         } @else {
-          <ul class="max-h-[540px] space-y-2.5 overflow-y-auto pr-1">
-            @for (report of filteredReports(); track report.id) {
+          <ul class="space-y-2.5">
+            @for (report of visibleReports(); track report.id) {
+              @let isSelected = selectedReport()?.id === report.id;
               <li>
                 <button
                   type="button"
                   (click)="selectReport(report, true)"
-                  [attr.aria-current]="selectedReport()?.id === report.id ? 'true' : null"
-                  class="flex w-full flex-col gap-2 rounded-xl border bg-surface p-3.5 text-left transition-colors"
-                  [class]="selectedReport()?.id === report.id
-                    ? 'border-primary bg-primary-tint/40 ring-1 ring-primary'
+                  [attr.aria-current]="isSelected ? 'true' : null"
+                  class="flex w-full flex-col gap-1.5 rounded-2xl border bg-surface p-4 text-left transition-colors"
+                  [class]="isSelected
+                    ? 'border-primary bg-primary-tint/30 ring-1 ring-primary'
                     : 'border-border hover:border-border-strong'"
                 >
-                  <div class="flex items-center justify-between gap-2">
+                  <div class="flex w-full items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                      <span
+                        class="h-2 w-2 rounded-full"
+                        [style.background-color]="markerColor(report.status)"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="font-mono">#{{ report.id }}</span>
+                      @if (isSelected) {
+                        <span>· Selected</span>
+                      }
+                    </span>
                     <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="badgeClass(report.status)">
                       {{ formatStatus(report.status) }}
                     </span>
-                    <span class="text-xs font-bold text-primary">+{{ report.upvotes }}</span>
                   </div>
-                  <p class="font-semibold text-ink">
-                    <span class="mr-1 font-mono text-xs text-ink-muted">#{{ report.id }}</span>
-                    {{ report.title }}
+
+                  <p class="font-semibold text-ink">{{ report.title }}</p>
+                  <p class="truncate text-xs text-ink-secondary">
+                    {{ categoryName(report.category) }} · {{ report.address }}
                   </p>
-                  <p class="truncate text-xs text-ink-muted">{{ report.address }}</p>
+                  <p class="mt-0.5 text-xs text-ink-muted">
+                    {{ report.upvotes }} {{ report.upvotes === 1 ? 'neighbour supports' : 'neighbours support' }} this
+                  </p>
                 </button>
               </li>
             }
           </ul>
+
+          @if (filteredReports().length > 4) {
+            <button
+              type="button"
+              (click)="toggleShowAllReports()"
+              class="inline-flex min-h-[44px] items-center text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-hover"
+            >
+              @if (hiddenReportsCount() > 0) {
+                Show {{ hiddenReportsCount() }} more {{ hiddenReportsCount() === 1 ? 'report' : 'reports' }}
+              } @else {
+                Show fewer reports
+              }
+            </button>
+          }
         }
       </section>
 
-      <!-- Map panel -->
-      <section aria-label="Interactive issue map" class="order-1 flex flex-col gap-4 lg:order-2 lg:col-span-8">
-        <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+      <!-- Right column: Interactive Map + floating legend & selected card -->
+      <section aria-label="Interactive issue map" class="order-1 lg:order-2 lg:col-span-8">
+        <div class="relative overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <!-- Floating legend pill -->
+          <div
+            class="pointer-events-auto absolute left-3 top-3 z-[400] hidden flex-wrap items-center gap-3 rounded-xl border border-border bg-surface/95 px-3 py-1.5 text-xs font-medium text-ink-secondary shadow-sm backdrop-blur-sm sm:flex"
+            aria-label="Pin colour legend"
+          >
+            @for (item of legendItems; track item.status) {
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full" [style.background-color]="item.color" aria-hidden="true"></span>
+                <span>{{ item.label }}</span>
+              </span>
+            }
+          </div>
+
           <div
             #mapContainer
             role="application"
             aria-label="Map of neighbourhood issue reports"
-            class="h-[420px] w-full sm:h-[520px]"
+            class="h-[440px] w-full sm:h-[580px]"
           ></div>
-        </div>
 
-        @if (selectedReport(); as active) {
-          <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
+          <!-- Floating selected report card -->
+          @if (selectedReport(); as active) {
+            <div class="border-t border-border bg-surface p-4 sm:absolute sm:bottom-4 sm:right-4 sm:z-[400] sm:w-80 sm:rounded-2xl sm:border sm:shadow-lg">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-semibold text-ink-muted">#{{ active.id }}</span>
                 <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="badgeClass(active.status)">
                   {{ formatStatus(active.status) }}
                 </span>
-                <span class="text-xs font-medium text-ink-muted">{{ categoryName(active.category) }}</span>
-                <span class="text-xs font-bold text-primary">+{{ active.upvotes }} support</span>
               </div>
-              <h2 class="mt-1.5 truncate text-lg font-bold text-ink">
-                #{{ active.id }} · {{ active.title }}
-              </h2>
-              <p class="mt-0.5 truncate text-sm text-ink-secondary">
-                {{ active.address }} ({{ active.latitude.toFixed(5) }}, {{ active.longitude.toFixed(5) }})
+              <h3 class="mt-1.5 truncate text-base font-bold text-ink">{{ active.title }}</h3>
+              <p class="mt-0.5 text-xs text-ink-secondary">
+                {{ active.upvotes }} {{ active.upvotes === 1 ? 'neighbour supports' : 'neighbours support' }} this
               </p>
+              <a
+                [routerLink]="['/employee/reports', active.id]"
+                class="mt-2.5 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-hover"
+              >
+                <span>Open report</span>
+                <span aria-hidden="true">→</span>
+              </a>
             </div>
-            <a
-              [routerLink]="['/employee/reports', active.id]"
-              class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
-            >
-              Open full report
-            </a>
-          </div>
-        }
+          }
+        </div>
       </section>
     </div>
   </main>
+
+  <footer class="mx-auto w-full max-w-7xl px-4 pb-8 pt-4 text-xs text-ink-muted sm:px-6 lg:px-10">
+    <p>Your details stay safe. Your voice makes a difference.</p>
+    <div class="mt-2 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
+      <p>© 2026 Fixpoint</p>
+      <div class="flex items-center gap-4">
+        <a routerLink="/privacy" class="hover:text-ink">Privacy</a>
+        <a routerLink="/terms" class="hover:text-ink">Terms</a>
+        <a routerLink="/faq" class="hover:text-ink">Help</a>
+      </div>
+    </div>
+  </footer>
 </div>
