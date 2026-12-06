@@ -1,0 +1,332 @@
+<div class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased">
+  <app-staff-header mode="admin" activeTab="system-rules" />
+
+  <main id="main-content" class="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6 lg:px-10">
+    <!-- Hero banner -->
+    <section
+      aria-labelledby="system-rules-heading"
+      class="rounded-2xl border border-primary-border/70 bg-primary-tint px-6 py-7 sm:px-8 sm:py-8"
+    >
+      <p class="text-xs font-semibold uppercase tracking-wider text-primary">System rules</p>
+      <h1 id="system-rules-heading" class="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        How fast reports should move
+      </h1>
+      <p class="mt-1.5 max-w-2xl text-sm text-ink-secondary">
+        Set response-time targets and how close two reports must be to count as the same problem.
+      </p>
+    </section>
+
+    <!-- Validation / save feedback banners -->
+    @if (showValidationBanner()) {
+      <div
+        role="alert"
+        class="mt-5 flex items-start gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3.5 text-danger"
+      >
+        <svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+        </svg>
+        <div>
+          <p class="text-sm font-bold">Rules weren't saved</p>
+          <p class="mt-0.5 text-sm">
+            {{ invalidCount() }} {{ invalidCount() === 1 ? 'target needs' : 'targets need' }} fixing before you can save. Resolve time must be longer than first response.
+          </p>
+        </div>
+      </div>
+    }
+
+    @if (saveSuccessMessage(); as message) {
+      <div
+        role="status"
+        class="mt-5 flex items-center gap-3 rounded-xl border border-success-border bg-success-bg px-4 py-3.5 text-sm font-medium text-success"
+      >
+        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <span>{{ message }}</span>
+      </div>
+    }
+
+    <!-- Main two-column grid -->
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left card: Response-time targets -->
+      <section
+        aria-labelledby="response-targets-heading"
+        class="rounded-2xl border border-border bg-surface p-6 lg:col-span-7"
+      >
+        <h2 id="response-targets-heading" class="text-xl font-bold tracking-tight text-ink">
+          Response-time targets
+        </h2>
+        <p class="mt-1 text-sm text-ink-secondary">
+          The clock starts when a report is received. Reports over target show as overdue in the staff queue.
+        </p>
+
+        <!-- Column headers (desktop) -->
+        <div
+          class="mt-6 hidden grid-cols-12 gap-4 border-b border-border pb-2.5 text-xs font-semibold uppercase tracking-wider text-ink-muted sm:grid"
+        >
+          <div class="col-span-3">Priority</div>
+          <div class="col-span-4">First response</div>
+          <div class="col-span-5">Resolve within</div>
+        </div>
+
+        <!-- Priority rows -->
+        <div class="divide-y divide-border">
+          @for (target of draftRules().targets; track target.priority) {
+            @let rowError = targetErrors()[target.priority];
+            <div class="py-4 first:pt-4 last:pb-1">
+              <div class="grid grid-cols-1 items-center gap-3 sm:grid-cols-12 sm:gap-4">
+                <div class="sm:col-span-3">
+                  <span class="text-sm font-semibold text-ink">{{ target.label }}</span>
+                </div>
+
+                <!-- First response -->
+                <div class="sm:col-span-4">
+                  <span class="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-muted sm:hidden">
+                    First response
+                  </span>
+                  <div class="flex items-center gap-2">
+                    <label [for]="'first-val-' + target.priority" class="sr-only">
+                      {{ target.label }} first response value
+                    </label>
+                    <input
+                      [id]="'first-val-' + target.priority"
+                      type="number"
+                      min="1"
+                      step="1"
+                      [ngModel]="target.firstResponse.value"
+                      (ngModelChange)="updateTargetValue(target.priority, 'firstResponse', $event)"
+                      [attr.aria-invalid]="rowError ? 'true' : null"
+                      class="w-20 rounded-xl border bg-surface px-3 py-2 text-center text-sm font-medium text-ink focus:outline-none focus:ring-2"
+                      [class]="rowError
+                        ? 'border-danger focus:border-danger focus:ring-danger/20'
+                        : 'border-border-strong focus:border-primary focus:ring-primary/20'"
+                    />
+                    <label [for]="'first-unit-' + target.priority" class="sr-only">
+                      {{ target.label }} first response unit
+                    </label>
+                    <select
+                      [id]="'first-unit-' + target.priority"
+                      [ngModel]="target.firstResponse.unit"
+                      (ngModelChange)="updateTargetUnit(target.priority, 'firstResponse', $event)"
+                      [attr.aria-invalid]="rowError ? 'true' : null"
+                      class="rounded-xl border bg-surface px-3 py-2 text-sm font-medium text-ink focus:outline-none focus:ring-2"
+                      [class]="rowError
+                        ? 'border-danger focus:border-danger focus:ring-danger/20'
+                        : 'border-border-strong focus:border-primary focus:ring-primary/20'"
+                    >
+                      <option value="hours">{{ unitLabel('hours', target.firstResponse.value) }}</option>
+                      <option value="days">{{ unitLabel('days', target.firstResponse.value) }}</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Resolve within -->
+                <div class="sm:col-span-5">
+                  <span class="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-muted sm:hidden">
+                    Resolve within
+                  </span>
+                  <div class="flex items-center gap-2">
+                    <label [for]="'resolve-val-' + target.priority" class="sr-only">
+                      {{ target.label }} resolve within value
+                    </label>
+                    <input
+                      [id]="'resolve-val-' + target.priority"
+                      type="number"
+                      min="1"
+                      step="1"
+                      [ngModel]="target.resolveWithin.value"
+                      (ngModelChange)="updateTargetValue(target.priority, 'resolveWithin', $event)"
+                      [attr.aria-invalid]="rowError ? 'true' : null"
+                      class="w-20 rounded-xl border bg-surface px-3 py-2 text-center text-sm font-medium text-ink focus:outline-none focus:ring-2"
+                      [class]="rowError
+                        ? 'border-danger focus:border-danger focus:ring-danger/20'
+                        : 'border-border-strong focus:border-primary focus:ring-primary/20'"
+                    />
+                    <label [for]="'resolve-unit-' + target.priority" class="sr-only">
+                      {{ target.label }} resolve within unit
+                    </label>
+                    <select
+                      [id]="'resolve-unit-' + target.priority"
+                      [ngModel]="target.resolveWithin.unit"
+                      (ngModelChange)="updateTargetUnit(target.priority, 'resolveWithin', $event)"
+                      [attr.aria-invalid]="rowError ? 'true' : null"
+                      class="rounded-xl border bg-surface px-3 py-2 text-sm font-medium text-ink focus:outline-none focus:ring-2"
+                      [class]="rowError
+                        ? 'border-danger focus:border-danger focus:ring-danger/20'
+                        : 'border-border-strong focus:border-primary focus:ring-primary/20'"
+                    >
+                      <option value="hours">{{ unitLabel('hours', target.resolveWithin.value) }}</option>
+                      <option value="days">{{ unitLabel('days', target.resolveWithin.value) }}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              @if (rowError) {
+                <p role="alert" class="mt-2.5 flex items-center gap-1.5 text-sm font-medium text-danger">
+                  <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                  </svg>
+                  <span>{{ rowError }}</span>
+                </p>
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Right card: Duplicate radius -->
+      <section
+        aria-labelledby="duplicate-radius-heading"
+        class="flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 lg:col-span-5"
+      >
+        <div>
+          <h2 id="duplicate-radius-heading" class="text-xl font-bold tracking-tight text-ink">
+            Duplicate radius
+          </h2>
+          <p class="mt-1 text-sm text-ink-secondary">
+            Reports of the same type within this distance are grouped, so neighbours can back one report instead of filing many.
+          </p>
+
+          <div class="mt-6 flex items-baseline justify-between">
+            <label for="duplicate-radius-slider" class="text-sm font-semibold text-ink">
+              Group within
+            </label>
+            <span class="text-2xl font-bold tracking-tight text-primary" aria-live="polite">
+              {{ draftRules().duplicateRadiusMeters }} m
+            </span>
+          </div>
+
+          <div class="mt-3">
+            <input
+              id="duplicate-radius-slider"
+              type="range"
+              [min]="radiusMin"
+              [max]="radiusMax"
+              step="5"
+              [ngModel]="draftRules().duplicateRadiusMeters"
+              (ngModelChange)="updateRadius($event)"
+              class="radius-slider w-full"
+              [style.background]="
+                'linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ' +
+                sliderProgressPercent() +
+                '%, var(--color-border) ' +
+                sliderProgressPercent() +
+                '%, var(--color-border) 100%)'
+              "
+            />
+            <div class="mt-2 flex items-center justify-between text-xs font-medium text-ink-muted">
+              <span>{{ radiusMin }} m</span>
+              <span>{{ radiusMax }} m</span>
+            </div>
+          </div>
+
+          <!-- Interactive neighborhood radius illustration -->
+          <div class="mt-5 overflow-hidden rounded-xl border border-border bg-surface-muted">
+            <svg
+              viewBox="0 0 320 150"
+              class="block h-auto w-full"
+              role="img"
+              [attr.aria-label]="'Diagram showing two nearby report pins grouped within a ' + draftRules().duplicateRadiusMeters + ' meter radius and one distant pin outside'"
+            >
+              <!-- Base street map background -->
+              <rect width="320" height="150" fill="#eef3ef" />
+
+              <!-- City blocks -->
+              <rect x="8" y="10" width="76" height="58" rx="4" fill="#e2eae4" />
+              <rect x="94" y="10" width="90" height="58" rx="4" fill="#e2eae4" />
+              <rect x="194" y="10" width="118" height="58" rx="4" fill="#e2eae4" />
+
+              <rect x="8" y="78" width="76" height="62" rx="4" fill="#e2eae4" />
+              <rect x="94" y="78" width="90" height="62" rx="4" fill="#e2eae4" />
+              <rect x="194" y="78" width="118" height="62" rx="4" fill="#e2eae4" />
+
+              <!-- Park patch -->
+              <rect x="18" y="102" width="56" height="28" rx="14" fill="#d3e3d7" />
+
+              <!-- Streets (white dividers) -->
+              <line x1="0" y1="73" x2="320" y2="73" stroke="#ffffff" stroke-width="6" />
+              <line x1="89" y1="0" x2="89" y2="150" stroke="#ffffff" stroke-width="6" />
+              <line x1="189" y1="0" x2="189" y2="150" stroke="#ffffff" stroke-width="6" />
+
+              <!-- Dynamic grouping radius circle -->
+              <circle
+                cx="144"
+                cy="74"
+                [attr.r]="previewCircleRadius()"
+                fill="#16533f"
+                fill-opacity="0.14"
+                stroke="#16533f"
+                stroke-width="2"
+                stroke-dasharray="4 4"
+                class="radius-preview-ring"
+              />
+
+              <!-- Nearby grouped pins -->
+              <circle cx="126" cy="64" r="9" fill="#405349" stroke="#ffffff" stroke-width="2" />
+              <circle cx="164" cy="92" r="9" fill="#405349" stroke="#ffffff" stroke-width="2" />
+
+              <!-- Far separate pin -->
+              <circle cx="268" cy="40" r="9" fill="#c25914" stroke="#ffffff" stroke-width="2" />
+            </svg>
+          </div>
+          <p class="mt-2.5 text-xs text-ink-muted">
+            Two nearby pins join one report. The far pin stays separate.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom action bar -->
+    <section
+      aria-label="Save or discard changes"
+      class="mt-6 flex flex-col gap-3 rounded-2xl border border-border bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+    >
+      <div class="flex items-center gap-2.5 text-sm">
+        @if (hasUnsavedChanges()) {
+          <svg class="h-5 w-5 shrink-0 text-warning" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+          </svg>
+          <span class="font-semibold text-ink">You have unsaved changes</span>
+        } @else {
+          <svg class="h-5 w-5 shrink-0 text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+          <span class="font-medium text-ink-secondary">All changes saved</span>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-3">
+        <button
+          type="button"
+          (click)="discardChanges()"
+          [disabled]="!hasUnsavedChanges()"
+          class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Discard changes
+        </button>
+
+        <button
+          type="button"
+          (click)="saveRules()"
+          [disabled]="!hasUnsavedChanges()"
+          class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Save rules
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mx-auto w-full max-w-7xl px-4 pb-8 pt-4 text-xs text-ink-muted sm:px-6 lg:px-10">
+    <p>Your details stay safe. Your voice makes a difference.</p>
+    <div class="mt-2 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
+      <p>© 2026 Fixpoint</p>
+      <div class="flex items-center gap-4">
+        <a routerLink="/privacy" class="hover:text-ink">Privacy</a>
+        <a routerLink="/terms" class="hover:text-ink">Terms</a>
+        <a routerLink="/faq" class="hover:text-ink">Help</a>
+      </div>
+    </div>
+  </footer>
+</div>

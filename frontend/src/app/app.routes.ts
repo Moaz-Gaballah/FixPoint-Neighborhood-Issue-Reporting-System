@@ -104,6 +104,16 @@ export const routes: Routes = [
   },
 
   {
+    path: 'admin/system-rules',
+    canActivate: [roleGuard(['ADMIN'])],
+    loadComponent: () =>
+      import('./features/admin/admin-system-rules/admin-system-rules').then(
+        (m) => m.AdminSystemRulesComponent
+      ),
+    title: 'System Rules · Fixpoint Admin'
+  },
+
+  {
     path: 'admin/contact',
     canActivate: [roleGuard(['ADMIN'])],
     loadComponent: () =>

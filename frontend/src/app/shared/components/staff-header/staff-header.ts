@@ -5,7 +5,7 @@ import { normalizeRole, roleLabel } from '../../../core/guards/role.guard';
 
 export type StaffHeaderMode = 'employee' | 'admin';
 export type EmployeeNavTab = 'queue' | 'map' | 'detail';
-export type AdminNavTab = 'overview' | 'issue-types' | 'users' | 'contact';
+export type AdminNavTab = 'overview' | 'issue-types' | 'users' | 'system-rules' | 'contact';
 
 interface NavLinkItem {
   id: string;
@@ -44,6 +44,7 @@ export class StaffHeaderComponent {
         { id: 'overview', label: 'Overview', route: '/admin' },
         { id: 'issue-types', label: 'Issue types', route: '/admin/issue-types' },
         { id: 'users', label: 'Staff & roles', route: '/admin/users' },
+        { id: 'system-rules', label: 'System rules', route: '/admin/system-rules' },
         { id: 'contact', label: 'Contact inbox', route: '/admin/contact' }
       ];
     }
