@@ -228,27 +228,27 @@
           </div>
 
           @if (lastUpvotedReport(); as upvoted) {
-            <div class="mt-3 flex items-start gap-2.5 rounded-2xl border border-[#236650]/30 bg-[#edf7f2] p-3.5 text-xs text-[#133c2d] shadow-2xs" role="status">
-              <svg class="h-4 w-4 shrink-0 text-[#236650] mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <div class="mt-3 flex items-start gap-2.5 rounded-xl border border-primary-border bg-primary-tint p-3.5 text-xs text-ink" role="status">
+              <svg class="mt-0.5 h-4 w-4 shrink-0 text-primary" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <div class="flex-1">
-                <p class="font-bold text-[#14261f]">Upvote Confirmed & Recorded</p>
-                <p class="mt-0.5 text-[#305345]">
-                  You successfully upvoted report #{{ upvoted.id }} ("{{ upvoted.title }}"). Total upvotes: {{ upvoted.upvotes }}.
+                <p class="font-bold text-ink">Support recorded</p>
+                <p class="mt-0.5 text-ink-secondary">
+                  You supported report #{{ upvoted.id }} ("{{ upvoted.title }}"). Total support: {{ upvoted.upvotes }}.
                 </p>
                 <div class="mt-2.5 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     (click)="trackReport(upvoted.id)"
-                    class="inline-flex min-h-[32px] items-center rounded-lg bg-[#236650] px-3 py-1 text-xs font-semibold text-white shadow-2xs hover:bg-[#1a4f3e]"
+                    class="inline-flex min-h-[36px] items-center rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
                   >
                     Track this report
                   </button>
                   <button
                     type="button"
                     (click)="dismissDuplicates()"
-                    class="inline-flex min-h-[32px] items-center rounded-lg border border-[#cfd7d1] bg-white px-3 py-1 text-xs font-semibold text-[#1c352b] hover:bg-stone-50"
+                    class="inline-flex min-h-[36px] items-center rounded-lg border border-border-strong bg-surface px-3 py-1 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted"
                   >
                     Continue submitting new report
                   </button>
@@ -280,13 +280,13 @@
 
             <div class="mt-4 space-y-3.5">
               @for (dup of nearbyDuplicates(); track dup.id) {
-                <article class="flex flex-col gap-3 rounded-2xl border border-[#e4e8e1] bg-[#fcfbf8]/60 p-4 shadow-2xs">
+                <article class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted/60 p-4">
                   <div class="flex items-start gap-3.5">
                     @if (dup.thumbnailUrl) {
                       <button
                         type="button"
                         (click)="openImagePreview(dup.thumbnailUrl)"
-                        class="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-[#dfe5e1] bg-stone-200"
+                        class="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-muted"
                         title="Click to view image"
                       >
                         <img
@@ -294,13 +294,13 @@
                           [alt]="dup.thumbnailAlt"
                           class="h-full w-full object-cover transition group-hover:scale-105"
                         />
-                        <span class="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100 text-white text-[10px] font-semibold">
+                        <span class="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100 text-white text-xs font-semibold">
                           Zoom
                         </span>
                       </button>
                     } @else {
                       <div
-                        class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#dfe5e1] bg-[#eef2eb] text-[#236650]"
+                        class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-border bg-primary-tint text-primary"
                         aria-hidden="true"
                       >
                         @switch (dup.category) {
@@ -336,33 +336,33 @@
 
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="inline-flex items-center rounded-md bg-[#eef2eb] px-2 py-0.5 text-[11px] font-semibold text-[#236650]">
+                        <span class="inline-flex items-center rounded-md bg-primary-tint px-2 py-0.5 text-xs font-semibold text-primary">
                           {{ dup.categoryLabel || dup.category }}
                         </span>
                         @if (dup.status === 'open') {
-                          <span class="rounded-full bg-[#e6f3ec] px-2 py-0.5 text-[11px] font-semibold text-[#1f6a4b]">
+                          <span class="rounded-full bg-success-bg px-2 py-0.5 text-xs font-semibold text-success">
                             Open
                           </span>
                         } @else {
-                          <span class="rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-semibold text-[#92400e]">
+                          <span class="rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning">
                             In progress
                           </span>
                         }
-                        <span class="text-[11px] text-[#61736a] font-medium">
+                        <span class="text-xs font-medium text-ink-muted tabular-nums">
                           {{ formatDistance(dup.distanceMeters) }}
                         </span>
                       </div>
 
-                      <h3 class="mt-1 text-sm font-bold text-[#14261f] leading-snug">{{ dup.title }}</h3>
+                      <h3 class="mt-1 text-sm font-bold leading-snug text-ink">{{ dup.title }}</h3>
 
                       @if (dup.description) {
-                        <p class="mt-1 text-xs text-[#4b5563] line-clamp-2 leading-relaxed">
+                        <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
                           {{ dup.description }}
                         </p>
                       }
 
-                      <div class="mt-1.5 flex items-center gap-1 text-[11px] text-[#6b7280]">
-                        <svg class="h-3.5 w-3.5 shrink-0 text-[#9ca3af]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <div class="mt-1.5 flex items-center gap-1 text-xs text-ink-muted">
+                        <svg class="h-3.5 w-3.5 shrink-0 text-ink-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                           <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
                         </svg>
@@ -372,12 +372,12 @@
                   </div>
 
                   @if (dup.images && dup.images.length > 1) {
-                    <div class="flex items-center gap-2 pt-1 overflow-x-auto">
+                    <div class="flex items-center gap-2 overflow-x-auto pt-1">
                       @for (img of dup.images; track img) {
                         <button
                           type="button"
                           (click)="openImagePreview(img)"
-                          class="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#e4e8e1] hover:opacity-80"
+                          class="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border hover:opacity-80"
                         >
                           <img [src]="img" alt="Attached photo" class="h-full w-full object-cover" />
                         </button>
@@ -394,15 +394,15 @@
                     </p>
                   }
 
-                  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#f0f2ee] pt-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
                     <button
                       type="button"
                       (click)="toggleDuplicateUpvote(dup.id)"
                       [attr.aria-pressed]="dup.upvoted"
-                      class="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650] focus-visible:ring-offset-1"
+                      class="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
                       [class]="dup.upvoted
-                        ? 'border-[#236650] bg-[#236650] text-white shadow-2xs'
-                        : 'border-[#cfd7d1] bg-white text-[#1c352b] hover:bg-stone-50'"
+                        ? 'border-primary bg-primary text-white'
+                        : 'border-border-strong bg-surface text-ink hover:bg-surface-muted'"
                     >
                       @if (dup.upvoted) {
                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
@@ -410,7 +410,7 @@
                         </svg>
                         <span>Upvoted ({{ dup.upvotes }})</span>
                       } @else {
-                        <svg class="h-3.5 w-3.5 text-[#236650]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <svg class="h-3.5 w-3.5 text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
                         </svg>
                         <span>Upvote this report ({{ dup.upvotes }})</span>
@@ -420,7 +420,7 @@
                     <button
                       type="button"
                       (click)="trackReport(dup.id)"
-                      class="inline-flex items-center text-xs font-semibold text-[#236650] underline underline-offset-2 hover:text-[#1c5340]"
+                      class="inline-flex items-center text-xs font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
                     >
                       View & track
                     </button>
@@ -430,17 +430,17 @@
             </div>
 
             <!-- Footer: Either submit upvote or continue to a new report -->
-            <div class="mt-4 rounded-2xl border border-[#dfe5dd] bg-[#f8faf7] p-4 text-center">
-              <p class="text-xs font-medium text-[#2d473b]">
+            <div class="mt-4 rounded-xl border border-border bg-surface-muted p-4 text-center">
+              <p class="text-xs font-medium text-ink">
                 Found your issue above? Upvoting it gives it higher priority with local crews without creating duplicate work.
               </p>
-              <p class="mt-1 text-[11px] text-[#61736a]">
+              <p class="mt-1 text-xs text-ink-muted">
                 Is your problem distinct or at a different location?
               </p>
               <button
                 type="button"
                 (click)="dismissDuplicates()"
-                class="mt-2.5 inline-flex min-h-[38px] items-center justify-center rounded-xl bg-[#236650] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1c5340] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#236650]"
+                class="mt-2.5 inline-flex min-h-[38px] items-center justify-center rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Continue to submit as new report
               </button>

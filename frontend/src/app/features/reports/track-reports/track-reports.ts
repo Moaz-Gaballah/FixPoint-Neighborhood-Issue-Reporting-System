@@ -9,6 +9,7 @@ import {
 } from '../../../core/services/reports.service';
 import { ReportsFooterComponent } from '../components/reports-footer/reports-footer';
 import { ReportsHeaderComponent } from '../components/reports-header/reports-header';
+import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 
 export type StatusFilter = 'all' | ReportStatus;
 
@@ -19,7 +20,8 @@ export type StatusFilter = 'all' | ReportStatus;
     CommonModule,
     RouterLink,
     ReportsHeaderComponent,
-    ReportsFooterComponent
+    ReportsFooterComponent,
+    ErrorStateComponent
   ],
   templateUrl: './track-reports.html'
 })
