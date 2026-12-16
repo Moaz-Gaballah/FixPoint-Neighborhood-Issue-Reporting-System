@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { AuthService, LoginRequest, AuthResponse, UserProfile } from './auth';
@@ -364,16 +365,41 @@ describe('AuthService', () => {
       expect(service.currentUser()).toEqual(mockUser);
     });
 
-    it('should redirect to Google OAuth authorization endpoint', () => {
+    it('should redirect to Google OAuth authorization endpoint when backend is reachable', async () => {
+      vi.spyOn(
+        service as unknown as { isBackendReachable: () => Promise<boolean> },
+        'isBackendReachable'
+      ).mockResolvedValue(true);
       const redirectSpy = vi
         .spyOn(service as unknown as { redirectTo: (url: string) => void }, 'redirectTo')
         .mockImplementation(() => {});
 
-      service.loginWithGoogle();
+      await service.loginWithGoogle();
 
       expect(redirectSpy).toHaveBeenCalledWith(
         'http://localhost:8080/oauth2/authorization/google'
       );
+    });
+
+    it('should navigate to /error?code=offline when backend is unreachable during Google OAuth', async () => {
+      vi.spyOn(
+        service as unknown as { isBackendReachable: () => Promise<boolean> },
+        'isBackendReachable'
+      ).mockResolvedValue(false);
+      const redirectSpy = vi
+        .spyOn(service as unknown as { redirectTo: (url: string) => void }, 'redirectTo')
+        .mockImplementation(() => {});
+      const router = TestBed.inject(Router);
+      const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      await service.loginWithGoogle();
+
+      expect(redirectSpy).not.toHaveBeenCalled();
+      expect(navSpy).toHaveBeenCalledWith(['/error'], {
+        queryParams: expect.objectContaining({
+          code: 'offline'
+        })
+      });
     });
   });
 });

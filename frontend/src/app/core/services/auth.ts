@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { Observable, catchError, tap, throwError } from 'rxjs';
 
 import { messageFromHttpError } from '../auth/api-error';
@@ -29,6 +30,7 @@ import { ReportsService } from './reports.service';
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
   private readonly reportsService = inject(ReportsService);
 
   private readonly currentUserSignal = signal<UserProfile | null>(readStoredUser());
@@ -103,8 +105,48 @@ export class AuthService {
     );
   }
 
-  loginWithGoogle(): void {
+  async loginWithGoogle(): Promise<void> {
+    const reachable = await this.isBackendReachable();
+    if (!reachable) {
+      const currentUrl = this.router.url;
+      const from = currentUrl && !currentUrl.startsWith('/error') ? currentUrl : '/login';
+      await this.router.navigate(['/error'], {
+        queryParams: {
+          code: 'offline',
+          from,
+          message:
+            'Unable to reach Fixpoint to start Google sign-in. Check that the server is running and try again.'
+        }
+      });
+      return;
+    }
+
     this.redirectTo(`${API_ORIGIN}/oauth2/authorization/google`);
+  }
+
+  protected async isBackendReachable(): Promise<boolean> {
+    if (typeof fetch !== 'function') {
+      return true;
+    }
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 3000) : null;
+
+    try {
+      await fetch(`${API_ORIGIN}/auth/me`, {
+        method: 'HEAD',
+        mode: 'no-cors',
+        cache: 'no-store',
+        signal: controller?.signal
+      });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
+    }
   }
 
   getToken(): string | null {
