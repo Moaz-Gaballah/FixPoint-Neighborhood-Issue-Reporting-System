@@ -54,8 +54,13 @@ html {
   color: var(--color-ink);
   background-color: var(--color-canvas);
   caret-color: var(--color-primary);
+  scrollbar-color: var(--color-border-strong) var(--color-canvas);
   /* WCAG SC 1.4.12 — text spacing: line-height ≥ 1.5× font size */
   line-height: 1.6;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
 }
 
 ::selection {
@@ -65,6 +70,25 @@ html {
 
 table {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes fpHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fp-hero-enter {
+  animation: fpHeroEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fp-hero-enter-delay {
+  animation: fpHeroEnter 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
 /* =====================================================================
@@ -207,7 +231,9 @@ table {
   .animate-fade-left,
   .animate-fade-right,
   .animate-fade,
-  .animate-scale-in {
+  .animate-scale-in,
+  .fp-hero-enter,
+  .fp-hero-enter-delay {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
