@@ -54,19 +54,6 @@ export class ErrorStateComponent {
     }
   });
 
-  readonly eyebrowClass = computed(() => {
-    switch (this.descriptor().tone) {
-      case 'danger':
-        return 'text-danger';
-      case 'warning':
-        return 'text-warning';
-      case 'info':
-        return 'text-info';
-      default:
-        return 'text-primary';
-    }
-  });
-
   readonly loginQueryParams = computed(() => {
     const from = this.returnUrl()?.trim();
     if (!from || from === '/login' || from.startsWith('/error')) {
