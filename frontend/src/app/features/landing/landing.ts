@@ -167,6 +167,21 @@ export class LandingComponent {
       question: 'How can I follow what happens next?',
       answer:
         "Track your report through Received, Assigned, In Progress and Resolved. You'll always know where things stand."
+    },
+    {
+      question: 'Do I have to upload a photo?',
+      answer:
+        'No. A clear photo helps crews locate and assess the problem faster, but you can still submit with a map pin and short description.'
+    },
+    {
+      question: 'Can I keep my report private?',
+      answer:
+        'Yes. Switch visibility to Private before submitting so only you and city maintenance staff can view the report.'
+    },
+    {
+      question: 'What about urgent safety hazards?',
+      answer:
+        'For immediate emergencies such as downed power lines, gas leaks, or active flooding, call local emergency services directly instead of waiting for a ticket review.'
     }
   ];
 

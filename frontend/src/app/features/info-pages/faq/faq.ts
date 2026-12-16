@@ -35,6 +35,14 @@ export class FaqComponent {
         {
           question: 'Do I need a photo?',
           answer: 'A photo greatly helps the repair team identify the problem quickly, but it is optional. You can submit a report with just a location and description.'
+        },
+        {
+          question: 'How many photos can I attach to a report?',
+          answer: 'You can attach up to five photos (JPEG or PNG) to show both a close-up of the issue and the surrounding street context.'
+        },
+        {
+          question: 'Should I report life-threatening emergencies here?',
+          answer: 'No. For immediate hazards like downed power lines, gas leaks, or severe flooding, contact your local emergency services first so crews can respond right away.'
         }
       ]
     },
@@ -52,6 +60,10 @@ export class FaqComponent {
         {
           question: 'Can I edit a report after submitting?',
           answer: 'Report content cannot be edited after submission to preserve the integrity of the record. If you made an error, you can delete the report and submit a new one from your dashboard.'
+        },
+        {
+          question: 'How long does it take for an issue to be resolved?',
+          answer: 'Response and resolution targets depend on issue priority and local crew schedules. City administrators configure target windows for urgent, standard, and low-priority reports.'
         }
       ]
     },
@@ -69,6 +81,10 @@ export class FaqComponent {
         {
           question: 'Can I still submit a new report if a duplicate was found?',
           answer: 'Yes. If you believe your situation is distinct enough to warrant a separate report, dismiss the duplicate suggestions and submit normally.'
+        },
+        {
+          question: 'Does supporting an existing report really help?',
+          answer: 'Yes. Every +1 vote increases the community priority count on that report, helping city staff spot high-impact neighborhood issues first.'
         }
       ]
     },
@@ -94,11 +110,15 @@ export class FaqComponent {
       items: [
         {
           question: 'Do I need an account to use FixPoint?',
-          answer: 'You can browse the public map without an account. To submit a report or track one you have submitted, you need a free account.'
+          answer: 'Yes. Creating a free account lets you submit reports, support nearby issues, and follow live repair updates in your dashboard.'
         },
         {
           question: 'How do I create an account?',
           answer: "Click 'Sign up' on the homepage. You can register with your email and a password, or sign in instantly with your Google account."
+        },
+        {
+          question: 'What if I forget my password?',
+          answer: "Select 'Forgot password?' on the login screen and enter your email address. We'll send a reset link so you can choose a new password."
         },
         {
           question: 'How do I delete my account?',
