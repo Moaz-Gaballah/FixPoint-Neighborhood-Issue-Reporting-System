@@ -18,6 +18,7 @@ import {
 import { StaffHeaderComponent } from '../../../shared/components/staff-header/staff-header';
 import { ProtectedPhotoComponent } from '../../../shared/components/protected-photo/protected-photo';
 import { PhotoLightboxComponent } from '../../../shared/components/photo-lightbox/photo-lightbox';
+import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 
 export type QueueStatusFilter = 'all' | StaffReportStatus;
 export type QueueSortOption = 'priority' | 'newest' | 'oldest';
@@ -30,7 +31,8 @@ export type QueueSortOption = 'priority' | 'newest' | 'oldest';
     RouterLink,
     StaffHeaderComponent,
     ProtectedPhotoComponent,
-    PhotoLightboxComponent
+    PhotoLightboxComponent,
+    ErrorStateComponent
   ],
   templateUrl: './employee-dashboard.html'
 })

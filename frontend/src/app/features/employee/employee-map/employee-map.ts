@@ -27,13 +27,14 @@ import {
   statusMarkerColor
 } from '../../../core/services/employee-reports.service';
 import { StaffHeaderComponent } from '../../../shared/components/staff-header/staff-header';
+import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 
 type MapStatusFilter = 'all' | StaffReportStatus;
 
 @Component({
   selector: 'app-employee-map',
   standalone: true,
-  imports: [FormsModule, RouterLink, StaffHeaderComponent],
+  imports: [FormsModule, RouterLink, StaffHeaderComponent, ErrorStateComponent],
   templateUrl: './employee-map.html'
 })
 export class EmployeeMapComponent implements OnInit, AfterViewInit, OnDestroy {

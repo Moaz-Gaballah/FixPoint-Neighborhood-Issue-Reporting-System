@@ -2,65 +2,47 @@
   <app-staff-header mode="employee" activeTab="activity" />
 
   <main id="main-content" class="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6 lg:px-10">
-    <!-- Hero banner -->
-    <section
-      aria-labelledby="team-activity-heading"
-      class="flex flex-col gap-4 rounded-2xl border border-primary-border/70 bg-primary-tint px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8"
-    >
-      <div>
-        <h1 id="team-activity-heading" class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          Team activity
-        </h1>
-        <p class="mt-1.5 text-sm text-ink-secondary">
-          Recent report updates, active investigations, and resolved neighbourhood issues across your zone.
-        </p>
-      </div>
-
-      <a
-        routerLink="/employee"
-        class="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
-      >
-        <span>Open queue</span>
-        <span aria-hidden="true">→</span>
-      </a>
-    </section>
+    <!-- Page header -->
+    <header>
+      <h1 id="team-activity-heading" class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        Team activity
+      </h1>
+      <p class="mt-1 text-sm text-ink-secondary">
+        Recent report updates, active investigations, and resolved neighbourhood issues across your zone.
+      </p>
+    </header>
 
     <!-- Summary strip -->
     <section aria-label="Activity summary" class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
       <div class="rounded-2xl border border-border bg-surface p-5">
         <p class="text-sm font-medium text-ink-muted">Tracked reports</p>
-        <p class="mt-1 text-2xl font-bold text-ink sm:text-3xl">{{ summary().total }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums text-ink sm:text-3xl">{{ summary().total }}</p>
       </div>
       <div class="rounded-2xl border border-border bg-surface p-5">
         <p class="text-sm font-medium text-ink-muted">Awaiting review</p>
-        <p class="mt-1 text-2xl font-bold text-info sm:text-3xl">{{ summary().received }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums text-info sm:text-3xl">{{ summary().received }}</p>
       </div>
       <div class="rounded-2xl border border-border bg-surface p-5">
         <p class="text-sm font-medium text-ink-muted">In progress</p>
-        <p class="mt-1 text-2xl font-bold text-warning sm:text-3xl">{{ summary().inProgress }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums text-warning sm:text-3xl">{{ summary().inProgress }}</p>
       </div>
       <div class="rounded-2xl border border-border bg-surface p-5">
         <p class="text-sm font-medium text-ink-muted">Resolved</p>
-        <p class="mt-1 text-2xl font-bold text-success sm:text-3xl">{{ summary().resolved }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums text-success sm:text-3xl">{{ summary().resolved }}</p>
       </div>
     </section>
 
     @if (errorMessage(); as error) {
-      <div
-        role="alert"
-        class="mt-6 flex flex-col gap-3 rounded-2xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <p class="font-semibold text-danger">We couldn't load team activity</p>
-          <p class="mt-1 text-sm text-ink-secondary">{{ error }}</p>
-        </div>
-        <button
-          type="button"
-          (click)="loadActivity()"
-          class="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-danger-border bg-surface px-4 py-2 text-sm font-semibold text-danger"
-        >
-          Try again
-        </button>
+      <div class="mt-6">
+        <app-error-state
+          [statusCode]="500"
+          title="We couldn't load team activity"
+          [message]="error"
+          [compact]="true"
+          [showHome]="false"
+          [showContact]="false"
+          (retry)="loadActivity()"
+        />
       </div>
     }
 
