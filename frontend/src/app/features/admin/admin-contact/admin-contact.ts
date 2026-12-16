@@ -3,13 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { AdminService, ContactSubmission } from '../../../core/services/admin.service';
 import { StaffHeaderComponent } from '../../../shared/components/staff-header/staff-header';
+import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 
 export type InboxFilter = 'open' | 'handled' | 'all';
 
 @Component({
   selector: 'app-admin-contact',
   standalone: true,
-  imports: [StaffHeaderComponent],
+  imports: [StaffHeaderComponent, ErrorStateComponent],
   templateUrl: './admin-contact.html'
 })
 export class AdminContactComponent implements OnInit {

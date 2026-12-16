@@ -13,6 +13,7 @@ import {
   statusBadgeClasses
 } from '../../../core/services/employee-reports.service';
 import { StaffHeaderComponent } from '../../../shared/components/staff-header/staff-header';
+import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 
 export interface CategoryBreakdownRow {
   slug: string;
@@ -32,7 +33,7 @@ export interface StatusBreakdownRow {
 @Component({
   selector: 'app-admin-overview',
   standalone: true,
-  imports: [RouterLink, StaffHeaderComponent],
+  imports: [RouterLink, StaffHeaderComponent, ErrorStateComponent],
   templateUrl: './admin-overview.html'
 })
 export class AdminOverviewComponent implements OnInit, OnDestroy {
