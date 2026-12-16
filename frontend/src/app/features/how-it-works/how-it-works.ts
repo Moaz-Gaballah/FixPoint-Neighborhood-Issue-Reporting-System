@@ -1,6 +1,5 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AnimateOnScrollDirective } from '../../shared/directives/animate-on-scroll.directive';
 
 interface Step {
   number: string;
@@ -25,7 +24,7 @@ interface TimelineItem {
 @Component({
   selector: 'app-how-it-works',
   standalone: true,
-  imports: [RouterLink, AnimateOnScrollDirective],
+  imports: [RouterLink],
   templateUrl: './how-it-works.html',
 })
 export class HowItWorksComponent {

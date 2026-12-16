@@ -17,7 +17,6 @@ import {
   ReportVisibility,
   ReportsService
 } from '../../../core/services/reports.service';
-import { AnimateOnScrollDirective } from '../../../shared/directives/animate-on-scroll.directive';
 import { ReportsFooterComponent } from '../components/reports-footer/reports-footer';
 import { ReportsHeaderComponent } from '../components/reports-header/reports-header';
 import { LeafletMapComponent } from '../../../shared/components/leaflet-map/leaflet-map.component';
@@ -46,7 +45,6 @@ const KEY_STEP = 0.0001; // ~11 m per arrow key press
     RouterLink,
     ReportsHeaderComponent,
     ReportsFooterComponent,
-    AnimateOnScrollDirective,
     LeafletMapComponent
   ],
   templateUrl: './report-issue.html'

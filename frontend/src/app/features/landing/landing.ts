@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth';
-import { AnimateOnScrollDirective } from '../../shared/directives/animate-on-scroll.directive';
 
 interface ProcessStep {
   number: string;
@@ -37,7 +36,7 @@ interface FaqItem {
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, AnimateOnScrollDirective],
+  imports: [RouterLink],
   templateUrl: './landing.html',
   host: {
     '(document:keydown.escape)': 'closeUserMenu()'

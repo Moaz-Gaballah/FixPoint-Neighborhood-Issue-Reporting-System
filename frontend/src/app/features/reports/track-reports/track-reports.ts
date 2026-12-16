@@ -7,7 +7,6 @@ import {
   ReportStatus,
   ReportsService
 } from '../../../core/services/reports.service';
-import { AnimateOnScrollDirective } from '../../../shared/directives/animate-on-scroll.directive';
 import { ReportsFooterComponent } from '../components/reports-footer/reports-footer';
 import { ReportsHeaderComponent } from '../components/reports-header/reports-header';
 
@@ -20,8 +19,7 @@ export type StatusFilter = 'all' | ReportStatus;
     CommonModule,
     RouterLink,
     ReportsHeaderComponent,
-    ReportsFooterComponent,
-    AnimateOnScrollDirective
+    ReportsFooterComponent
   ],
   templateUrl: './track-reports.html'
 })
