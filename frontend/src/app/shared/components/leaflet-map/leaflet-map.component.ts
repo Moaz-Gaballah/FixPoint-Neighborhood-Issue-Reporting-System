@@ -54,12 +54,12 @@ import * as L from 'leaflet';
       width: 100%;
       height: 400px;
       border-radius: 16px;
-      border: 1px solid #e4e8e1;
+      border: 1px solid var(--color-border);
       z-index: 1;
     }
 
     .map:focus-visible {
-      outline: 2px solid #236650;
+      outline: 2px solid var(--color-primary);
       outline-offset: 2px;
     }
 
@@ -86,9 +86,9 @@ import * as L from 'leaflet';
       min-height: 44px;
       padding: 10px 16px;
       border-radius: 12px;
-      border: 1px solid #cfd7d1;
-      background: white;
-      color: #1c352b;
+      border: 1px solid var(--color-border-strong);
+      background: var(--color-surface);
+      color: var(--color-ink);
       font-size: 14px;
       font-weight: 600;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -97,11 +97,11 @@ import * as L from 'leaflet';
     }
 
     .locate-btn:hover:not(:disabled) {
-      background: #f9fafb;
+      background: var(--color-surface-muted);
     }
 
     .locate-btn:focus-visible {
-      outline: 2px solid #236650;
+      outline: 2px solid var(--color-primary);
       outline-offset: 2px;
     }
 
@@ -113,7 +113,7 @@ import * as L from 'leaflet';
     .locate-btn .icon {
       width: 16px;
       height: 16px;
-      color: #236650;
+      color: var(--color-primary);
     }
 
     .coordinates {
@@ -127,18 +127,17 @@ import * as L from 'leaflet';
     }
 
     .coordinates .label {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #6b7b73;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-ink-muted);
       margin: 0 0 4px 0;
     }
 
     .coordinates .value {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 500;
-      color: #3f5148;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-ink-secondary);
       margin: 0;
     }
 
@@ -146,15 +145,15 @@ import * as L from 'leaflet';
       margin-top: 12px;
       padding: 12px 14px;
       border-radius: 12px;
-      background: #eef2eb;
-      color: #253930;
-      font-size: 12px;
+      background: var(--color-primary-tint);
+      color: var(--color-ink);
+      font-size: 13px;
       font-weight: 500;
     }
 
     .message.error {
-      background: #fef2f2;
-      color: #991b1b;
+      background: var(--color-danger-bg);
+      color: var(--color-danger);
     }
   `]
 })
