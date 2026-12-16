@@ -8,8 +8,7 @@
       class="flex flex-col gap-4 rounded-2xl border border-primary-border/70 bg-primary-tint px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8"
     >
       <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-primary">Employee map</p>
-        <h1 id="employee-map-heading" class="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+        <h1 id="employee-map-heading" class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           Map view
         </h1>
         <p class="mt-1.5 text-sm text-ink-secondary">
@@ -197,7 +196,7 @@
         <div class="relative overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
           <!-- Floating legend pill -->
           <div
-            class="pointer-events-auto absolute left-3 top-3 z-[400] hidden flex-wrap items-center gap-3 rounded-xl border border-border bg-surface/95 px-3 py-1.5 text-xs font-medium text-ink-secondary shadow-sm backdrop-blur-sm sm:flex"
+            class="pointer-events-auto absolute left-3 top-3 z-[400] hidden flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary shadow-sm sm:flex"
             aria-label="Pin colour legend"
           >
             @for (item of legendItems; track item.status) {

@@ -6,11 +6,10 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16 text-[#1c352b]">
-      <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-[#236650]">Fixpoint</p>
-      <h1 class="mt-2 font-serif text-4xl font-bold">{{ heading }}</h1>
-      <p class="mt-3 text-sm leading-relaxed text-[#5a6b63]">{{ body }}</p>
-      <a routerLink="/landing" class="mt-8 font-bold text-[#236650] underline underline-offset-2">
+    <main class="mx-auto flex min-h-screen max-w-lg flex-col justify-center bg-canvas px-6 py-16 font-sans text-ink">
+      <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{{ heading }}</h1>
+      <p class="mt-3 text-base leading-relaxed text-ink-secondary">{{ body }}</p>
+      <a routerLink="/landing" class="mt-8 inline-flex min-h-[44px] items-center font-semibold text-primary underline underline-offset-4 hover:text-primary-hover">
         Back to home
       </a>
     </main>

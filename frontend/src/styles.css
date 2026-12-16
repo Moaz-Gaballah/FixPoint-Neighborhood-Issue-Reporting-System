@@ -53,8 +53,18 @@ html {
   font-family: var(--font-sans);
   color: var(--color-ink);
   background-color: var(--color-canvas);
+  caret-color: var(--color-primary);
   /* WCAG SC 1.4.12 — text spacing: line-height ≥ 1.5× font size */
   line-height: 1.6;
+}
+
+::selection {
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+table {
+  font-variant-numeric: tabular-nums;
 }
 
 /* =====================================================================

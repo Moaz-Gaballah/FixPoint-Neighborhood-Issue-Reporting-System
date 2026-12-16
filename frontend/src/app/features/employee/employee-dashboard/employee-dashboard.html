@@ -5,8 +5,7 @@
     <!-- Page header -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Operations workspace</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Issue queue</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Issue queue</h1>
         <p class="mt-1 text-sm text-ink-secondary">
           Review neighbourhood reports, check community priority, and inspect full details.
         </p>
@@ -39,19 +38,19 @@
     <section aria-label="Queue summary" class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <div class="rounded-2xl border border-border bg-surface p-4 sm:p-5">
         <p class="text-sm font-medium text-ink-muted">Total reports</p>
-        <p class="mt-1 text-2xl font-bold text-ink sm:text-3xl">{{ kpis().total }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums text-ink sm:text-3xl">{{ kpis().total }}</p>
       </div>
       <div class="rounded-2xl border border-border bg-surface p-4 sm:p-5">
         <p class="text-sm font-medium text-ink-muted">Received</p>
-        <p class="mt-1 text-2xl font-bold text-info sm:text-3xl">{{ kpis().received }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums text-info sm:text-3xl">{{ kpis().received }}</p>
       </div>
       <div class="rounded-2xl border border-border bg-surface p-4 sm:p-5">
         <p class="text-sm font-medium text-ink-muted">In progress</p>
-        <p class="mt-1 text-2xl font-bold text-warning sm:text-3xl">{{ kpis().inProgress }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums text-warning sm:text-3xl">{{ kpis().inProgress }}</p>
       </div>
       <div class="rounded-2xl border border-border bg-surface p-4 sm:p-5">
         <p class="text-sm font-medium text-ink-muted">Resolved</p>
-        <p class="mt-1 text-2xl font-bold text-success sm:text-3xl">{{ kpis().resolved }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums text-success sm:text-3xl">{{ kpis().resolved }}</p>
       </div>
     </section>
 
