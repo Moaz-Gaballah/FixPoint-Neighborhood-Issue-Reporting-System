@@ -9,11 +9,9 @@
   <app-reports-header activePage="new" />
 
   <main id="main-content" role="main" class="mx-auto max-w-7xl px-5 pb-14 pt-6 sm:px-6 sm:pt-8 lg:px-12">
-    <!-- ===================== HEADER BANNER ===================== -->
-    <section
-      class="rounded-xl border border-border bg-surface-muted px-6 py-5 sm:px-8 sm:py-6"
-    >
-      <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+    <!-- ===================== PAGE HEADER ===================== -->
+    <header class="border-b border-border pb-6">
+      <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 class="text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl">
             Report an issue
@@ -24,27 +22,27 @@
         </div>
 
         <div class="w-full md:max-w-[270px]" aria-label="Report completion progress">
-          <div class="mb-2 flex items-center justify-between text-xs">
+          <div class="mb-2 flex items-center justify-between text-xs tabular-nums">
             <span class="font-bold text-primary">Step {{ currentStep() }} of 3</span>
             <span class="font-medium text-ink-secondary">{{ currentStepLabel() }}</span>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <span
-              class="h-1.5 rounded-full transition-colors"
+              class="h-1.5 rounded-full transition-colors duration-200"
               [class]="currentStep() >= 1 ? 'bg-primary' : 'bg-border'"
             ></span>
             <span
-              class="h-1.5 rounded-full transition-colors"
+              class="h-1.5 rounded-full transition-colors duration-200"
               [class]="currentStep() >= 2 ? 'bg-primary' : 'bg-border'"
             ></span>
             <span
-              class="h-1.5 rounded-full transition-colors"
+              class="h-1.5 rounded-full transition-colors duration-200"
               [class]="currentStep() >= 3 ? 'bg-primary' : 'bg-border'"
             ></span>
           </div>
         </div>
       </div>
-    </section>
+    </header>
 
     <!-- ===================== REPORT FORM GRID ===================== -->
     <form (submit)="$event.preventDefault(); onSubmit()" novalidate class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
