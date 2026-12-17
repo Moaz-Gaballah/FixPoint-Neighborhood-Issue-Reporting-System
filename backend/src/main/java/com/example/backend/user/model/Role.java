@@ -9,8 +9,6 @@ package com.example.backend.user.model;
 public enum Role {
     /** Resident user: can submit reports, upvote, view nearby reports. */
     RESIDENT,
-    /** Operator: can view and act on reports in the triage queue (status updates, assignments). */
-    OPERATOR,
     /** Employee / Governor: can view and act on reports in the triage queue. */
     EMPLOYEE,
     /** Administrator: full system access including user management and settings. */

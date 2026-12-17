@@ -219,7 +219,7 @@ public class EmployeeReportService {
         }
         User assignee = userRepository.findById(targetId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Assignee user not found."));
-        if (assignee.getRole() != Role.EMPLOYEE && assignee.getRole() != Role.ADMIN && assignee.getRole() != Role.OPERATOR) {
+        if (assignee.getRole() != Role.EMPLOYEE && assignee.getRole() != Role.ADMIN) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Reports can only be assigned to staff members.");
         }
         report.setAssignedTo(assignee);

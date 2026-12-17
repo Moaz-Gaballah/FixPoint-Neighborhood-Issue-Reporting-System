@@ -92,8 +92,8 @@ public class UserService {
      * @throws ApiException if the role is not a staff role
      */
     public UserResponse createStaff(CreateStaffRequest request) {
-        if (request.role() != Role.ADMIN && request.role() != Role.EMPLOYEE && request.role() != Role.OPERATOR) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Staff accounts must be an admin, employee, or operator.");
+        if (request.role() != Role.ADMIN && request.role() != Role.EMPLOYEE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Staff accounts must be an employee or an admin.");
         }
         User user = createUser(
                 request.fullName(),

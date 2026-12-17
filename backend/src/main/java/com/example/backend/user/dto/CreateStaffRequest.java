@@ -12,7 +12,7 @@ import jakarta.validation.constraints.*;
  * @param password  the staff member's password
  * @param phone     the staff member's phone number
  * @param governorate the staff member's governorate
- * @param role      the role to assign (ADMIN, EMPLOYEE, or OPERATOR)
+ * @param role      the role to assign (ADMIN or EMPLOYEE)
  */
 public record CreateStaffRequest(
         @NotBlank @Size(max = 255) String fullName,

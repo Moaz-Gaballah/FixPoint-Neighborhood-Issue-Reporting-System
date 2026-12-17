@@ -11,7 +11,7 @@ import java.time.Instant;
 /**
  * User entity representing an account in the FixPoint system.
  * <p>
- * Supports RESIDENT, OPERATOR, EMPLOYEE, and ADMIN roles. Includes account status,
+ * Supports RESIDENT, EMPLOYEE, and ADMIN roles. Includes account status,
  * email verification, and last-login tracking.
  */
 @Entity

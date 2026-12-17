@@ -18,7 +18,6 @@ public final class LoginRoleMatcher {
      * Accepts common aliases for each role:
      * <ul>
      *   <li>RESIDENT: {@code USER}, {@code RESIDENT}</li>
-     *   <li>OPERATOR: {@code OPERATOR}</li>
      *   <li>EMPLOYEE: {@code EMPLOYEE}, {@code STAFF}, {@code OPERATOR}</li>
      *   <li>ADMIN: {@code SYSTEM_ADMIN}, {@code ADMIN}</li>
      * </ul>
@@ -34,8 +33,8 @@ public final class LoginRoleMatcher {
         String normalized = requestedRole.trim().toUpperCase();
         return switch (normalized) {
             case "USER", "RESIDENT" -> actualRole == Role.RESIDENT;
-            case "OPERATOR", "EMPLOYEE", "STAFF" ->
-                    actualRole == Role.OPERATOR || actualRole == Role.EMPLOYEE || actualRole == Role.ADMIN;
+            case "EMPLOYEE", "STAFF", "OPERATOR" ->
+                    actualRole == Role.EMPLOYEE || actualRole == Role.ADMIN;
             case "SYSTEM_ADMIN", "ADMIN" -> actualRole == Role.ADMIN;
             default -> actualRole.name().equalsIgnoreCase(normalized);
         };

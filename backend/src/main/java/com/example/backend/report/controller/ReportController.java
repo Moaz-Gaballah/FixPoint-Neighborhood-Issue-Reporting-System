@@ -355,6 +355,6 @@ public class ReportController {
      * @return {@code true} if the user is an admin or employee, {@code false} otherwise
      */
     private boolean isAdminOrEmployee(Authentication authentication) {
-        return SecurityAuthHelper.hasAnyRole(authentication, "ROLE_ADMIN", "ROLE_EMPLOYEE", "ROLE_OPERATOR");
+        return SecurityAuthHelper.hasAnyRole(authentication, "ROLE_ADMIN", "ROLE_EMPLOYEE");
     }
 }
