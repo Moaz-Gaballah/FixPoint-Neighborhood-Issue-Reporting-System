@@ -14,6 +14,12 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Service for user management operations.
+ * <p>
+ * Handles user creation, lookup, status updates, staff account creation, and login
+ * recording. All email lookups are case-insensitive.
+ */
 @Service
 public class UserService {
     private final UserRepository userRepository;
@@ -33,14 +39,19 @@ public class UserService {
     }
 
     /**
-     * Create user.
-     * @param fullName the full name
-     * @param email the email
-     * @param password the password
-     * @param phone the phone
-     * @param governorate the governorate
-     * @param role the role
-     * @return the create user result
+     * Creates a new user account with the given details.
+     * <p>
+     * The email is normalized (trimmed, lowercased) before checking for duplicates.
+     * Passwords are encoded using the configured {@link PasswordEncoder}.
+     *
+     * @param fullName   the user's full name
+     * @param email      the user's email address (normalized to lowercase)
+     * @param password   the user's plain-text password (will be encoded)
+     * @param phone      optional phone number
+     * @param governorate optional governorate
+     * @param role       the role to assign
+     * @return the created {@link User}
+     * @throws ApiException if the email is already taken
      */
     public User createUser(String fullName, String email, String password, String phone, String governorate, Role role) {
         String cleanEmail = cleanEmail(email);
@@ -58,26 +69,31 @@ public class UserService {
     }
 
     /**
-     * Create user.
-     * @param fullName the full name
-     * @param email the email
-     * @param password the password
-     * @param phone the phone
-     * @param role the role
-     * @return the create user result
+     * Creates a new user account without a governorate.
+     *
+     * @param fullName the user's full name
+     * @param email    the user's email address
+     * @param password the user's plain-text password
+     * @param phone    optional phone number
+     * @param role     the role to assign
+     * @return the created {@link User}
      */
     public User createUser(String fullName, String email, String password, String phone, Role role) {
         return createUser(fullName, email, password, phone, null, role);
     }
 
     /**
-     * Create staff.
-     * @param request the request
-     * @return the create staff result
+     * Creates a staff account (admin, employee, or operator).
+     * <p>
+     * Staff accounts are automatically email-verified.
+     *
+     * @param request the staff creation request (validated)
+     * @return the created {@link UserResponse}
+     * @throws ApiException if the role is not a staff role
      */
     public UserResponse createStaff(CreateStaffRequest request) {
-        if (request.role() != Role.ADMIN && request.role() != Role.EMPLOYEE) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Staff accounts must be an employee or an admin.");
+        if (request.role() != Role.ADMIN && request.role() != Role.EMPLOYEE && request.role() != Role.OPERATOR) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Staff accounts must be an admin, employee, or operator.");
         }
         User user = createUser(
                 request.fullName(),
@@ -93,18 +109,21 @@ public class UserService {
     }
 
     /**
-     * Find by email.
-     * @param email the email
-     * @return the find by email result
+     * Finds a user by email address (case-insensitive).
+     *
+     * @param email the email address to look up
+     * @return an {@link Optional} containing the user, or empty if not found
      */
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(cleanEmail(email));
     }
 
     /**
-     * Get by id.
-     * @param id the id
-     * @return the get by id result
+     * Retrieves a user by ID.
+     *
+     * @param id the user ID
+     * @return the {@link User}
+     * @throws ApiException if the user is not found
      */
     public User getById(Long id) {
         return userRepository.findById(id)
@@ -112,8 +131,9 @@ public class UserService {
     }
 
     /**
-     * Record login.
-     * @param user the user
+     * Records a login timestamp for the given user and persists the change.
+     *
+     * @param user the user who logged in
      */
     public void recordLogin(User user) {
         user.recordLogin();
@@ -121,19 +141,21 @@ public class UserService {
     }
 
     /**
-     * Save.
-     * @param user the user
-     * @return the save result
+     * Saves a user entity.
+     *
+     * @param user the user to save
+     * @return the saved {@link User}
      */
     public User save(User user) {
         return userRepository.save(user);
     }
 
     /**
-     * List users.
-     * @param role the role
-     * @param active the active
-     * @return the list users result
+     * Lists users, optionally filtered by role and/or active status.
+     *
+     * @param role  optional role filter
+     * @param active optional active-status filter
+     * @return a list of {@link UserResponse} objects matching the filters
      */
     public List<UserResponse> listUsers(Role role, Boolean active) {
         List<User> users = (role != null)
@@ -146,10 +168,12 @@ public class UserService {
     }
 
     /**
-     * Update user status.
-     * @param userId the user id
-     * @param active the active
-     * @return the update user status result
+     * Updates the active status of a user.
+     *
+     * @param userId the ID of the user to update
+     * @param active the new active status
+     * @return the updated {@link UserResponse}
+     * @throws ApiException if the user is not found
      */
     public UserResponse updateUserStatus(Long userId, boolean active) {
         User user = userRepository.findById(userId)

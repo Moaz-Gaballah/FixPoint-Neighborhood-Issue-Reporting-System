@@ -19,9 +19,9 @@ import java.util.Map;
 /**
  * REST controller for contact-form submissions.
  * <p>
- * Exposes endpoints for submitting a contact message, listing submissions (admin), and
- * marking a submission as handled. Rate limiting and client IP sanitization are applied
- * to the submission endpoint.
+ * Exposes endpoints for submitting a contact message, listing submissions (admin),
+ * and marking a submission as handled. Rate limiting and client IP sanitization are
+ * applied to the submission endpoint.
  */
 @RestController
 public class ContactController {
@@ -30,13 +30,6 @@ public class ContactController {
     private final RateLimitService rateLimitService;
     private final InputSanitizer sanitizer;
 
-    /**
-     * Constructs a {@link ContactController} with its dependencies.
-     *
-     * @param contactService  service handling contact submissions
-     * @param rateLimitService service used to enforce per-endpoint rate limits
-     * @param sanitizer        service used to extract client IP
-     */
     public ContactController(
             ContactService contactService,
             RateLimitService rateLimitService,
@@ -50,9 +43,10 @@ public class ContactController {
      * Submits a new contact message.
      * <p>
      * Applies rate limiting based on client IP, stores the submission, and notifies an admin.
+     * Includes a honeypot check that silently ignores bot submissions.
      *
-     * @param request      the contact request (validated)
-     * @param httpRequest  the current HTTP request (used to extract the client IP)
+     * @param request     the contact request (validated)
+     * @param httpRequest the current HTTP request (used to extract the client IP)
      * @return a map containing success status and a thank-you message
      */
     @PostMapping("/api/contact")

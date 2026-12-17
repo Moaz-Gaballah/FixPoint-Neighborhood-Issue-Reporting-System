@@ -12,6 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Service for managing system-wide settings.
+ * <p>
+ * Settings are stored as a singleton row (id = 1) in the {@code system_settings} table.
+ * Provides access to the duplicate-detection radius and SLA hours configuration.
+ */
 @Service
 public class SystemSettingsService {
 
@@ -30,8 +36,11 @@ public class SystemSettingsService {
     }
 
     /**
-     * Get settings.
-     * @return the get settings result
+     * Retrieves the current system settings.
+     * <p>
+     * If no settings row exists, a default entity is created and returned.
+     *
+     * @return the {@link SystemSettingsDto}
      */
     public SystemSettingsDto getSettings() {
         SystemSettings settings = repository.findById(SINGLETON_ID).orElseGet(this::createDefaultEntity);
@@ -39,8 +48,9 @@ public class SystemSettingsService {
     }
 
     /**
-     * Get duplicate radius meters.
-     * @return the get duplicate radius meters result
+     * Retrieves the configured duplicate-detection radius in meters.
+     *
+     * @return the duplicate radius in meters
      */
     public double getDuplicateRadiusMeters() {
         return repository.findById(SINGLETON_ID)
@@ -49,9 +59,12 @@ public class SystemSettingsService {
     }
 
     /**
-     * Update settings.
-     * @param dto the dto
-     * @return the update settings result
+     * Updates the system settings.
+     * <p>
+     * SLA hours by category are serialized to JSON before storage.
+     *
+     * @param dto the settings to update (validated)
+     * @return the updated {@link SystemSettingsDto}
      */
     @Transactional
     public SystemSettingsDto updateSettings(SystemSettingsDto dto) {

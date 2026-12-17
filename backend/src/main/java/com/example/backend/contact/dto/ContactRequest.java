@@ -5,15 +5,6 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/**
- * Request submitted via the contact form.
- *
- * @param name     the sender's name
- * @param email    the sender's email address
- * @param subject  the subject of the message
- * @param message  the message body
- * @param website  honeypot field (should be left empty by real users)
- */
 @JsonIgnoreProperties(ignoreUnknown = false)
 public record ContactRequest(
         @NotBlank(message = "Please enter your name.")

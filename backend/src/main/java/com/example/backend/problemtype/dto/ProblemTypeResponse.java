@@ -23,12 +23,6 @@ public record ProblemTypeResponse(
         boolean isActive,
         Instant createdAt
 ) {
-    /**
-     * Maps a {@link ProblemType} entity to a response DTO.
-     *
-     * @param pt the problem type entity
-     * @return a {@link ProblemTypeResponse} populated from the entity
-     */
     public static ProblemTypeResponse from(ProblemType pt) {
         return new ProblemTypeResponse(
                 pt.getId(),

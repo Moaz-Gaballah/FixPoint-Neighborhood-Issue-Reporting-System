@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
 /**
  * Creates or repairs the configured administrator account on startup.
  * <p>
- * This {@link ApplicationRunner} reads the admin credentials from configuration and ensures an
- * administrator user exists, is active, is email-verified, and holds the {@link Role#ADMIN} role.
+ * Reads admin credentials from configuration and ensures an administrator user exists,
+ * is active, is email-verified, and holds the ADMIN role.
  */
 @Component
 public class AdminSeeder implements ApplicationRunner {
@@ -26,14 +26,6 @@ public class AdminSeeder implements ApplicationRunner {
     private final String email;
     private final String password;
 
-    /**
-     * Constructs an {@link AdminSeeder} with the required dependencies and admin credentials.
-     *
-     * @param userService  service used to create and save users
-     * @param passwordEncoder encoder used to hash the admin password
-     * @param email        admin email address (from {@code fixpoint.admin.email})
-     * @param password     admin password (from {@code fixpoint.admin.password})
-     */
     public AdminSeeder(UserService userService,
                        PasswordEncoder passwordEncoder,
                        @Value("${fixpoint.admin.email:}") String email,
@@ -50,7 +42,7 @@ public class AdminSeeder implements ApplicationRunner {
      * If no email or password is configured, seeding is skipped with a warning log.
      * Otherwise the admin account is created or repaired to meet the required state.
      *
-     * @args application arguments (unused)
+     * @param args application arguments (unused)
      */
     @Override
     public void run(ApplicationArguments args) {

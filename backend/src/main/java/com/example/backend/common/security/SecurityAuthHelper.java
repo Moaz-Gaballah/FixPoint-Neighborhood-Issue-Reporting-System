@@ -4,16 +4,21 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 
 /**
- * Shared helpers for reading authenticated user IDs and roles from Spring Security's {@link Authentication}.
+ * Shared helpers for reading authenticated user IDs and roles from Spring Security's
+ * {@link Authentication}.
  */
 public final class SecurityAuthHelper {
 
-    private SecurityAuthHelper() {}
+    private SecurityAuthHelper() {
+    }
 
     /**
-     * Extract user id.
-     * @param authentication the authentication
-     * @return the extract user id result
+     * Extracts the authenticated user's ID from the authentication principal.
+     * <p>
+     * The principal name is expected to be the user ID as a numeric string.
+     *
+     * @param authentication the current authentication, or null
+     * @return the user ID, or null if not authenticated or not parseable
      */
     public static Long extractUserId(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -27,10 +32,11 @@ public final class SecurityAuthHelper {
     }
 
     /**
-     * Has any role.
-     * @param authentication the authentication
-     * @param roles the roles
-     * @return the has any role result
+     * Checks whether the authenticated user has any of the given roles.
+     *
+     * @param authentication the current authentication, or null
+     * @param roles          the role authorities to check (e.g. {@code "ROLE_ADMIN"})
+     * @return true if the user has any of the given roles
      */
     public static boolean hasAnyRole(Authentication authentication, String... roles) {
         if (authentication == null) {

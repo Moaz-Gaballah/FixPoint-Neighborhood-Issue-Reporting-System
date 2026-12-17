@@ -6,6 +6,12 @@ import com.example.backend.user.model.User;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Report entity representing a neighborhood issue submitted by a user.
+ * <p>
+ * Contains location, problem type, visibility, status, upvotes, and assignment
+ * information. Timestamps are managed via JPA lifecycle callbacks.
+ */
 @Entity
 @Table(name = "reports")
 public class Report {

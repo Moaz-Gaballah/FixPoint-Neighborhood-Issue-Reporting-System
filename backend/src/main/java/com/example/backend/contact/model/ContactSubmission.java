@@ -5,6 +5,9 @@ import com.example.backend.user.model.User;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Entity representing a contact-form submission from a resident.
+ */
 @Entity
 @Table(name = "contact_submissions")
 public class ContactSubmission {

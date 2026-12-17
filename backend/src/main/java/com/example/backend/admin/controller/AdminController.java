@@ -28,13 +28,6 @@ public class AdminController {
     private final SystemSettingsService settingsService;
     private final ReportAnalyticsService analyticsService;
 
-    /**
-     * Constructs an {@link AdminController} with its required services.
-     *
-     * @param userService     service for user management
-     * @param settingsService service for system settings
-     * @param analyticsService service for report analytics
-     */
     public AdminController(
             UserService userService,
             SystemSettingsService settingsService,
@@ -45,7 +38,7 @@ public class AdminController {
     }
 
     /**
-     * Creates a new staff account (employee or admin).
+     * Creates a new staff account (admin, employee, or operator).
      *
      * @param request the staff creation request (validated)
      * @return the created {@link UserResponse}

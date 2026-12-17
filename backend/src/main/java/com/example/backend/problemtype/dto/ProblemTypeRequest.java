@@ -5,15 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/**
- * Request to create or update a problem type.
- *
- * @param slug        the unique problem-type slug
- * @param name        the problem-type name
- * @param description the problem-type description
- * @param icon        the problem-type icon identifier
- * @param isActive    whether the problem type is active
- */
 @JsonIgnoreProperties(ignoreUnknown = false)
 public record ProblemTypeRequest(
         @NotBlank(message = "Slug is required.")

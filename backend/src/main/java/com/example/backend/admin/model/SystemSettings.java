@@ -3,6 +3,11 @@ package com.example.backend.admin.model;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Singleton system settings entity (id = 1).
+ * <p>
+ * Stores global configuration such as the duplicate-detection radius and SLA hours.
+ */
 @Entity
 @Table(name = "system_settings")
 public class SystemSettings {

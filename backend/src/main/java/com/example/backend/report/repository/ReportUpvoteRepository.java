@@ -8,6 +8,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import java.util.Set;
 
+/**
+ * Repository for ReportUpvote entities.
+ */
 public interface ReportUpvoteRepository extends JpaRepository<ReportUpvote, Long> {
     boolean existsByReportIdAndVoterKey(Long reportId, String voterKey);
 

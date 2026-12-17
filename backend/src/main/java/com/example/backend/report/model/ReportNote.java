@@ -5,6 +5,9 @@ import com.example.backend.user.model.User;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Staff note attached to a report, recording status changes and comments.
+ */
 @Entity
 @Table(name = "report_notes")
 public class ReportNote {

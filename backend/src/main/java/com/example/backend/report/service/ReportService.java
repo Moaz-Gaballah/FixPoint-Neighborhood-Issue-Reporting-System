@@ -9,7 +9,6 @@ import com.example.backend.report.dto.ReportNoteResponse;
 import com.example.backend.report.dto.ReportResponse;
 import com.example.backend.common.exception.ApiException;
 import com.example.backend.report.exception.DuplicateReportException;
-import com.example.backend.contact.model.ContactSubmission;
 import com.example.backend.problemtype.model.ProblemType;
 import com.example.backend.report.model.Report;
 import com.example.backend.report.model.ReportNote;
@@ -17,8 +16,6 @@ import com.example.backend.report.model.ReportPhoto;
 import com.example.backend.report.model.ReportStatus;
 import com.example.backend.report.model.ReportUpvote;
 import com.example.backend.report.model.ReportVisibility;
-import com.example.backend.user.model.Role;
-import com.example.backend.admin.model.SystemSettings;
 import com.example.backend.user.model.User;
 import com.example.backend.report.repository.ReportNoteRepository;
 import com.example.backend.report.repository.ReportPhotoRepository;
@@ -48,6 +45,13 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
+/**
+ * Core service for report management.
+ * <p>
+ * Handles report creation with duplicate detection, nearby report queries, listing,
+ * retrieval, upvoting, and photo URL resolution. Supports both PostgreSQL/PostGIS
+ * (authoritative duplicate detection) and H2 (Haversine fallback) databases.
+ */
 @Service
 public class ReportService {
 
@@ -95,11 +99,18 @@ public class ReportService {
     }
 
     /**
-     * Create report.
-     * @param request the request
-     * @param photos the photos
-     * @param reporterUserId the reporter user id
-     * @return the create report result
+     * Creates a new report with duplicate detection.
+     * <p>
+     * Validates coordinates, resolves the problem type, sanitizes text, stores photos
+     * (with EXIF/GPS stripping), acquires cell locks to prevent concurrent duplicates,
+     * checks for existing duplicates via Redis GEO (fast path) and PostGIS (authoritative),
+     * then persists the report and photos.
+     *
+     * @param request        the report creation request (validated)
+     * @param photos         the uploaded photo files (may be empty)
+     * @param reporterUserId the ID of the reporting user, or null if anonymous
+     * @return the created {@link ReportResponse}
+     * @throws DuplicateReportException if a similar open report already exists within radius
      */
     public ReportResponse createReport(
             CreateReportRequest request,
@@ -223,12 +234,13 @@ public class ReportService {
     }
 
     /**
-     * Find nearby public.
-     * @param categorySlug the category slug
-     * @param latitude the latitude
-     * @param longitude the longitude
-     * @param radiusMeters the radius meters
-     * @return the find nearby public result
+     * Finds public reports near a given location (convenience overload without user context).
+     *
+     * @param categorySlug optional problem-type category slug
+     * @param latitude     the centre latitude
+     * @param longitude    the centre longitude
+     * @param radiusMeters optional search radius in meters
+     * @return a list of {@link NearbyReportResponse} objects
      */
     public List<NearbyReportResponse> findNearbyPublic(
             String categorySlug,
@@ -239,14 +251,18 @@ public class ReportService {
     }
 
     /**
-     * Find nearby public.
-     * @param categorySlug the category slug
-     * @param latitude the latitude
-     * @param longitude the longitude
-     * @param radiusMeters the radius meters
-     * @param currentUserId the current user id
-     * @param clientIp the client ip
-     * @return the find nearby public result
+     * Finds public reports near a given location with user context for upvote/ownership flags.
+     * <p>
+     * Uses PostGIS {@code ST_DWithin} on PostgreSQL, or Haversine distance on H2.
+     * Results are capped at 50 km radius.
+     *
+     * @param categorySlug optional problem-type category slug
+     * @param latitude     the centre latitude
+     * @param longitude    the centre longitude
+     * @param radiusMeters optional search radius in meters
+     * @param currentUserId the ID of the current user, or null
+     * @param clientIp     the client IP address, or null
+     * @return a list of {@link NearbyReportResponse} objects
      */
     public List<NearbyReportResponse> findNearbyPublic(
             String categorySlug,
@@ -324,19 +340,20 @@ public class ReportService {
     }
 
     /**
-     * List reports.
-     * @param categorySlug the category slug
-     * @param statusRaw the status raw
-     * @param minLng the min lng
-     * @param minLat the min lat
-     * @param maxLng the max lng
-     * @param maxLat the max lat
-     * @param currentUserId the current user id
-     * @param isAdminOrEmployee the is admin or employee
-     * @param mineOnly the mine only
-     * @param page the page
-     * @param size the size
-     * @return the list reports result
+     * Lists reports with optional filtering by category, status, bounding box, and ownership.
+     *
+     * @param categorySlug  optional problem-type category slug
+     * @param statusRaw     optional status filter
+     * @param minLng        optional minimum longitude (bounding box)
+     * @param minLat        optional minimum latitude (bounding box)
+     * @param maxLng        optional maximum longitude (bounding box)
+     * @param maxLat        optional maximum latitude (bounding box)
+     * @param currentUserId the ID of the current user, or null
+     * @param isAdminOrEmployee whether the user has admin or employee role
+     * @param mineOnly      optional filter to show only the current user's reports
+     * @param page          the zero-based page number
+     * @param size          the page size
+     * @return a paginated page of {@link ReportResponse} objects
      */
     public Page<ReportResponse> listReports(
             String categorySlug,
@@ -365,11 +382,6 @@ public class ReportService {
         Specification<Report> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
-            // User report ownership & upvoted reports:
-            // 1. If mineOnly == true (or non-admin resident viewing reports without explicit mine=false):
-            //    Return reports belonging to currentUserId OR upvoted by currentUserId.
-            // 2. If admin/employee (and not mineOnly): can see all reports.
-            // 3. If unauthenticated: only public reports.
             boolean shouldFilterByOwner = Boolean.TRUE.equals(mineOnly)
                     || (!isAdminOrEmployee && currentUserId != null && !Boolean.FALSE.equals(mineOnly));
 
@@ -421,18 +433,19 @@ public class ReportService {
     }
 
     /**
-     * List reports.
-     * @param categorySlug the category slug
-     * @param statusRaw the status raw
-     * @param minLng the min lng
-     * @param minLat the min lat
-     * @param maxLng the max lng
-     * @param maxLat the max lat
-     * @param currentUserId the current user id
-     * @param isAdminOrEmployee the is admin or employee
-     * @param page the page
-     * @param size the size
-     * @return the list reports result
+     * Lists reports (overload without the mineOnly parameter).
+     *
+     * @param categorySlug   optional problem-type category slug
+     * @param statusRaw      optional status filter
+     * @param minLng         optional minimum longitude
+     * @param minLat         optional minimum latitude
+     * @param maxLng         optional maximum longitude
+     * @param maxLat         optional maximum latitude
+     * @param currentUserId  the ID of the current user, or null
+     * @param isAdminOrEmployee whether the user has admin or employee role
+     * @param page           the zero-based page number
+     * @param size           the page size
+     * @return a paginated page of {@link ReportResponse} objects
      */
     public Page<ReportResponse> listReports(
             String categorySlug,
@@ -451,11 +464,14 @@ public class ReportService {
     }
 
     /**
-     * Get report.
-     * @param id the id
-     * @param currentUserId the current user id
-     * @param isAdminOrEmployee the is admin or employee
-     * @return the get report result
+     * Retrieves a single report by ID with access control.
+     * <p>
+     * Private reports are only visible to the reporter or to admin/employee users.
+     *
+     * @param id             the ID of the report
+     * @param currentUserId  the ID of the current user, or null
+     * @param isAdminOrEmployee whether the user has admin or employee role
+     * @return the {@link ReportResponse} including staff notes
      */
     public ReportResponse getReport(Long id, Long currentUserId, boolean isAdminOrEmployee) {
         Report report = reportRepository.findById(id)
@@ -481,11 +497,15 @@ public class ReportService {
     }
 
     /**
-     * Upvote.
-     * @param id the id
-     * @param currentUserId the current user id
-     * @param clientIp the client ip
-     * @return the upvote result
+     * Upvotes a report.
+     * <p>
+     * Users cannot upvote their own reports. Private reports can only be upvoted by
+     * their reporter. Each user/IP can upvote a report at most once.
+     *
+     * @param id          the ID of the report to upvote
+     * @param currentUserId the ID of the current user, or null
+     * @param clientIp    the client IP address (used for anonymous upvoting)
+     * @return the updated {@link ReportResponse}
      */
     @Transactional
     public ReportResponse upvote(Long id, Long currentUserId, String clientIp) {
@@ -558,7 +578,14 @@ public class ReportService {
                 .toList();
     }
 
-    boolean isOwnedBy(Report report, Long userId) {
+    /**
+     * Checks whether a report is owned by a given user.
+     *
+     * @param report the report
+     * @param userId the user ID, or null
+     * @return true if the user owns the report
+     */
+    public boolean isOwnedBy(Report report, Long userId) {
         return userId != null
                 && report.getReporter() != null
                 && userId.equals(report.getReporter().getId());
@@ -588,7 +615,7 @@ public class ReportService {
         );
     }
 
-    List<String> photoUrlsForReport(Long reportId) {
+    public List<String> photoUrlsForReport(Long reportId) {
         return photoRepository.findByReportIdOrderByIdAsc(reportId).stream()
                 .map(p -> "/api/reports/photos/" + p.getStorageKey())
                 .toList();
@@ -610,12 +637,13 @@ public class ReportService {
     }
 
     /**
-     * Haversine meters.
-     * @param lat1 the lat1
-     * @param lng1 the lng1
-     * @param lat2 the lat2
-     * @param lng2 the lng2
-     * @return the haversine meters result
+     * Calculates the great-circle distance between two coordinates using the Haversine formula.
+     *
+     * @param lat1 latitude of point 1
+     * @param lng1 longitude of point 1
+     * @param lat2 latitude of point 2
+     * @param lng2 longitude of point 2
+     * @return distance in meters
      */
     public static double haversineMeters(double lat1, double lng1, double lat2, double lng2) {
         final double R = 6_371_000.0;

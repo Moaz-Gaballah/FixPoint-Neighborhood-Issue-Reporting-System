@@ -1,7 +1,6 @@
 package com.example.backend.report.service;
 
 import com.example.backend.common.service.InputSanitizer;
-import com.example.backend.problemtype.service.ProblemTypeService;
 
 import com.example.backend.report.dto.ReportNoteResponse;
 import com.example.backend.report.dto.ReportResponse;
@@ -12,9 +11,11 @@ import com.example.backend.report.model.ReportNote;
 import com.example.backend.report.model.ReportStatus;
 import com.example.backend.user.model.Role;
 import com.example.backend.user.model.User;
+import com.example.backend.problemtype.service.ProblemTypeService;
 import com.example.backend.report.repository.ReportNoteRepository;
 import com.example.backend.report.repository.ReportRepository;
 import com.example.backend.user.repository.UserRepository;
+import com.example.backend.report.service.RedisGeoService;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
@@ -32,8 +33,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Handles Employee / Governor triage queue, report assignment, status
- * transitions, and staff notes.
+ * Handles employee/governor triage queue, report assignment, status transitions,
+ * and staff notes.
+ * <p>
+ * Provides the business logic behind the {@code /api/employee/reports} endpoints,
+ * including filtered queue listing, status updates with notes, and report assignment.
+ * Also synchronizes report visibility with the Redis GEO index for duplicate detection.
  */
 @Service
 public class EmployeeReportService {
@@ -42,39 +47,40 @@ public class EmployeeReportService {
     private final ReportNoteRepository noteRepository;
     private final ProblemTypeService problemTypeService;
     private final UserRepository userRepository;
+    private final ReportService reportService;
     private final RedisGeoService redisGeoService;
     private final InputSanitizer sanitizer;
-    private final ReportService reportService;
 
     public EmployeeReportService(
             ReportRepository reportRepository,
             ReportNoteRepository noteRepository,
             ProblemTypeService problemTypeService,
             UserRepository userRepository,
+            ReportService reportService,
             RedisGeoService redisGeoService,
-            InputSanitizer sanitizer,
-            ReportService reportService) {
+            InputSanitizer sanitizer) {
         this.reportRepository = reportRepository;
         this.noteRepository = noteRepository;
         this.problemTypeService = problemTypeService;
         this.userRepository = userRepository;
+        this.reportService = reportService;
         this.redisGeoService = redisGeoService;
         this.sanitizer = sanitizer;
-        this.reportService = reportService;
     }
 
     /**
-     * List queue.
-     * @param categorySlug the category slug
-     * @param statusRaw the status raw
-     * @param governorate the governorate
-     * @param search the search
-     * @param assignedToMe the assigned to me
-     * @param sortBy the sort by
-     * @param currentUserId the current user id
-     * @param page the page
-     * @param size the size
-     * @return the list queue result
+     * Lists reports in the employee triage queue with optional filtering and pagination.
+     *
+     * @param categorySlug optional problem-type category slug
+     * @param statusRaw    optional status filter
+     * @param governorate  optional governorate filter
+     * @param search       optional full-text search term
+     * @param assignedToMe optional filter to show only reports assigned to the current user
+     * @param sortBy       the sort field (default {@code priority})
+     * @param currentUserId the ID of the current employee
+     * @param page         the zero-based page number
+     * @param size         the page size
+     * @return a paginated page of {@link ReportResponse} objects
      */
     public Page<ReportResponse> listQueue(
             String categorySlug,
@@ -138,12 +144,17 @@ public class EmployeeReportService {
     }
 
     /**
-     * Update status.
-     * @param id the id
-     * @param rawStatus the raw status
-     * @param rawNote the raw note
-     * @param actorUserId the actor user id
-     * @return the update status result
+     * Updates the status of a report and optionally adds a staff note.
+     * <p>
+     * When the status is set to {@code resolved}, the {@code resolvedAt} timestamp is set.
+     * When the status changes away from {@code resolved}, the timestamp is cleared.
+     * Synchronizes the report with the Redis GEO index based on its new status.
+     *
+     * @param id          the ID of the report
+     * @param rawStatus   the new status string
+     * @param rawNote     optional staff note
+     * @param actorUserId the ID of the employee performing the action
+     * @return the updated {@link ReportResponse}
      */
     @Transactional
     public ReportResponse updateStatus(Long id, String rawStatus, String rawNote, Long actorUserId) {
@@ -158,7 +169,7 @@ public class EmployeeReportService {
         }
         Report saved = reportRepository.save(report);
 
-        String cleanNote = (rawNote != null && !rawNote.isBlank()) ? sanitizer.sanitizeText(rawNote) : null;
+        String cleanNote = (rawNote != null && !rawNote.isBlank()) ? sanitizer.sanitizeText(rawNote.trim()) : null;
         if (cleanNote != null && !cleanNote.isBlank()) {
             ReportNote note = new ReportNote();
             note.setReport(saved);
@@ -170,7 +181,8 @@ public class EmployeeReportService {
             noteRepository.save(note);
         }
 
-        if (newStatus.isActiveForDuplicates()) {
+        // Sync with Redis GEO index based on whether the report is now active for duplicates
+        if (newStatus.isActiveForDuplicates() && "public".equalsIgnoreCase(saved.getVisibility())) {
             redisGeoService.addActiveReport(
                     saved.getProblemType().getSlug(), saved.getId(), saved.getLatitude(), saved.getLongitude());
         } else {
@@ -186,12 +198,16 @@ public class EmployeeReportService {
     }
 
     /**
-     * Assign report.
-     * @param id the id
-     * @param assigneeId the assignee id
-     * @param actorUserId the actor user id
-     * @param isAdmin the is admin
-     * @return the assign report result
+     * Assigns a report to a staff member.
+     * <p>
+     * If no assignee ID is provided, the report is assigned to the current actor.
+     * Only admins may assign to another user.
+     *
+     * @param id          the ID of the report
+     * @param assigneeId  optional ID of the user to assign the report to
+     * @param actorUserId the ID of the employee performing the assignment
+     * @param isAdmin     whether the actor has admin role
+     * @return the updated {@link ReportResponse}
      */
     @Transactional
     public ReportResponse assignReport(Long id, Long assigneeId, Long actorUserId, boolean isAdmin) {
@@ -203,7 +219,7 @@ public class EmployeeReportService {
         }
         User assignee = userRepository.findById(targetId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Assignee user not found."));
-        if (assignee.getRole() != Role.EMPLOYEE && assignee.getRole() != Role.ADMIN) {
+        if (assignee.getRole() != Role.EMPLOYEE && assignee.getRole() != Role.ADMIN && assignee.getRole() != Role.OPERATOR) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Reports can only be assigned to staff members.");
         }
         report.setAssignedTo(assignee);
@@ -220,9 +236,10 @@ public class EmployeeReportService {
     }
 
     /**
-     * Notes for report.
-     * @param reportId the report id
-     * @return the notes for report result
+     * Retrieves staff notes for a report.
+     *
+     * @param reportId the ID of the report
+     * @return a list of staff notes
      */
     public List<ReportNoteResponse> notesForReport(Long reportId) {
         return noteRepository.findByReportIdOrderByCreatedAtDesc(reportId).stream()

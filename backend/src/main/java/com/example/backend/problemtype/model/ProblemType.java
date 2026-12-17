@@ -3,6 +3,9 @@ package com.example.backend.problemtype.model;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Entity representing a problem type (issue category).
+ */
 @Entity
 @Table(name = "problem_types")
 public class ProblemType {

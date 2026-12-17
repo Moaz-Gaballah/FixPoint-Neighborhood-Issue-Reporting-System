@@ -16,8 +16,11 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Runs before every request. If the request has the header "Authorization: Bearer <token>"
- * and the token is valid, the user counts as logged in (with the role stored in the token).
+ * JWT authentication filter that runs before every request.
+ * <p>
+ * If the request has an {@code Authorization: Bearer <token>} header and the token is
+ * valid, the user is authenticated in the Spring Security context with the role from
+ * the token. Invalid or expired tokens result in a cleared security context.
  */
 public class JwtAuthFilter extends OncePerRequestFilter {
 
@@ -27,12 +30,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         this.jwtService = jwtService;
     }
 
-    /**
-     * Do filter internal.
-     * @param request the request
-     * @param response the response
-     * @param chain the chain
-     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
@@ -40,7 +37,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
 
         if (header != null && header.startsWith("Bearer ")) {
-            String token = header.substring(7);   // remove the word "Bearer "
+            String token = header.substring(7);
             try {
                 Claims claims = jwtService.readToken(token);
                 String userId = claims.getSubject();
@@ -50,7 +47,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         userId, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (JwtException | IllegalArgumentException e) {
-                SecurityContextHolder.clearContext();   // bad or expired token: stay logged out
+                SecurityContextHolder.clearContext();
             }
         }
 

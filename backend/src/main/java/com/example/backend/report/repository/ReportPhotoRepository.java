@@ -8,6 +8,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Repository for ReportPhoto entities.
+ */
 public interface ReportPhotoRepository extends JpaRepository<ReportPhoto, Long> {
     List<ReportPhoto> findByReportIdOrderByIdAsc(Long reportId);
     Optional<ReportPhoto> findFirstByReportIdOrderByIdAsc(Long reportId);

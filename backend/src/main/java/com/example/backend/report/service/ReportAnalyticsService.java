@@ -14,7 +14,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Computes system-wide report analytics for the Admin dashboard.
+ * Computes system-wide report analytics for the admin dashboard.
+ * <p>
+ * Aggregates counts by status and category, calculates average resolution time,
+ * and identifies the top upvoted open reports.
  */
 @Service
 public class ReportAnalyticsService {
@@ -28,8 +31,10 @@ public class ReportAnalyticsService {
     }
 
     /**
-     * Get analytics.
-     * @return the get analytics result
+     * Computes admin dashboard analytics.
+     *
+     * @return an {@link AdminAnalyticsResponse} containing total reports, counts by
+     *         status and category, average resolution hours, and top open reports
      */
     public AdminAnalyticsResponse getAnalytics() {
         List<Report> all = reportRepository.findAll();
