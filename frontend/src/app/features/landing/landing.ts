@@ -62,36 +62,36 @@ export class LandingComponent {
     {
       number: '01',
       title: 'Take a photo',
-      description: 'Snap or choose a photo of the problem. One simple screen, nothing cluttered.'
+      description: 'Choose a photo that shows the problem clearly. Photos are optional.'
     },
     {
       number: '02',
       title: 'Place a pin on the map',
-      description: "Drop a pin where it is. We'll show similar reports nearby."
+      description: "Mark the location on the map. We'll check for similar reports nearby."
     },
     {
       number: '03',
       title: 'Describe it in one line',
-      description: 'Add a short note and send it to your local repair teams.'
+      description: 'Describe what is wrong and submit it to the local maintenance team.'
     }
   ];
 
   readonly neighborhoodStories: NeighborhoodStory[] = [
     {
-      title: 'Safer crossings.',
-      description: 'From damaged pavements to safer crossings, make everyday journeys better.',
+      title: 'Damaged pavements',
+      description: 'Report broken or uneven pavement and mark the spot on the map.',
       imageAlt: 'Repaired pavements and safe pedestrian crossings',
       imageUrl: '/images/pavements.jpeg'
     },
     {
-      title: 'Shared spaces.',
-      description: 'Add your voice to the local issues that matter to your neighbours.',
+      title: 'Public spaces',
+      description: 'Flag problems in parks, sidewalks and other shared areas.',
       imageAlt: 'Local public sites and vibrant neighbourhood spaces',
       imageUrl: '/images/public_sites.jpg'
     },
     {
-      title: 'Brighter walks home.',
-      description: "Spot a broken streetlight and follow your report until it's fixed.",
+      title: 'Broken streetlights',
+      description: 'Report a faulty light and check for updates on your report.',
       imageAlt: 'Neighbourhood street illuminated at night with streetlights',
       imageUrl: '/images/egyptian_nights.jpg'
     }
@@ -101,7 +101,7 @@ export class LandingComponent {
     {
       id: 'reporting',
       title: 'Simple 3-step reporting',
-      description: 'A photo, a pin and one line. One uncluttered screen for each step.'
+      description: 'Add a location and description. A photo can help explain the problem.'
     },
     {
       id: 'tracking',
@@ -116,7 +116,7 @@ export class LandingComponent {
     {
       id: 'support',
       title: 'Support an existing report',
-      description: "Add your voice with a +1. More support raises the issue's priority."
+      description: "Add a +1 to an existing report. Staff can see how many neighbours support it."
     },
     {
       id: 'privacy',
