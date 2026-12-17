@@ -68,16 +68,16 @@ describe('LandingComponent', () => {
     });
 
     it('should render tagline', () => {
-      expect(compiled.textContent).toContain('Better streets, together');
+      expect(compiled.textContent).toContain('Report a problem in your neighbourhood');
     });
 
     it('should render welcome headline', () => {
       const headline = compiled.querySelector('h1');
-      expect(headline?.textContent).toContain('fix something today');
+      expect(headline?.textContent).toContain('What needs fixing?');
     });
 
     it('should render description', () => {
-      expect(compiled.textContent).toContain('Snap a photo, drop a pin');
+      expect(compiled.textContent).toContain('check its status as the city team works on it');
     });
 
     it('should render Report an issue button', () => {
@@ -97,10 +97,10 @@ describe('LandingComponent', () => {
 
     it('should render Everyday places section with story images', () => {
       const content = compiled.textContent || '';
-      expect(content).toContain('Everyday places. Meaningful change.');
-      expect(content).toContain('Safer crossings.');
-      expect(content).toContain('Shared spaces.');
-      expect(content).toContain('Brighter walks home.');
+      expect(content).toContain('Common neighbourhood issues');
+      expect(content).toContain('Damaged pavements');
+      expect(content).toContain('Public spaces');
+      expect(content).toContain('Broken streetlights');
 
       const images = Array.from(compiled.querySelectorAll('article img')).map((img) => (img as HTMLImageElement).getAttribute('src'));
       expect(images).toContain('/images/pavements.jpeg');
@@ -111,7 +111,7 @@ describe('LandingComponent', () => {
     it('should render Features section with all 6 cards', () => {
       const section = compiled.querySelector('#features');
       expect(section).toBeTruthy();
-      expect(section?.textContent).toContain('Everything you need to fix your street.');
+      expect(section?.textContent).toContain('Tools to report and follow issues');
       expect(section?.textContent).toContain('Simple 3-step reporting');
       expect(section?.textContent).toContain('Live status tracking');
       expect(section?.textContent).toContain('Duplicate detection');
@@ -134,7 +134,7 @@ describe('LandingComponent', () => {
       expect(content).toContain('Good questions.');
       expect(content).toContain('What if someone has already reported it?');
       expect(content).toContain('How can I follow what happens next?');
-      expect(content).toContain('A little local action goes a long way.');
+      expect(content).toContain('See an issue? Send a report.');
     });
 
     it('should render footer', () => {
@@ -186,7 +186,7 @@ describe('LandingComponent', () => {
 
     it('should display security message', () => {
       const content = compiled.textContent || '';
-      expect(content).toContain('Your details stay safe');
+      expect(content).toContain('You control whether neighbours can see it');
     });
   });
 
@@ -253,7 +253,7 @@ describe('LandingComponent', () => {
       const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
       authFixture.detectChanges();
 
-      expect(authEl.querySelector('h1')?.textContent).toContain('Welcome, Alex.');
+      expect(authEl.querySelector('h1')?.textContent).toContain('Hi, Alex.');
       expect(authComponent.getUserInitials()).toBe('AM');
 
       const menuTrigger = authEl.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;

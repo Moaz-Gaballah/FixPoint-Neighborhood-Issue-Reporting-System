@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { AuthService, UserProfile } from '../services/auth';
-import { getDefaultRouteForRole, normalizeRole, roleGuard } from './role.guard';
+import { getDefaultRouteForRole, normalizeRole, residentGuard, roleGuard } from './role.guard';
 
 describe('roleGuard & role utilities', () => {
   const userSignal = signal<UserProfile | null>(null);
@@ -38,7 +38,9 @@ describe('roleGuard & role utilities', () => {
     expect(normalizeRole('SYSTEM_ADMIN')).toBe('ADMIN');
     expect(normalizeRole('ROLE_ADMIN')).toBe('ADMIN');
     expect(normalizeRole('EMPLOYEE')).toBe('EMPLOYEE');
+    expect(normalizeRole('STAFF')).toBe('EMPLOYEE');
     expect(normalizeRole('OPERATOR')).toBe('EMPLOYEE');
+    expect(normalizeRole('ROLE_OPERATOR')).toBe('EMPLOYEE');
     expect(normalizeRole('USER')).toBe('RESIDENT');
     expect(normalizeRole('RESIDENT')).toBe('RESIDENT');
     expect(normalizeRole(undefined)).toBe('RESIDENT');
@@ -105,6 +107,24 @@ describe('roleGuard & role utilities', () => {
     );
     expect(adminResult instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(adminResult as UrlTree)).toBe('/unauthorized?from=%2Fadmin');
+  });
+
+  it('redirects staff away from resident report submission to their workspace', () => {
+    tokenValue = 'jwt-token';
+    userSignal.set({
+      id: 12,
+      email: 'staff@city.gov.eg',
+      fullName: 'City Staff',
+      role: 'OPERATOR',
+      emailVerified: true
+    });
+
+    const result = TestBed.runInInjectionContext(() =>
+      residentGuard({} as ActivatedRouteSnapshot, { url: '/reports/new' } as RouterStateSnapshot)
+    );
+
+    expect(result instanceof UrlTree).toBe(true);
+    expect(router.serializeUrl(result as UrlTree)).toBe('/employee');
   });
 
   it('allows admins into both /admin and /employee', () => {

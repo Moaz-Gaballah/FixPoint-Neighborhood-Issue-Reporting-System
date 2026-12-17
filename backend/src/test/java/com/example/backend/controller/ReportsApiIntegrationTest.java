@@ -149,6 +149,13 @@ class ReportsApiIntegrationTest {
                 other = userRepository.save(other);
                 otherResidentToken = jwtService.createToken(other);
 
+                User employee = new User("City Employee", "employee@test.example", passwordEncoder.encode("Pass1234"),
+                                Role.EMPLOYEE);
+                employee.setIsActive(true);
+                employee.setEmailVerified(true);
+                employee = userRepository.save(employee);
+                employeeToken = jwtService.createToken(employee);
+
                 User admin = new User("Admin User", "admin@test.example", passwordEncoder.encode("Pass1234"),
                                 Role.ADMIN);
                 admin.setIsActive(true);
@@ -269,33 +276,33 @@ class ReportsApiIntegrationTest {
 
         @Test
         void employeeCanUpdateReportStatusThroughStaffEndpoint() throws Exception {
-            String payload = """
-                    {
-                      "category": "pothole",
-                      "title": "Pothole near school",
-                      "description": "A deep pothole in the road",
-                      "address": "Tahrir St",
-                      "latitude": 30.044400,
-                      "longitude": 31.235700,
-                      "visibility": "public"
-                    }
-                    """;
-            var created = mockMvc.perform(post("/api/reports")
-                            .header("Authorization", "Bearer " + residentToken)
-                            .header("X-Forwarded-For", "10.0.0.40")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(payload))
-                    .andExpect(status().isCreated())
-                    .andReturn();
-            String reportId = created.getResponse().getContentAsString()
-                    .replaceAll(".*\\\"id\\\":\\\"([^\\\"]+)\\\".*", "$1");
+                String payload = """
+                                {
+                                  "category": "pothole",
+                                  "title": "Pothole near school",
+                                  "description": "A deep pothole in the road",
+                                  "address": "Tahrir St",
+                                  "latitude": 30.044400,
+                                  "longitude": 31.235700,
+                                  "visibility": "public"
+                                }
+                                """;
+                var created = mockMvc.perform(post("/api/reports")
+                                .header("Authorization", "Bearer " + residentToken)
+                                .header("X-Forwarded-For", "10.0.0.40")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(payload))
+                                .andExpect(status().isCreated())
+                                .andReturn();
+                String reportId = created.getResponse().getContentAsString()
+                                .replaceAll(".*\\\"id\\\":\\\"([^\\\"]+)\\\".*", "$1");
 
-            mockMvc.perform(patch("/api/employee/reports/" + reportId + "/status")
-                            .header("Authorization", "Bearer " + employeeToken)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"status\":\"in_progress\"}"))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.status").value("in_progress"));
+                mockMvc.perform(patch("/api/employee/reports/" + reportId + "/status")
+                                .header("Authorization", "Bearer " + employeeToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"status\":\"in_progress\"}"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.status").value("in_progress"));
         }
 
         @Test

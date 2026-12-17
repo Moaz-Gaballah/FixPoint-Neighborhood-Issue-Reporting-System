@@ -67,14 +67,14 @@ describe('EmployeeReportsService', () => {
     expect(firstPhoto).toBe(`${API_ORIGIN}/api/reports/photos/abc.jpg`);
   });
 
-  it('sends strictly { status } to PATCH /api/admin/reports/{id}/status', () => {
+  it('sends strictly { status } to PATCH /api/employee/reports/{id}/status', () => {
     let updatedStatus = '';
 
     service.updateReportStatus('42', 'resolved').subscribe((report) => {
       updatedStatus = report.status;
     });
 
-    const req = httpMock.expectOne(`${API_ORIGIN}/api/admin/reports/42/status`);
+    const req = httpMock.expectOne(`${API_ORIGIN}/api/employee/reports/42/status`);
     expect(req.request.method).toBe('PATCH');
     expect(req.request.body).toEqual({ status: 'resolved' });
     req.flush({

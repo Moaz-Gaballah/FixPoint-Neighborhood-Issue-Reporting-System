@@ -222,13 +222,13 @@ export class EmployeeReportsService {
   }
 
   /**
-   * Updates report status via the live admin endpoint.
+   * Updates report status via the staff endpoint.
    * Sends strictly `{ status }` because backend Jackson rejects unknown properties.
    */
   updateReportStatus(id: string, status: StaffReportStatus): Observable<StaffReport> {
     return this.http
       .patch<BackendReportResponse>(
-        `${this.adminReportsUrl}/${encodeURIComponent(id)}/status`,
+        `${API_ORIGIN}/api/employee/reports/${encodeURIComponent(id)}/status`,
         { status }
       )
       .pipe(
