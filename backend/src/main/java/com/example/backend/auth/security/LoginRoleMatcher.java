@@ -34,8 +34,8 @@ public final class LoginRoleMatcher {
         String normalized = requestedRole.trim().toUpperCase();
         return switch (normalized) {
             case "USER", "RESIDENT" -> actualRole == Role.RESIDENT;
-            case "OPERATOR" -> actualRole == Role.OPERATOR || actualRole == Role.EMPLOYEE || actualRole == Role.ADMIN;
-            case "EMPLOYEE", "STAFF" -> actualRole == Role.EMPLOYEE || actualRole == Role.ADMIN;
+            case "OPERATOR", "EMPLOYEE", "STAFF" ->
+                    actualRole == Role.OPERATOR || actualRole == Role.EMPLOYEE || actualRole == Role.ADMIN;
             case "SYSTEM_ADMIN", "ADMIN" -> actualRole == Role.ADMIN;
             default -> actualRole.name().equalsIgnoreCase(normalized);
         };
