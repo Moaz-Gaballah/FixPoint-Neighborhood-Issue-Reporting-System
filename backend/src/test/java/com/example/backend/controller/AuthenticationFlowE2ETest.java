@@ -1,8 +1,8 @@
 package com.example.backend.controller;
 
-import com.example.backend.model.User;
-import com.example.backend.repository.UserRepository;
-import com.example.backend.service.AuthActionTokenStore;
+import com.example.backend.user.model.User;
+import com.example.backend.user.repository.UserRepository;
+import com.example.backend.auth.service.AuthActionTokenStore;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -188,7 +188,7 @@ class AuthenticationFlowE2ETest {
     @Test
     void passwordResetFlowSendsEmailAndReplacesPasswordWithSingleUseToken() throws Exception {
         User user = new User("Sam Resident", "sam@example.com",
-                passwordEncoder.encode("OldPassword123"), com.example.backend.model.Role.RESIDENT);
+                passwordEncoder.encode("OldPassword123"), com.example.backend.user.model.Role.RESIDENT);
         user.setEmailVerified(true);
         user = userRepository.saveAndFlush(user);
 
@@ -265,7 +265,7 @@ class AuthenticationFlowE2ETest {
                 .andExpect(jsonPath("$.errors.email").exists());
 
         User user = new User("Expired Resident", "expired@example.com", "password-hash",
-                com.example.backend.model.Role.RESIDENT);
+                com.example.backend.user.model.Role.RESIDENT);
         user = userRepository.saveAndFlush(user);
         String expiredHash = hash("short-lived-token");
         tokenStore.store(AuthActionTokenStore.Purpose.EMAIL_VERIFICATION, expiredHash, user.getId(), Duration.ofSeconds(1));

@@ -1,14 +1,24 @@
-# ---- build stage ----
-FROM maven:3.9-eclipse-temurin-21 AS build
-WORKDIR /app
-COPY pom.xml .
-RUN mvn -q dependency:go-offline
-COPY src ./src
-RUN mvn -q package -DskipTests
+# syntax=docker/dockerfile:1
 
-# ---- run stage ----
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /app
+
+COPY mvnw pom.xml ./
+COPY .mvn .mvn
+RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
+
+COPY src src
+RUN ./mvnw package -DskipTests -B
+
+FROM eclipse-temurin:21-jre-alpine AS runtime
+WORKDIR /app
+
+RUN addgroup -S fixpoint && adduser -S fixpoint -G fixpoint \
+    && mkdir -p /app/uploads/reports \
+    && chown -R fixpoint:fixpoint /app
+
 COPY --from=build /app/target/*.jar app.jar
+USER fixpoint
+
 EXPOSE 8080
-ENTRYPOINT ["java","-jar","app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
