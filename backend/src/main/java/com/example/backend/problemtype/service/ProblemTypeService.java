@@ -15,6 +15,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Service for managing problem types (issue categories).
+ * <p>
+ * Handles listing active/all problem types, resolving by slug, and CRUD operations
+ * for admin management of categories.
+ */
 @Service
 public class ProblemTypeService {
 
@@ -36,8 +42,9 @@ public class ProblemTypeService {
     }
 
     /**
-     * List active.
-     * @return the list active result
+     * Lists all active problem types ordered by ID.
+     *
+     * @return a list of {@link ProblemTypeResponse} objects
      */
     public List<ProblemTypeResponse> listActive() {
         return repository.findAllByIsActiveTrueOrderByIdAsc().stream()
@@ -46,8 +53,9 @@ public class ProblemTypeService {
     }
 
     /**
-     * List all.
-     * @return the list all result
+     * Lists all problem types (including inactive) ordered by ID.
+     *
+     * @return a list of all {@link ProblemTypeResponse} objects
      */
     public List<ProblemTypeResponse> listAll() {
         return repository.findAllByOrderByIdAsc().stream()
@@ -56,9 +64,14 @@ public class ProblemTypeService {
     }
 
     /**
-     * Resolve active by slug.
-     * @param rawSlug the raw slug
-     * @return the resolve active by slug result
+     * Resolves an active problem type by its slug.
+     * <p>
+     * Normalizes the slug (lowercase, replaces hyphens with underscores) and applies
+     * known aliases before looking it up.
+     *
+     * @param rawSlug the raw slug string
+     * @return the active {@link ProblemType}
+     * @throws ApiException if the slug is blank, unknown, or inactive
      */
     public ProblemType resolveActiveBySlug(String rawSlug) {
         if (rawSlug == null || rawSlug.isBlank()) {
@@ -75,9 +88,11 @@ public class ProblemTypeService {
     }
 
     /**
-     * Create.
-     * @param request the request
-     * @return the create result
+     * Creates a new problem type.
+     *
+     * @param request the creation request (validated)
+     * @return the created {@link ProblemTypeResponse}
+     * @throws ApiException if a problem type with the same slug already exists
      */
     @Transactional
     public ProblemTypeResponse create(ProblemTypeRequest request) {
@@ -96,10 +111,12 @@ public class ProblemTypeService {
     }
 
     /**
-     * Update.
-     * @param id the id
-     * @param request the request
-     * @return the update result
+     * Updates an existing problem type.
+     *
+     * @param id      the ID of the problem type to update
+     * @param request the update request (validated)
+     * @return the updated {@link ProblemTypeResponse}
+     * @throws ApiException if the problem type is not found or the slug conflicts
      */
     @Transactional
     public ProblemTypeResponse update(Long id, ProblemTypeRequest request) {
@@ -120,9 +137,11 @@ public class ProblemTypeService {
     }
 
     /**
-     * Deactivate.
-     * @param id the id
-     * @return the deactivate result
+     * Deactivates a problem type (soft delete).
+     *
+     * @param id the ID of the problem type to deactivate
+     * @return the deactivated {@link ProblemTypeResponse}
+     * @throws ApiException if the problem type is not found
      */
     @Transactional
     public ProblemTypeResponse deactivate(Long id) {

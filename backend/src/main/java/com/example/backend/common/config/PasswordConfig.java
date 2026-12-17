@@ -16,10 +16,10 @@ public class PasswordConfig {
     /**
      * Creates a bcrypt password encoder bean.
      *
-     * @return a {@link BCryptPasswordEncoder} instance used to encode and match passwords
+     * @return a {@link BCryptPasswordEncoder} instance
      */
     @Bean
-    public PasswordEncoder passwordEncoder(){
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 }

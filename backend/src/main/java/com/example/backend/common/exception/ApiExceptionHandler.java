@@ -1,8 +1,7 @@
 package com.example.backend.common.exception;
 
-import com.example.backend.report.exception.DuplicateReportException;
-
 import com.example.backend.report.dto.NearbyReportResponse;
+import com.example.backend.report.exception.DuplicateReportException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -18,16 +17,22 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Turns exceptions into clean JSON error messages for every controller. */
+/**
+ * Global exception handler for the backend.
+ * <p>
+ * Converts exceptions into consistent JSON {@link ProblemDetail} responses with
+ * appropriate HTTP status codes.
+ */
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     /**
-     * Handle rate limit.
-     * @param exception the exception
-     * @return the handle rate limit result
+     * Handles rate limit exceeded exceptions.
+     *
+     * @param exception the rate limit exception
+     * @return a 429 response with retry-after information
      */
     @ExceptionHandler(RateLimitExceededException.class)
     public ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException exception) {
@@ -39,9 +44,10 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Handle api exception.
-     * @param exception the exception
-     * @return the handle api exception result
+     * Handles general API exceptions.
+     *
+     * @param exception the API exception
+     * @return a ProblemDetail with the exception's status and message
      */
     @ExceptionHandler(ApiException.class)
     public ProblemDetail handleApiException(ApiException exception) {
@@ -49,9 +55,10 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Handle duplicate report.
-     * @param exception the exception
-     * @return the handle duplicate report result
+     * Handles duplicate report exceptions.
+     *
+     * @param exception the duplicate report exception
+     * @return a 409 response with duplicate details
      */
     @ExceptionHandler(DuplicateReportException.class)
     public ProblemDetail handleDuplicateReport(DuplicateReportException exception) {
@@ -66,9 +73,10 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Handle data validation.
-     * @param exception the exception
-     * @return the handle data validation result
+     * Handles validation failures from @Validated request bodies.
+     *
+     * @param exception the validation exception
+     * @return a 400 response with field-level error messages
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleDataValidation(MethodArgumentNotValidException exception) {
@@ -83,9 +91,10 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Handle unreadable body.
-     * @param exception the exception
-     * @return the handle unreadable body result
+     * Handles unreadable or malformed JSON request bodies.
+     *
+     * @param exception the message not readable exception
+     * @return a 400 response
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handleUnreadableBody(HttpMessageNotReadableException exception) {
@@ -95,9 +104,10 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Handle max upload size.
-     * @param exception the exception
-     * @return the handle max upload size result
+     * Handles multipart uploads exceeding the configured size limit.
+     *
+     * @param exception the max upload size exception
+     * @return a 413 response
      */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail handleMaxUploadSize(MaxUploadSizeExceededException exception) {
@@ -106,9 +116,10 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Handle illegal argument.
-     * @param exception the exception
-     * @return the handle illegal argument result
+     * Handles illegal argument exceptions.
+     *
+     * @param exception the illegal argument exception
+     * @return a 400 response
      */
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgument(IllegalArgumentException exception) {
@@ -116,9 +127,10 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Handle unexpected.
-     * @param exception the exception
-     * @return the handle unexpected result
+     * Handles any unexpected exceptions.
+     *
+     * @param exception the unexpected exception
+     * @return a 500 response
      */
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception exception) {

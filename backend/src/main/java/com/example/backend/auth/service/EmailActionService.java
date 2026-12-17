@@ -18,6 +18,12 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 
+/**
+ * Service for email-based actions (verification and password reset).
+ * <p>
+ * Generates secure random tokens, stores their SHA-256 hashes in Redis with a TTL,
+ * and emails the raw token to the user as a clickable link.
+ */
 @Service
 public class EmailActionService {
     private final AuthActionTokenStore tokenStore;
@@ -47,8 +53,11 @@ public class EmailActionService {
     }
 
     /**
-     * Send verification email.
-     * @param user the user
+     * Sends an email verification link to the given user.
+     * <p>
+     * Stores a token in Redis and emails the raw token to the user.
+     *
+     * @param user the user to verify
      */
     public void sendVerificationEmail(User user) {
         String token = storeToken(user, AuthActionTokenStore.Purpose.EMAIL_VERIFICATION, verificationTokenLifetime);
@@ -61,8 +70,11 @@ public class EmailActionService {
     }
 
     /**
-     * Send password reset email.
-     * @param user the user
+     * Sends a password reset link to the given user.
+     * <p>
+     * Stores a token in Redis and emails the raw token to the user.
+     *
+     * @param user the user requesting a password reset
      */
     public void sendPasswordResetEmail(User user) {
         String token = storeToken(user, AuthActionTokenStore.Purpose.PASSWORD_RESET, passwordResetTokenLifetime);
@@ -76,10 +88,15 @@ public class EmailActionService {
     }
 
     /**
-     * Consume token.
-     * @param rawToken the raw token
-     * @param purpose the purpose
-     * @return the consume token result
+     * Consumes an action token and returns the associated user.
+     * <p>
+     * The token is hashed and looked up in Redis. If found, the token is invalidated
+     * (consumed) and the user is returned.
+     *
+     * @param rawToken the raw token from the email link
+     * @param purpose  the token purpose (email verification or password reset)
+     * @return the {@link User} associated with the token
+     * @throws ApiException if the token is invalid or has expired
      */
     public User consumeToken(String rawToken, AuthActionTokenStore.Purpose purpose) {
         String userId = tokenStore.consume(purpose, hash(rawToken));

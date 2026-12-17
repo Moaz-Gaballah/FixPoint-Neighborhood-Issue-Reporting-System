@@ -7,8 +7,18 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.List;
 
+/**
+ * Redis-backed store for single-use action tokens (email verification, password reset).
+ * <p>
+ * Tokens are stored as SHA-256 hashes with a TTL. Lua scripts are used for atomic
+ * store-and-consume operations to prevent race conditions.
+ */
 @Service
 public class AuthActionTokenStore {
+
+    /**
+     * The purpose of an action token.
+     */
     public enum Purpose {
         EMAIL_VERIFICATION("email-verification"),
         PASSWORD_RESET("password-reset");
@@ -20,16 +30,18 @@ public class AuthActionTokenStore {
         }
 
         /**
-         * Token prefix.
-         * @return the token prefix result
+         * Returns the Redis key prefix for token storage.
+         *
+         * @return the token key prefix
          */
         public String tokenPrefix() {
             return "auth:{" + namespace + "}:token:";
         }
 
         /**
-         * User prefix.
-         * @return the user prefix result
+         * Returns the Redis key prefix for user-to-token mapping.
+         *
+         * @return the user key prefix
          */
         public String userPrefix() {
             return "auth:{" + namespace + "}:user:";
@@ -66,11 +78,15 @@ public class AuthActionTokenStore {
     }
 
     /**
-     * Store.
-     * @param purpose the purpose
-     * @param tokenHash the token hash
-     * @param userId the user id
-     * @param lifetime the lifetime
+     * Stores an action token hash for a user with a given lifetime.
+     * <p>
+     * Uses a Lua script for atomicity: any previous token for the same user and purpose
+     * is deleted before storing the new one.
+     *
+     * @param purpose   the token purpose
+     * @param tokenHash the SHA-256 hash of the raw token
+     * @param userId    the ID of the user
+     * @param lifetime  how long the token is valid
      */
     public void store(Purpose purpose, String tokenHash, Long userId, Duration lifetime) {
         redisTemplate.execute(
@@ -83,10 +99,14 @@ public class AuthActionTokenStore {
     }
 
     /**
-     * Consume.
-     * @param purpose the purpose
-     * @param tokenHash the token hash
-     * @return the consume result
+     * Consumes (validates and invalidates) an action token.
+     * <p>
+     * Uses a Lua script for atomicity: the token is deleted on success and the
+     * associated user ID is returned.
+     *
+     * @param purpose   the token purpose
+     * @param tokenHash the SHA-256 hash of the raw token
+     * @return the user ID associated with the token, or null if not found/invalid
      */
     public String consume(Purpose purpose, String tokenHash) {
         return redisTemplate.execute(

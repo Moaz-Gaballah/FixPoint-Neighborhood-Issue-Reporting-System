@@ -5,6 +5,9 @@ import com.example.backend.user.model.User;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Upvote record linking a user (or IP-based voter key) to a report.
+ */
 @Entity
 @Table(
         name = "report_upvotes",

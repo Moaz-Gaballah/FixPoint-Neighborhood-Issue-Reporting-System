@@ -24,6 +24,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
+/**
+ * Service for contact-form submissions.
+ * <p>
+ * Handles submission storage, admin listing, and marking submissions as handled.
+ * Includes a honeypot check to silently ignore bot submissions and sends email
+ * notifications to the configured admin email address.
+ */
 @Service
 public class ContactService {
 
@@ -52,9 +59,13 @@ public class ContactService {
     }
 
     /**
-     * Submit.
-     * @param request the request
-     * @param clientIp the client ip
+     * Submits a new contact message.
+     * <p>
+     * Includes a honeypot check: submissions with a non-blank {@code website} field are
+     * silently ignored (likely bots). Sanitizes all text fields before saving.
+     *
+     * @param request   the contact request
+     * @param clientIp  the client IP address
      */
     @Transactional
     public void submit(ContactRequest request, String clientIp) {
@@ -76,10 +87,11 @@ public class ContactService {
     }
 
     /**
-     * List submissions.
-     * @param handled the handled
-     * @param pageable the pageable
-     * @return the list submissions result
+     * Lists contact submissions, optionally filtered by handled status.
+     *
+     * @param handled  optional filter for handled/unhandled submissions
+     * @param pageable pagination and sorting information
+     * @return a page of {@link ContactSubmissionResponse} objects
      */
     public Page<ContactSubmissionResponse> listSubmissions(Boolean handled, Pageable pageable) {
         Page<ContactSubmission> page = (handled == null)
@@ -89,10 +101,11 @@ public class ContactService {
     }
 
     /**
-     * Mark handled.
-     * @param submissionId the submission id
-     * @param adminUserId the admin user id
-     * @return the mark handled result
+     * Marks a contact submission as handled by an admin user.
+     *
+     * @param submissionId the ID of the submission
+     * @param adminUserId  the ID of the admin user handling it
+     * @return the updated {@link ContactSubmissionResponse}
      */
     @Transactional
     public ContactSubmissionResponse markHandled(Long submissionId, Long adminUserId) {

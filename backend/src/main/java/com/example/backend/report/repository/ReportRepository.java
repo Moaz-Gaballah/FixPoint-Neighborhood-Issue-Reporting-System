@@ -10,14 +10,20 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * Repository for Report entities.
+ * <p>
+ * Provides JPA CRUD operations, specification-based queries, and native PostGIS queries
+ * for nearby report and duplicate detection.
+ */
 public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecificationExecutor<Report> {
 
     List<Report> findByStatusIn(Collection<ReportStatus> statuses);
 
     /**
-     * Authoritative PostGIS duplicate check using ST_DWithin on the geography(Point, 4326) column.
+     * Authoritative PostGIS duplicate check using ST_DWithin on the geography column.
      * Note: ST_MakePoint takes (longitude, latitude).
-     * Uses idx_reports_location_gist and idx_reports_active_type_status.
+     * Uses idx_reports_location_gist and idx_reports_active_type_status indexes.
      */
     @Query(value = """
             SELECT r.id AS id,
@@ -85,8 +91,8 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
     );
 
     /**
-     * Transaction-scoped PostgreSQL advisory lock on (problemTypeId, geohashCellHash) to prevent
-     * concurrent race conditions during duplicate detection & insert.
+     * Transaction-scoped PostgreSQL advisory lock to prevent concurrent duplicate
+     * detection and insert race conditions.
      */
     @Query(value = "SELECT pg_advisory_xact_lock(:key1, :key2)", nativeQuery = true)
     void acquireAdvisoryXactLock(@Param("key1") int key1, @Param("key2") int key2);

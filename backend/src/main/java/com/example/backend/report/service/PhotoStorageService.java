@@ -18,6 +18,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Service for storing and retrieving report photos.
+ * <p>
+ * Validates image type via magic bytes, strips EXIF/GPS/XMP metadata, and writes
+ * sanitized images to the local upload directory.
+ */
 @Service
 public class PhotoStorageService {
 
@@ -31,9 +37,13 @@ public class PhotoStorageService {
     }
 
     /**
-     * Store validated photos.
-     * @param files the files
-     * @return the store validated photos result
+     * Stores validated photos from a multipart file list.
+     * <p>
+     * Validates count, size, image type, and strips metadata before writing to disk.
+     * On failure, any already-stored photos in the batch are cleaned up.
+     *
+     * @param files the uploaded files (may be null or empty)
+     * @return a list of {@link StoredPhoto} records, or an empty list if no files
      */
     public List<StoredPhoto> storeValidatedPhotos(List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
@@ -79,9 +89,12 @@ public class PhotoStorageService {
     }
 
     /**
-     * Read photo bytes.
-     * @param storageKey the storage key
-     * @return the read photo bytes result
+     * Reads the raw bytes of a stored photo.
+     * <p>
+     * Validates the storage key to prevent path traversal attacks.
+     *
+     * @param storageKey the storage key of the photo
+     * @return the photo bytes
      */
     public byte[] readPhotoBytes(String storageKey) {
         if (storageKey == null || storageKey.contains("..") || storageKey.contains("/") || storageKey.contains("\\")) {
@@ -99,9 +112,10 @@ public class PhotoStorageService {
     }
 
     /**
-     * Detect magic bytes.
-     * @param data the data
-     * @return the detect magic bytes result
+     * Detects the image type from magic bytes.
+     *
+     * @param data the raw image bytes
+     * @return the detected {@link DetectedImageType}, or null if unrecognized
      */
     public DetectedImageType detectMagicBytes(byte[] data) {
         if (data == null || data.length < 12) {
@@ -125,8 +139,14 @@ public class PhotoStorageService {
     }
 
     /**
-     * Re-encodes JPEG/PNG via ImageIO (which strips all EXIF/GPS APP1 segments) and strips
-     * EXIF/XMP RIFF chunks from WebP images.
+     * Strips EXIF/GPS/XMP metadata from an image.
+     * <p>
+     * JPEG/PNG are re-encoded via ImageIO (which strips APP1 segments). WebP has
+     * EXIF/XMP RIFF chunks removed directly.
+     *
+     * @param rawBytes the raw image bytes
+     * @param type     the detected image type
+     * @return the sanitized image bytes
      */
     public byte[] stripExifMetadata(byte[] rawBytes, DetectedImageType type) {
         if (type == DetectedImageType.WEBP) {
@@ -200,6 +220,9 @@ public class PhotoStorageService {
         }
     }
 
+    /**
+     * Detected image type with file extension and MIME type.
+     */
     public enum DetectedImageType {
         JPEG(".jpg", "image/jpeg"),
         PNG(".png", "image/png"),
@@ -214,5 +237,12 @@ public class PhotoStorageService {
         }
     }
 
+    /**
+     * Representation of a stored photo.
+     *
+     * @param storageKey the unique storage key
+     * @param contentType the MIME type
+     * @param fileSize    the file size in bytes
+     */
     public record StoredPhoto(String storageKey, String contentType, long fileSize) {}
 }

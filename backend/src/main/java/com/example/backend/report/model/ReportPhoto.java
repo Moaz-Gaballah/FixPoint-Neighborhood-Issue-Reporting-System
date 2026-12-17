@@ -3,6 +3,9 @@ package com.example.backend.report.model;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Photo attached to a report, stored on the local filesystem.
+ */
 @Entity
 @Table(name = "report_photos")
 public class ReportPhoto {

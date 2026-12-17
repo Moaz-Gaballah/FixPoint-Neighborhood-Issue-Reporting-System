@@ -13,6 +13,12 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * Service for rate limiting API requests.
+ * <p>
+ * Uses Redis fixed-window counters with an in-memory fallback when Redis is unavailable.
+ * Returns {@link RateLimitExceededException} (HTTP 429) when the limit is exceeded.
+ */
 @Service
 public class RateLimitService {
 
@@ -26,11 +32,17 @@ public class RateLimitService {
     }
 
     /**
-     * Check rate limit.
-     * @param bucket the bucket
-     * @param key the key
-     * @param maxRequests the max requests
-     * @param window the window
+     * Checks whether a request is within the rate limit for a given bucket and key.
+     * <p>
+     * Increments the Redis counter for the bucket:key pair. If the count exceeds
+     * {@code maxRequests}, throws {@link RateLimitExceededException}. Falls back to
+     * in-memory tracking when Redis is unavailable.
+     *
+     * @param bucket     the rate-limit bucket name
+     * @param key        the identifier to rate-limit by (e.g. client IP)
+     * @param maxRequests the maximum number of requests allowed in the window
+     * @param window     the time window for the limit
+     * @throws RateLimitExceededException if the limit is exceeded
      */
     public void checkRateLimit(String bucket, String key, int maxRequests, Duration window) {
         String redisKey = "fixpoint:ratelimit:" + bucket + ":" + key;

@@ -1,7 +1,6 @@
 package com.example.backend.auth.security;
 
 import com.example.backend.common.security.JwtService;
-
 import com.example.backend.user.model.Role;
 import com.example.backend.user.model.User;
 import com.example.backend.user.service.UserService;
@@ -17,6 +16,12 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.io.IOException;
 import java.util.UUID;
 
+/**
+ * Handles successful OAuth2 authentication (e.g. Google login).
+ * <p>
+ * Creates or retrieves the user, marks email as verified, issues a JWT token, and
+ * redirects to the frontend callback URL.
+ */
 @Component
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
@@ -33,12 +38,6 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
-    /**
-     * On authentication success.
-     * @param request the request
-     * @param response the response
-     * @param authentication the authentication
-     */
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request,
                                         HttpServletResponse response,

@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.*;
 
 /**
- * Request an admin sends to POST /admin/users to create an employee or another admin account.
+ * Request an admin sends to POST /admin/users to create a staff account.
  *
  * @param fullName  the staff member's full name
  * @param email     the staff member's email address
@@ -23,15 +23,6 @@ public record CreateStaffRequest(
         @JsonAlias({"governorate", "governate"}) String governorate,
         @NotNull(message = "Choose a role.") Role role
 ) {
-    /**
-     * Convenience constructor without governorate.
-     *
-     * @param fullName the staff member's full name
-     * @param email    the staff member's email address
-     * @param password the staff member's password
-     * @param phone    the staff member's phone number
-     * @param role     the role to assign (ADMIN or EMPLOYEE)
-     */
     public CreateStaffRequest(String fullName, String email, String password, String phone, Role role) {
         this(fullName, email, password, phone, null, role);
     }

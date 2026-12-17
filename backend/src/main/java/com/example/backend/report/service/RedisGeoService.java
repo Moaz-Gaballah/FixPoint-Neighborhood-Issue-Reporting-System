@@ -20,6 +20,13 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.*;
 
+/**
+ * Service for Redis-based geospatial indexing of active reports.
+ * <p>
+ * Provides fast-path nearby report lookups via Redis GEOSEARCH, distributed cell
+ * locking for duplicate-submission serialization, and startup index rebuilding
+ * from the authoritative database.
+ */
 @Service
 public class RedisGeoService {
 
@@ -36,9 +43,10 @@ public class RedisGeoService {
     }
 
     /**
-     * Geo key.
+     * Builds the Redis GEO key for a problem type.
+     *
      * @param problemTypeSlug the problem type slug
-     * @return the geo key result
+     * @return the Redis key
      */
     public String geoKey(String problemTypeSlug) {
         return GEO_KEY_PREFIX + problemTypeSlug;
@@ -46,7 +54,8 @@ public class RedisGeoService {
 
     /**
      * Rebuilds Redis GEO sets from authoritative database state on startup.
-     * Fails gracefully if Redis is unavailable.
+     * <p>
+     * Fails gracefully if Redis is unavailable; callers fall back to database queries.
      */
     @EventListener(ApplicationReadyEvent.class)
     public void rebuildOnStartup() {
@@ -73,11 +82,14 @@ public class RedisGeoService {
     }
 
     /**
-     * Add active report.
+     * Adds a report to the GEO index for its problem type.
+     * <p>
+     * Failures are logged but not propagated, so the caller can continue without Redis.
+     *
      * @param problemTypeSlug the problem type slug
-     * @param reportId the report id
-     * @param latitude the latitude
-     * @param longitude the longitude
+     * @param reportId        the report ID
+     * @param latitude        the report latitude
+     * @param longitude       the report longitude
      */
     public void addActiveReport(String problemTypeSlug, Long reportId, double latitude, double longitude) {
         try {
@@ -92,9 +104,10 @@ public class RedisGeoService {
     }
 
     /**
-     * Remove report.
+     * Removes a report from the GEO index for its problem type.
+     *
      * @param problemTypeSlug the problem type slug
-     * @param reportId the report id
+     * @param reportId        the report ID
      */
     public void removeReport(String problemTypeSlug, Long reportId) {
         try {
@@ -105,15 +118,22 @@ public class RedisGeoService {
     }
 
     /**
-     * Fast-path Redis GEOSEARCH within radiusMeters.
-     * Returns Optional.empty() when Redis is unavailable so callers fall back to PostGIS/DB.
+     * Performs a fast-path GEOSEARCH for nearby reports within a radius.
+     * <p>
+     * Returns {@link Optional#empty()} when Redis is unavailable so callers fall back
+     * to PostGIS or database queries.
+     *
+     * @param problemTypeSlug the problem type slug
+     * @param latitude        the centre latitude
+     * @param longitude       the centre longitude
+     * @param radiusMeters    the search radius in meters
+     * @return an optional list of {@link GeoMatch} results
      */
     public Optional<List<GeoMatch>> findNearby(
             String problemTypeSlug,
             double latitude,
             double longitude,
-            double radiusMeters
-    ) {
+            double radiusMeters) {
         try {
             GeoResults<RedisGeoCommands.GeoLocation<String>> results = redisTemplate.opsForGeo().radius(
                     geoKey(problemTypeSlug),
@@ -140,8 +160,14 @@ public class RedisGeoService {
     }
 
     /**
-     * Acquires a short-lived SET NX lock on (problemTypeSlug, ~100m grid cell) to serialize
-     * concurrent duplicate submissions. Returns a lock token, or null if lock could not be acquired / Redis down.
+     * Acquires a short-lived distributed lock on a (problem type, grid cell) to serialize
+     * concurrent duplicate submissions.
+     *
+     * @param problemTypeSlug the problem type slug
+     * @param lat             the latitude
+     * @param lng             the longitude
+     * @param ttl             the lock time-to-live
+     * @return a lock handle (key|token), or null if the lock could not be acquired
      */
     public String tryAcquireCellLock(String problemTypeSlug, double lat, double lng, Duration ttl) {
         String cellKey = LOCK_KEY_PREFIX + problemTypeSlug + ":" + Math.round(lat * 1000) + ":" + Math.round(lng * 1000);
@@ -156,8 +182,9 @@ public class RedisGeoService {
     }
 
     /**
-     * Release cell lock.
-     * @param lockHandle the lock handle
+     * Releases a previously acquired cell lock, only if the token still matches.
+     *
+     * @param lockHandle the lock handle returned by {@link #tryAcquireCellLock}
      */
     public void releaseCellLock(String lockHandle) {
         if (lockHandle == null) {
@@ -179,5 +206,11 @@ public class RedisGeoService {
         }
     }
 
+    /**
+     * A geospatial match result containing a report ID and distance.
+     *
+     * @param reportId      the matched report ID
+     * @param distanceMeters the distance from the query point in meters
+     */
     public record GeoMatch(Long reportId, double distanceMeters) {}
 }

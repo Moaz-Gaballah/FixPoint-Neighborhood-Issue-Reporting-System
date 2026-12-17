@@ -8,6 +8,12 @@ import lombok.Setter;
 
 import java.time.Instant;
 
+/**
+ * User entity representing an account in the FixPoint system.
+ * <p>
+ * Supports RESIDENT, EMPLOYEE, and ADMIN roles. Includes account status,
+ * email verification, and last-login tracking.
+ */
 @Entity
 @Table(name = "users")
 @AllArgsConstructor

@@ -36,23 +36,6 @@ public record NearbyReportResponse(
         boolean upvoted,
         boolean ownedByMe
 ) {
-    /**
-     * Constructs a response without the ownedByMe flag (defaults to false).
-     *
-     * @param id            the report ID
-     * @param title         the report title
-     * @param description   the report description
-     * @param address       the report address
-     * @param category      the problem-type category slug
-     * @param status        the frontend status string
-     * @param latitude      the report latitude
-     * @param longitude     the report longitude
-     * @param distanceMeters the distance from the query point in meters
-     * @param upvotes       the number of upvotes
-     * @param imageUrl      the URL of the primary photo
-     * @param images        the list of photo URLs
-     * @param upvoted       whether the current user has upvoted this report
-     */
     public NearbyReportResponse(
             String id,
             String title,
@@ -86,19 +69,6 @@ public record NearbyReportResponse(
         );
     }
 
-    /**
-     * Compact constructor with minimal fields (defaults description, address, images, upvoted, ownedByMe).
-     *
-     * @param id            the report ID
-     * @param title         the report title
-     * @param category      the problem-type category slug
-     * @param status        the frontend status string
-     * @param latitude      the report latitude
-     * @param longitude     the report longitude
-     * @param distanceMeters the distance from the query point in meters
-     * @param upvotes       the number of upvotes
-     * @param imageUrl      the URL of the primary photo
-     */
     public NearbyReportResponse(
             String id,
             String title,

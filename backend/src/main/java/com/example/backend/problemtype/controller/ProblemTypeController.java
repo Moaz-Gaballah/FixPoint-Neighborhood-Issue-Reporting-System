@@ -21,11 +21,6 @@ public class ProblemTypeController {
 
     private final ProblemTypeService problemTypeService;
 
-    /**
-     * Constructs a {@link ProblemTypeController} with its dependency.
-     *
-     * @param problemTypeService service handling problem-type business logic
-     */
     public ProblemTypeController(ProblemTypeService problemTypeService) {
         this.problemTypeService = problemTypeService;
     }

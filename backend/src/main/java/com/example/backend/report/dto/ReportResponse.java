@@ -50,52 +50,18 @@ public record ReportResponse(
         Instant resolvedAt,
         List<ReportNoteResponse> notes
 ) {
-    /**
-     * Maps a {@link Report} entity to a response DTO with default flags.
-     *
-     * @param report    the report entity
-     * @param photoUrls the list of photo URLs
-     * @return a {@link ReportResponse} populated from the entity
-     */
     public static ReportResponse from(Report report, List<String> photoUrls) {
         return from(report, photoUrls, false, false, List.of());
     }
 
-    /**
-     * Maps a {@link Report} entity to a response DTO with an upvoted flag.
-     *
-     * @param report    the report entity
-     * @param photoUrls the list of photo URLs
-     * @param upvoted   whether the current user has upvoted this report
-     * @return a {@link ReportResponse} populated from the entity
-     */
     public static ReportResponse from(Report report, List<String> photoUrls, boolean upvoted) {
         return from(report, photoUrls, upvoted, false, List.of());
     }
 
-    /**
-     * Maps a {@link Report} entity to a response DTO with upvoted and ownedByMe flags.
-     *
-     * @param report    the report entity
-     * @param photoUrls the list of photo URLs
-     * @param upvoted   whether the current user has upvoted this report
-     * @param ownedByMe whether the current user owns this report
-     * @return a {@link ReportResponse} populated from the entity
-     */
     public static ReportResponse from(Report report, List<String> photoUrls, boolean upvoted, boolean ownedByMe) {
         return from(report, photoUrls, upvoted, ownedByMe, List.of());
     }
 
-    /**
-     * Maps a {@link Report} entity to a response DTO with full detail.
-     *
-     * @param report    the report entity
-     * @param photoUrls the list of photo URLs
-     * @param upvoted   whether the current user has upvoted this report
-     * @param ownedByMe whether the current user owns this report
-     * @param notes     the staff notes on the report
-     * @return a {@link ReportResponse} populated from the entity
-     */
     public static ReportResponse from(
             Report report,
             List<String> photoUrls,

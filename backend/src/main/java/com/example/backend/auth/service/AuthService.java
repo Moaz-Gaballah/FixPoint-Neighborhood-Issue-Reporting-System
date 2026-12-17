@@ -20,6 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+/**
+ * Service for authentication operations.
+ * <p>
+ * Handles user registration, email verification, password reset requests and execution,
+ * login, and current-user lookup. Uses a fake hash for non-existent users during login
+ * to prevent timing attacks.
+ */
 @Service
 public class AuthService {
     private final PasswordEncoder passwordEncoder;
@@ -49,9 +56,13 @@ public class AuthService {
     }
 
     /**
-     * Register.
-     * @param request the request
-     * @return the register result
+     * Registers a new resident user account.
+     * <p>
+     * If an inactive, unverified account already exists for the email, a verification
+     * email is resent. Otherwise a new user is created with the RESIDENT role.
+     *
+     * @param request the registration request (validated)
+     * @return a {@link MessageResponse} indicating the result
      */
     @Transactional
     public MessageResponse register(RegisterRequest request) {
@@ -72,9 +83,14 @@ public class AuthService {
     }
 
     /**
-     * Verify email.
-     * @param token the token
-     * @return the verify email result
+     * Verifies a user's email using a verification token.
+     * <p>
+     * The token is consumed (invalidated) from the token store. If the user's email is
+     * not yet verified, it is marked as verified.
+     *
+     * @param token the email verification token
+     * @return a {@link MessageResponse} indicating the result
+     * @throws ApiException if the token is invalid or expired
      */
     @Transactional
     public MessageResponse verifyEmail(String token) {
@@ -87,9 +103,12 @@ public class AuthService {
     }
 
     /**
-     * Resend verification.
-     * @param email the email
-     * @return the resend verification result
+     * Resends the email verification link to an unverified user.
+     * <p>
+     * Only sends if an active, unverified account exists for the given email.
+     *
+     * @param email the email address
+     * @return a {@link MessageResponse} indicating the result
      */
     @Transactional
     public MessageResponse resendVerification(String email) {
@@ -100,9 +119,12 @@ public class AuthService {
     }
 
     /**
-     * Request password reset.
-     * @param email the email
-     * @return the request password reset result
+     * Initiates a password reset for the given email address.
+     * <p>
+     * Only sends if an active account exists for the given email.
+     *
+     * @param email the email address
+     * @return a {@link MessageResponse} indicating the result
      */
     @Transactional
     public MessageResponse requestPasswordReset(String email) {
@@ -113,9 +135,13 @@ public class AuthService {
     }
 
     /**
-     * Reset password.
-     * @param request the request
-     * @return the reset password result
+     * Resets a user's password using a password-reset token.
+     * <p>
+     * The token is consumed from the token store. The user must be active.
+     *
+     * @param request the reset-password request containing the token and new password
+     * @return a {@link MessageResponse} indicating the result
+     * @throws ApiException if the token is invalid/expired or the account is inactive
      */
     @Transactional
     public MessageResponse resetPassword(ResetPasswordRequest request) {
@@ -129,9 +155,11 @@ public class AuthService {
     }
 
     /**
-     * Get current user.
-     * @param userId the user id
-     * @return the get current user result
+     * Retrieves the profile of the currently authenticated user.
+     *
+     * @param userId the user ID from the JWT token subject
+     * @return the {@link UserResponse} for the user
+     * @throws ApiException if the user ID is invalid or the user does not exist
      */
     public UserResponse getCurrentUser(String userId) {
         try {
@@ -142,9 +170,15 @@ public class AuthService {
     }
 
     /**
-     * Login.
-     * @param request the request
-     * @return the login result
+     * Authenticates a user and issues a JWT token.
+     * <p>
+     * Uses a fake hash for non-existent users to prevent timing attacks. Checks that the
+     * user is active, email-verified, and (if a role was requested) has access to that role.
+     *
+     * @param request the login request (validated)
+     * @return an {@link AuthResponse} containing the access token and user info
+     * @throws ApiException if credentials are invalid, account is inactive, email is unverified,
+     *                      or the requested role is not authorized
      */
     public AuthResponse login(LoginRequest request) {
         User user = userService.findByEmail(request.email()).orElse(null);

@@ -19,12 +19,6 @@ public record ReportNoteResponse(
         String authorName,
         Instant createdAt
 ) {
-    /**
-     * Maps a {@link ReportNote} entity to a response DTO.
-     *
-     * @param n the report note entity
-     * @return a {@link ReportNoteResponse} populated from the entity
-     */
     public static ReportNoteResponse from(ReportNote n) {
         return new ReportNoteResponse(
                 n.getId(),

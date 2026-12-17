@@ -4,12 +4,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
+/**
+ * Sanitizes user input to prevent XSS and extracts client IP addresses.
+ */
 @Component
 public class InputSanitizer {
 
     /**
      * Trims, strips ASCII control characters (except newlines/tabs), and HTML-escapes
      * text so stored values cannot execute XSS in admin views.
+     *
+     * @param input the raw input text
+     * @return the sanitized text, or null if input is null
      */
     public String sanitizeText(String input) {
         if (input == null) {
@@ -22,9 +28,13 @@ public class InputSanitizer {
     }
 
     /**
-     * Extract client ip.
-     * @param request the request
-     * @return the extract client ip result
+     * Extracts the client IP address from an HTTP request.
+     * <p>
+     * Checks the {@code X-Forwarded-For} header first, falling back to
+     * {@code HttpServletRequest.getRemoteAddr()}.
+     *
+     * @param request the HTTP request
+     * @return the client IP address, or "unknown" if it cannot be determined
      */
     public String extractClientIp(HttpServletRequest request) {
         if (request == null) {

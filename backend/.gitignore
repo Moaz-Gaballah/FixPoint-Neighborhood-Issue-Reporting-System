@@ -34,3 +34,7 @@ build/
 
 # Environment variables
 .env
+
+# Runtime artifacts
+uploads/
+*.rdb

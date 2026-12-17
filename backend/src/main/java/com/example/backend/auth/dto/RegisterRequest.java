@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.*;
 
 /**
- * Request the app sends to POST /auth/register to create a new resident account.
+ * Request to register a new resident account.
  *
  * @param fullName   the user's full name
  * @param email      the user's email address
@@ -41,14 +41,6 @@ public record RegisterRequest(
         governorate = governorate == null || governorate.isBlank() ? null : governorate.trim();
     }
 
-    /**
-     * Constructs a registration request without governorate.
-     *
-     * @param fullName the user's full name
-     * @param email    the user's email address
-     * @param password the user's password
-     * @param phone    the user's phone number
-     */
     public RegisterRequest(String fullName, String email, String password, String phone) {
         this(fullName, email, password, phone, null);
     }
