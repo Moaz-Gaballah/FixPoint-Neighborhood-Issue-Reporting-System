@@ -54,7 +54,7 @@ describe('Signup', () => {
   });
 
   it('should delegate Google signup to AuthService', () => {
-    const googleSpy = vi.spyOn(authService, 'loginWithGoogle').mockImplementation(() => {});
+    const googleSpy = vi.spyOn(authService, 'loginWithGoogle').mockResolvedValue(undefined);
     const googleButton = Array.from(compiled.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Continue with Google')
     );

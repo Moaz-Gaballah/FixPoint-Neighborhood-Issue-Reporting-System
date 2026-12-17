@@ -11,11 +11,12 @@ import {
   statusMarkerColor
 } from '../../../core/services/employee-reports.service';
 import { StaffHeaderComponent } from '../../../shared/components/staff-header/staff-header';
+import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 
 @Component({
   selector: 'app-employee-activity',
   standalone: true,
-  imports: [RouterLink, StaffHeaderComponent],
+  imports: [RouterLink, StaffHeaderComponent, ErrorStateComponent],
   templateUrl: './employee-activity.html'
 })
 export class EmployeeActivityComponent implements OnInit {

@@ -8,6 +8,7 @@ import {
   ProblemTypeItem
 } from '../../../core/services/employee-reports.service';
 import { StaffHeaderComponent } from '../../../shared/components/staff-header/staff-header';
+import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 
 type ActiveFilter = 'all' | 'active' | 'inactive';
 
@@ -48,7 +49,7 @@ export const ICON_CHOICES: readonly { value: string; label: string }[] = [
 @Component({
   selector: 'app-admin-issue-types',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, StaffHeaderComponent],
+  imports: [FormsModule, ReactiveFormsModule, StaffHeaderComponent, ErrorStateComponent],
   templateUrl: './admin-issue-types.html',
   host: {
     '(document:keydown.escape)': 'closeModal()'

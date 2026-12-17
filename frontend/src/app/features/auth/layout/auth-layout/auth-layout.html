@@ -63,9 +63,9 @@
   <!-- ── Right: auth form panel ── -->
   <main class="flex h-auto min-h-screen min-w-0 flex-1 flex-col bg-surface lg:h-screen lg:min-h-0 lg:overflow-y-auto">
 
-    <header class="flex w-full items-center justify-between px-6 pt-6 sm:px-10 lg:justify-end lg:px-0 lg:pr-8 lg:pt-8">
+    <header class="flex w-full items-center justify-between px-6 pt-6 sm:px-10 lg:hidden">
       <!-- Mobile logo -->
-      <div class="flex items-center gap-2.5 lg:hidden">
+      <div class="flex items-center gap-2.5">
         <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white">
           <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round"
@@ -75,15 +75,6 @@
         </span>
         <span class="text-xl font-bold tracking-tight text-ink">fixpoint</span>
       </div>
-      <!-- Explore map link -->
-      <a routerLink="/map"
-        class="inline-flex min-h-[44px] items-center gap-1 rounded text-sm font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-        <span class="lg:hidden">Explore map</span>
-        <span class="hidden lg:inline">Explore the map</span>
-        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
-        </svg>
-      </a>
     </header>
 
     <div class="mx-auto flex w-full min-w-0 max-w-[440px] flex-1 flex-col justify-center px-6 py-8 sm:px-0">

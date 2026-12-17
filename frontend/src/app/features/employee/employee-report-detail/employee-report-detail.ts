@@ -30,6 +30,7 @@ import {
 import { StaffHeaderComponent } from '../../../shared/components/staff-header/staff-header';
 import { ProtectedPhotoComponent } from '../../../shared/components/protected-photo/protected-photo';
 import { PhotoLightboxComponent } from '../../../shared/components/photo-lightbox/photo-lightbox';
+import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 
 @Component({
   selector: 'app-employee-report-detail',
@@ -39,7 +40,8 @@ import { PhotoLightboxComponent } from '../../../shared/components/photo-lightbo
     RouterLink,
     StaffHeaderComponent,
     ProtectedPhotoComponent,
-    PhotoLightboxComponent
+    PhotoLightboxComponent,
+    ErrorStateComponent
   ],
   templateUrl: './employee-report-detail.html'
 })

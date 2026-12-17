@@ -199,10 +199,20 @@ export const routes: Routes = [
     title: 'Contact Us · Fixpoint'
   },
 
-  // Wildcard route - redirect to entry handler
+  // Error & Not-Found routes
+  {
+    path: 'error',
+    loadComponent: () =>
+      import('./features/error/error-page').then((m) => m.ErrorPageComponent),
+    title: 'Something went wrong · Fixpoint'
+  },
+
+  // Wildcard route - render meaningful 404 error page
   {
     path: '**',
-    canActivate: [entryRedirectGuard],
-    children: []
+    loadComponent: () =>
+      import('./features/error/error-page').then((m) => m.ErrorPageComponent),
+    data: { statusCode: 404 },
+    title: 'Page not found · Fixpoint'
   }
 ];

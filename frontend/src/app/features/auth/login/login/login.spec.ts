@@ -293,7 +293,7 @@ describe('LoginComponent', () => {
     });
 
     it('should delegate Google login to AuthService', () => {
-      const googleSpy = vi.spyOn(authService, 'loginWithGoogle').mockImplementation(() => {});
+      const googleSpy = vi.spyOn(authService, 'loginWithGoogle').mockResolvedValue(undefined);
       component.onGoogleLogin();
       expect(googleSpy).toHaveBeenCalled();
     });

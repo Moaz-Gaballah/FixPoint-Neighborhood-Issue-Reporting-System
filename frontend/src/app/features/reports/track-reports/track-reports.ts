@@ -7,9 +7,9 @@ import {
   ReportStatus,
   ReportsService
 } from '../../../core/services/reports.service';
-import { AnimateOnScrollDirective } from '../../../shared/directives/animate-on-scroll.directive';
 import { ReportsFooterComponent } from '../components/reports-footer/reports-footer';
 import { ReportsHeaderComponent } from '../components/reports-header/reports-header';
+import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
 
 export type StatusFilter = 'all' | ReportStatus;
 
@@ -21,7 +21,7 @@ export type StatusFilter = 'all' | ReportStatus;
     RouterLink,
     ReportsHeaderComponent,
     ReportsFooterComponent,
-    AnimateOnScrollDirective
+    ErrorStateComponent
   ],
   templateUrl: './track-reports.html'
 })

@@ -41,16 +41,6 @@
     </div>
 
     <div class="flex shrink-0 items-center gap-3 lg:gap-5">
-      <a
-        routerLink="/map"
-        class="hidden items-center gap-1 whitespace-nowrap text-sm font-semibold text-primary underline underline-offset-4 transition-colors duration-150 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 md:inline-flex lg:text-[15px]"
-      >
-        <span>Explore the map</span>
-        <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
-        </svg>
-      </a>
-
       @if (currentUser(); as user) {
         <div class="relative">
           <button
@@ -159,23 +149,11 @@
 
   <!-- Mobile secondary bar -->
   <div class="flex items-center justify-between border-t border-border px-5 py-2.5 text-sm md:hidden">
-    @if (activePage === 'new') {
-      <a routerLink="/dashboard/reports" class="font-medium text-ink-secondary transition-colors hover:text-primary">
-        Track my reports
-      </a>
-    } @else {
-      <a routerLink="/reports/new" class="font-medium text-ink-secondary transition-colors hover:text-primary">
-        Report an issue
-      </a>
-    }
-    <a
-      routerLink="/map"
-      class="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-4 transition-colors hover:text-primary-hover"
-    >
-      <span>Explore the map</span>
-      <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
-      </svg>
+    <a routerLink="/reports/new" class="font-medium text-ink-secondary transition-colors hover:text-primary">
+      Report an issue
+    </a>
+    <a routerLink="/dashboard/reports" class="font-medium text-ink-secondary transition-colors hover:text-primary">
+      Track my reports
     </a>
   </div>
 </nav>

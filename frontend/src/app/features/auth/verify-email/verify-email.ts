@@ -13,13 +13,22 @@ import { AuthService } from '../../../core/services/auth';
     <section class="text-center">
       <h2 class="text-2xl font-bold text-ink">Verify your email</h2>
       @if (isVerifying()) {
-        <p role="status" class="mt-4 text-sm text-ink-secondary">Verifying your email address...</p>
+        <div role="status" class="mt-4 flex flex-col items-center gap-3 text-sm text-ink-secondary">
+          <svg class="h-6 w-6 animate-spin text-primary" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <span>Verifying your email address...</span>
+        </div>
       } @else if (message()) {
-        <p role="status" class="mt-4 text-sm text-primary">{{ message() }}</p>
+        <p role="status" class="mt-4 rounded-xl border border-primary-border bg-primary-tint px-4 py-3 text-sm font-medium text-primary">{{ message() }}</p>
       } @else if (errorMessage()) {
-        <p role="alert" class="mt-4 text-sm text-danger">{{ errorMessage() }}</p>
+        <p role="alert" class="mt-4 rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm font-medium text-danger">{{ errorMessage() }}</p>
       }
-      <a routerLink="/login" class="mt-6 inline-block font-semibold text-primary underline underline-offset-2">
+      <a
+        routerLink="/login"
+        class="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-primary-hover active:scale-[0.98]"
+      >
         Continue to log in
       </a>
     </section>

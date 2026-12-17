@@ -5,8 +5,7 @@
     <!-- Page header -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Government administration</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">City overview</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">City overview</h1>
         <p class="mt-1 text-sm text-ink-secondary">
           Live operational metrics computed directly from Fixpoint reports, issue types, and resident messages.
         </p>
@@ -17,7 +16,7 @@
           type="button"
           (click)="exportReportsCsv()"
           [disabled]="loading() || reports().length === 0"
-          class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+          class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-all duration-150 hover:bg-surface-muted active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <svg class="h-4 w-4 text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -29,7 +28,7 @@
           type="button"
           (click)="loadOverview()"
           [disabled]="loading()"
-          class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
+          class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-all duration-150 hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60"
         >
           <span>Refresh</span>
         </button>
@@ -43,21 +42,16 @@
     }
 
     @if (errorMessage(); as error) {
-      <div
-        role="alert"
-        class="mt-6 flex flex-col gap-3 rounded-2xl border border-danger-border bg-danger-bg p-5 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <p class="font-semibold text-danger">Could not load admin overview</p>
-          <p class="mt-1 text-sm text-ink-secondary">{{ error }}</p>
-        </div>
-        <button
-          type="button"
-          (click)="loadOverview()"
-          class="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-danger-border bg-surface px-4 py-2 text-sm font-semibold text-danger"
-        >
-          Try again
-        </button>
+      <div class="mt-6">
+        <app-error-state
+          [statusCode]="500"
+          title="Could not load admin overview"
+          [message]="error"
+          [compact]="true"
+          [showHome]="false"
+          [showContact]="false"
+          (retry)="loadOverview()"
+        />
       </div>
     }
 
@@ -72,7 +66,7 @@
       <section aria-label="Key metrics" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-border bg-surface p-5 shadow-sm">
           <p class="text-sm font-medium text-ink-muted">Total reports</p>
-          <p class="mt-2 text-3xl font-bold text-ink">{{ metrics().total }}</p>
+          <p class="mt-2 text-3xl font-bold tabular-nums text-ink">{{ metrics().total }}</p>
           <p class="mt-2 text-xs text-ink-secondary">
             Across {{ metrics().activeTypes }} active issue type{{ metrics().activeTypes === 1 ? '' : 's' }}
           </p>
@@ -80,7 +74,7 @@
 
         <div class="rounded-2xl border border-border bg-surface p-5 shadow-sm">
           <p class="text-sm font-medium text-ink-muted">Open &amp; in progress</p>
-          <p class="mt-2 text-3xl font-bold text-warning">{{ metrics().openTotal }}</p>
+          <p class="mt-2 text-3xl font-bold tabular-nums text-warning">{{ metrics().openTotal }}</p>
           <p class="mt-2 text-xs text-ink-secondary">
             {{ metrics().received }} received · {{ metrics().inProgress }} in progress
           </p>
