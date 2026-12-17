@@ -10,6 +10,8 @@ import {
   signal
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { isStaffRole } from '../../../core/guards/role.guard';
+import { AuthService } from '../../../core/services/auth';
 import {
   IssueCategory,
   NearbyDuplicate,
@@ -51,6 +53,9 @@ const KEY_STEP = 0.0001; // ~11 m per arrow key press
 })
 export class ReportIssueComponent implements OnDestroy {
   constructor() {
+    if (this.isStaff()) {
+      void this.router.navigate(['/employee']);
+    }
     effect((onCleanup) => {
       const cat = this.category();
       const lat = this.latitude();
@@ -65,6 +70,8 @@ export class ReportIssueComponent implements OnDestroy {
 
   readonly reportsService = inject(ReportsService);
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  readonly isStaff = computed(() => isStaffRole(this.authService.currentUser()?.role));
 
   @ViewChild('titleInput') private titleInput?: ElementRef<HTMLInputElement>;
   @ViewChild('descriptionInput') private descriptionInput?: ElementRef<HTMLTextAreaElement>;
@@ -357,7 +364,10 @@ export class ReportIssueComponent implements OnDestroy {
   }
 
   onSubmit(): void {
-    if (this.isSubmitting()) return;
+    if (this.isStaff() || this.isSubmitting()) {
+      if (this.isStaff()) void this.router.navigate(['/employee']);
+      return;
+    }
 
     this.submitError.set(null);
     this.submittedOnce.set(true);

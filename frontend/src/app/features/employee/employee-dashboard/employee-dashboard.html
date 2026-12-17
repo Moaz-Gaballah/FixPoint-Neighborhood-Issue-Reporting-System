@@ -373,7 +373,7 @@
 
               <!-- Status update controls -->
               <div class="mt-5 border-t border-border pt-5">
-                @if (isAdmin()) {
+                @if (isStaff()) {
                   <label for="quick-status-select" class="block text-sm font-semibold text-ink">
                     Update status
                   </label>
@@ -411,10 +411,8 @@
                   }
                 } @else {
                   <div class="rounded-xl border border-border bg-surface-muted p-3.5 text-sm text-ink-secondary">
-                    <p class="font-semibold text-ink">Status changes require admin approval</p>
-                    <p class="mt-1">
-                      Employee status transitions will enable automatically once the dedicated employee status endpoint is deployed.
-                    </p>
+                    <p class="font-semibold text-ink">Status updates are unavailable</p>
+                    <p class="mt-1">Sign in with a staff account to update this report.</p>
                   </div>
                 }
               </div>

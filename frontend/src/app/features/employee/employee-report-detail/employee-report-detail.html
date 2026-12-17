@@ -177,7 +177,7 @@
           <section class="rounded-2xl border border-border bg-surface p-6">
             <h2 class="text-lg font-bold text-ink">Update this report</h2>
 
-            @if (isAdmin()) {
+            @if (isStaff()) {
               <div class="mt-4 space-y-4">
                 <div>
                   <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Status</p>
@@ -253,10 +253,8 @@
               </div>
             } @else {
               <div class="mt-3 rounded-xl border border-border bg-surface-muted p-4 text-sm text-ink-secondary">
-                <p class="font-semibold text-ink">Read-only for city employees right now</p>
-                <p class="mt-1">
-                  Status updates currently require a Government Admin session until the dedicated employee status API is enabled.
-                </p>
+                <p class="font-semibold text-ink">Status updates are unavailable</p>
+                <p class="mt-1">Sign in with a staff account to update this report.</p>
               </div>
             }
           </section>

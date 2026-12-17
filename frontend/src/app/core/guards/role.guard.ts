@@ -10,7 +10,7 @@ export function normalizeRole(raw: string | null | undefined): CanonicalRole {
   if (value === 'ADMIN' || value === 'SYSTEM_ADMIN' || value === 'ROLE_ADMIN') {
     return 'ADMIN';
   }
-  if (value === 'EMPLOYEE' || value === 'OPERATOR' || value === 'ROLE_EMPLOYEE') {
+  if (value === 'EMPLOYEE' || value === 'STAFF' || value === 'OPERATOR' || value === 'ROLE_EMPLOYEE' || value === 'ROLE_OPERATOR') {
     return 'EMPLOYEE';
   }
   return 'RESIDENT';
@@ -69,3 +69,20 @@ export function roleGuard(allowedRoles: readonly CanonicalRole[]): CanActivateFn
     });
   };
 }
+
+/** Keeps resident-only actions out of staff areas while returning staff to their workspace. */
+export const residentGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.getToken()) {
+    return router.createUrlTree(['/login'], {
+      queryParams: { returnUrl: state.url }
+    });
+  }
+
+  const role = normalizeRole(auth.currentUser()?.role);
+  return role === 'RESIDENT'
+    ? true
+    : router.createUrlTree([getDefaultRouteForRole(role)]);
+};

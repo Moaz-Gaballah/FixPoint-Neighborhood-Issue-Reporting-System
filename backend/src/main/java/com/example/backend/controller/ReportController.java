@@ -209,7 +209,7 @@ public class ReportController {
                 .body(bytes);
     }
 
-    @PatchMapping("/api/admin/reports/{id}/status")
+    @PatchMapping({"/api/admin/reports/{id}/status", "/api/employee/reports/{id}/status"})
     public ReportResponse updateStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateReportStatusRequest request) {

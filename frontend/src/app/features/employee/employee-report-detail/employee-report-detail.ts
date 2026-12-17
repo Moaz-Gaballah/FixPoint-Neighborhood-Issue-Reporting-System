@@ -78,7 +78,10 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
   readonly lightboxOpen = signal<boolean>(false);
   readonly lightboxIndex = signal<number>(0);
 
-  readonly isAdmin = computed(() => normalizeRole(this.authService.currentUser()?.role) === 'ADMIN');
+  readonly isStaff = computed(() => {
+    const role = normalizeRole(this.authService.currentUser()?.role);
+    return role === 'ADMIN' || role === 'EMPLOYEE';
+  });
 
   readonly changeHistory = computed(() => {
     const item = this.report();
@@ -170,7 +173,7 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
 
   saveStatus(): void {
     const current = this.report();
-    if (!current || !this.isAdmin() || this.updatingStatus()) {
+    if (!current || !this.isStaff() || this.updatingStatus()) {
       return;
     }
     const nextStatus = this.draftStatus();
