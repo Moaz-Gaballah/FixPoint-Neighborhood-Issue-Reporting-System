@@ -127,7 +127,7 @@ describe('EmployeeDashboardComponent', () => {
     component.draftStatus.set('resolved');
     component.saveStatusUpdate();
 
-    const patchReq = httpMock.expectOne(`${API_ORIGIN}/api/admin/reports/101/status`);
+    const patchReq = httpMock.expectOne(`${API_ORIGIN}/api/employee/reports/101/status`);
     expect(patchReq.request.method).toBe('PATCH');
     expect(patchReq.request.body).toEqual({ status: 'resolved' });
     patchReq.flush({ ...sampleReports[0], status: 'resolved' });
@@ -137,7 +137,7 @@ describe('EmployeeDashboardComponent', () => {
     expect(component.statusFeedback()?.type).toBe('success');
   });
 
-  it('shows a read-only notice for EMPLOYEE accounts without firing forbidden PATCH calls', () => {
+  it('allows EMPLOYEE accounts to update report status', () => {
     userSignal.set({
       id: 2,
       email: 'staff@city.gov.eg',
@@ -148,11 +148,15 @@ describe('EmployeeDashboardComponent', () => {
     flushInitialLoad();
 
     expect(component.isAdmin()).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('Status changes require admin approval');
+    expect(component.isStaff()).toBe(true);
 
     component.draftStatus.set('resolved');
     component.saveStatusUpdate();
-    httpMock.expectNone(`${API_ORIGIN}/api/admin/reports/101/status`);
+    const patchReq = httpMock.expectOne(`${API_ORIGIN}/api/employee/reports/101/status`);
+    expect(patchReq.request.method).toBe('PATCH');
+    patchReq.flush({ ...sampleReports[0], status: 'resolved' });
+    fixture.detectChanges();
+    expect(component.reports().find((r) => r.id === '101')?.status).toBe('resolved');
   });
 
   it('displays an accessible error alert when loading fails', () => {

@@ -1,26 +1,26 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   /* Brand & Accent */
-  --color-primary: #16533f;
-  --color-primary-hover: #124333;
-  --color-primary-active: #0e3528;
-  --color-primary-tint: #eef5f1;
-  --color-primary-border: #c5dad0;
+  --color-primary: #17634f;
+  --color-primary-hover: #124f3f;
+  --color-primary-active: #103d31;
+  --color-primary-tint: #eaf3ee;
+  --color-primary-border: #c1d8cc;
 
   /* Neutrals */
-  --color-canvas: #f8faf9;
+  --color-canvas: #f8f8f4;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f4f2;
-  --color-border: #d4ded7;
-  --color-border-strong: #9baea2;
+  --color-surface-muted: #f0f2ec;
+  --color-border: #d9ded5;
+  --color-border-strong: #a1aea2;
 
   /* Typography */
-  --color-ink: #111d17;
-  --color-ink-secondary: #405349;
-  --color-ink-muted: #5c7065;
+  --color-ink: #17231d;
+  --color-ink-secondary: #43534a;
+  --color-ink-muted: #5d6d63;
 
   /* Semantics */
   --color-danger: #b91c1c;

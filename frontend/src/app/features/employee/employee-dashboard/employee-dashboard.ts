@@ -76,6 +76,10 @@ export class EmployeeDashboardComponent implements OnInit {
   readonly lightboxPrivate = signal<boolean>(false);
 
   readonly isAdmin = computed(() => normalizeRole(this.authService.currentUser()?.role) === 'ADMIN');
+  readonly isStaff = computed(() => {
+    const role = normalizeRole(this.authService.currentUser()?.role);
+    return role === 'ADMIN' || role === 'EMPLOYEE';
+  });
 
   readonly kpis = computed(() => {
     const list = this.reports();
@@ -223,7 +227,7 @@ export class EmployeeDashboardComponent implements OnInit {
 
   saveStatusUpdate(): void {
     const report = this.selectedReport();
-    if (!report || !this.isAdmin() || this.updatingStatus()) {
+    if (!report || !this.isStaff() || this.updatingStatus()) {
       return;
     }
 

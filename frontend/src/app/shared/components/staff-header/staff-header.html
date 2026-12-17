@@ -5,7 +5,7 @@
   Skip to main content
 </a>
 
-<nav aria-label="Staff navigation" class="sticky top-0 z-50 border-b border-border bg-surface">
+<nav aria-label="Staff navigation" class="sticky top-0 z-[1000] border-b border-border bg-surface">
   <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10">
     <div class="flex min-w-0 items-center gap-4 lg:gap-8">
       <a
@@ -90,7 +90,7 @@
             <div
               role="menu"
               aria-label="Account menu"
-              class="absolute right-0 mt-2 w-64 rounded-xl border border-border bg-surface p-2 shadow-md"
+              class="absolute right-0 z-[1001] mt-2 w-64 rounded-xl border border-border bg-surface p-2 shadow-md"
             >
               <div class="border-b border-border px-3 py-2.5">
                 <p class="truncate text-sm font-semibold text-ink">{{ user.fullName || 'Staff member' }}</p>
@@ -125,14 +125,6 @@
                     Admin overview
                   </a>
                 }
-                <a
-                  routerLink="/landing"
-                  role="menuitem"
-                  (click)="closeUserMenu()"
-                  class="flex min-h-[44px] w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
-                >
-                  Resident home
-                </a>
                 <button
                   type="button"
                   role="menuitem"

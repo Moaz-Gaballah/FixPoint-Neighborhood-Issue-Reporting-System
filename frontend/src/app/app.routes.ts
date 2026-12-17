@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, entryRedirectGuard } from './core/guards/auth.guard';
-import { roleGuard } from './core/guards/role.guard';
+import { residentGuard, roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -21,7 +21,7 @@ export const routes: Routes = [
   // Reports UI - dedicated components
   {
     path: 'reports/new',
-    canActivate: [authGuard],
+    canActivate: [residentGuard],
     loadComponent: () =>
       import('./features/reports/report-issue/report-issue').then((m) => m.ReportIssueComponent),
     title: 'Report an Issue · Fixpoint'

@@ -88,7 +88,7 @@ describe('EmployeeReportDetailComponent', () => {
     component.draftStatus.set('in_progress');
     component.saveStatus();
 
-    const patchReq = httpMock.expectOne(`${API_ORIGIN}/api/admin/reports/55/status`);
+    const patchReq = httpMock.expectOne(`${API_ORIGIN}/api/employee/reports/55/status`);
     expect(patchReq.request.body).toEqual({ status: 'in_progress' });
     patchReq.flush({
       id: '55',
