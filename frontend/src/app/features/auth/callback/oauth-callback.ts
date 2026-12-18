@@ -41,6 +41,7 @@ export class OAuthCallbackComponent implements OnInit {
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
     const token = params.get('token');
+    const refreshToken = params.get('refreshToken');
     const error = params.get('error');
 
     if (error) {
@@ -56,7 +57,7 @@ export class OAuthCallbackComponent implements OnInit {
 
     if (token) {
       try {
-        this.authService.handleOAuthToken(token);
+        this.authService.handleOAuthToken(token, refreshToken ?? undefined);
       } catch {
         this.errorMessage.set('Invalid authentication token received from provider.');
         return;

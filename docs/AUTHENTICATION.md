@@ -1,14 +1,14 @@
-# Authentication: email verification and password reset
+# Authentication: access tokens, email verification, and password reset
 
-This branch finishes local signup and password recovery for Fixpoint. A new resident confirms their email before they can log in, and an existing resident can replace a forgotten password from a link in their inbox. Both links are one-time Redis tokens. The Angular screens and the Spring API share the same flow.
+Fixpoint signs users in with a short-lived JWT access token and a long-lived rotating refresh token. A new resident also confirms their email before they can log in, and an existing resident can replace a forgotten password from a link in their inbox. Verification and reset links are one-time Redis tokens; refresh tokens are hashed and stored in Redis as well. The Angular screens and the Spring API share the same flow.
 
 ## What a resident does
 
 1. **Sign up** at `/signup`. The API creates the account with `emailVerified = false` and sends a verification email. The page stays on signup and shows “Check your inbox to verify your email,” with a button to resend the link. Signup does not log the user in.
 2. **Open the verification link.** It lands on `/verify-email?token=...`. The page posts the token to the API. On success, the account is marked verified and the user can continue to login.
-3. **Log in** at `/login`. An unverified account is rejected with “Verify your email before logging in.” A verified account receives the usual JWT.
+3. **Log in** at `/login`. An unverified account is rejected with “Verify your email before logging in.” A verified account receives a 15-minute access JWT and a 30-day refresh token, both stored in browser storage with the session.
 4. **Forgot password** at `/forgot-password`. The page asks for an email and always shows the same confirmation, whether or not that address exists.
-5. **Choose a new password** at `/reset-password?token=...`. The page posts the token and the new password. The old password stops working, and the link cannot be used again.
+5. **Choose a new password** at `/reset-password?token=...`. The page posts the token and the new password. The old password stops working, active refresh tokens are revoked, and the link cannot be used again.
 
 Google sign-in still creates or updates the account, and it only succeeds when Google reports the email as verified. The seeded administrator is marked verified so that account can log in without an email link.
 
@@ -22,10 +22,23 @@ These routes are public:
 | `POST` | `/auth/verify-email` | `{ "token" }` | marks the account verified |
 | `POST` | `/auth/resend-verification` | `{ "email" }` | sends a new link only for an active, unverified account |
 | `POST` | `/auth/forgot-password` | `{ "email" }` | sends a reset link only for an active account |
-| `POST` | `/auth/reset-password` | `{ "token", "password" }` | replaces the password hash |
-| `POST` | `/auth/login` | email, password, optional role | JWT when the email is verified |
+| `POST` | `/auth/reset-password` | `{ "token", "password" }` | replaces the password hash and revokes the user's refresh token |
+| `POST` | `/auth/login` | email, password, optional role | access JWT and refresh token when the email is verified |
+| `POST` | `/auth/refresh` | `{ "refreshToken" }` | new access JWT and rotated refresh token; the old refresh token stops working |
+| `POST` | `/auth/logout` | `{ "refreshToken" }` | revokes the presented refresh token |
 
 Unknown emails get the same success message as known ones, so the API does not reveal which addresses are registered. A bad, reused, or expired token returns `400` with “This link is invalid or has expired.”
+
+## Access and refresh tokens
+
+`AuthService.buildResponse` issues an access JWT valid for 15 minutes by default (`JWT_TTL_MINUTES`) plus a refresh token from `RefreshTokenService`. `RefreshTokenService` generates 256-bit random tokens, stores only their SHA-256 hashes in Redis, and keeps one active refresh token per user:
+
+- `auth:refresh:token:<hash>` maps a token hash to its user ID, with a TTL.
+- `auth:refresh:user:<userId>` maps the user to their current token hash, with the same TTL.
+
+Issuing, rotating, and revoking use atomic Lua scripts. `POST /auth/refresh` consumes the presented token and stores a new one in the same step, so an old or replayed token returns `401`. `POST /auth/logout` revokes the active token. Password reset and deactivating a user from the admin area also revoke the user's refresh token. The default refresh lifetime is 30 days (`REFRESH_TOKEN_TTL_DAYS`).
+
+In the Angular client, `AuthService` stores the token pair alongside the session (`fixpoint_token`, `fixpoint_refresh_token`, `fixpoint_user`) in `localStorage` when “Remember me” is checked and `sessionStorage` otherwise. On a protected API request that returns `401`, `errorInterceptor` calls `AuthService.refreshSession()` (single-flight for concurrent failures), retries the original request once with the new access token, and logs the user out to `/error?code=401` if no refresh token exists, refreshing fails, or the retried request still returns `401`. Logout clears local storage and sends the refresh token to `/auth/logout` on a best-effort basis. The Google OAuth callback passes both `token` and `refreshToken` query parameters.
 
 ## How the links are stored
 
@@ -40,8 +53,8 @@ Redis is required at startup. `REDIS_HOST` and `REDIS_PORT` default to `localhos
 
 ## Tests
 
-Backend unit tests cover registration, login blocking, token consume, and the mail service. `AuthenticationFlowE2ETest` starts a local Redis and walks signup, resend, verify, login, and password reset. Frontend specs cover the signup confirmation, resend, verify page, reset page, and the Google callback error when the email is not verified.
+Backend unit tests cover registration, login blocking, token rotation/revocation, token consume, and the mail service. `AuthenticationFlowE2ETest` starts a local Redis and walks signup, resend, verify, login, refresh rotation, logout, and password reset. Frontend specs cover the signup confirmation, resend, verify page, reset page, token refresh and retry interception, logout revocation, and the Google callback error when the email is not verified.
 
 ## Summary
 
-Residents verify their email after signup and can reset a forgotten password from an emailed link. Login stays closed until the address is verified. Both links are single-use hashes in Redis, with separate namespaces and expirations, and the Angular routes `/verify-email` and `/reset-password` complete each flow.
+Residents verify their email after signup and can reset a forgotten password from an emailed link. Login stays closed until the address is verified. Access JWTs are short-lived, while rotating refresh tokens live as hashes in Redis for 30 days by default and are revoked on logout, password reset, or account deactivation. The Angular interceptor refreshes on `401` once before ending the session, and the routes `/verify-email` and `/reset-password` complete the email flows.

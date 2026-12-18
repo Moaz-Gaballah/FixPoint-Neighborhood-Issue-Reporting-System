@@ -75,7 +75,11 @@ describe('OAuthCallbackComponent', () => {
         provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap({ token }) } }
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({ token, refreshToken: 'oauth-refresh-token' })
+            }
+          }
         }
       ]
     }).compileComponents();
@@ -99,5 +103,6 @@ describe('OAuthCallbackComponent', () => {
     await scopedFixture.whenStable();
     scopedMock.verify();
     expect(navSpy).toHaveBeenCalledWith(['/landing']);
+    expect(localStorage.getItem('fixpoint_refresh_token')).toBe('oauth-refresh-token');
   });
 });

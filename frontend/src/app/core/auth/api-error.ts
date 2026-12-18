@@ -7,7 +7,7 @@ interface ApiErrorPayload {
   errors?: Record<string, string>;
 }
 
-export type ApiErrorContext = 'login' | 'register' | 'reset' | 'profile' | 'action';
+export type ApiErrorContext = 'login' | 'register' | 'reset' | 'profile' | 'action' | 'refresh';
 
 export function messageFromHttpError(error: HttpErrorResponse, context: ApiErrorContext): string {
   if (error.status === 0) {
@@ -76,6 +76,9 @@ export function messageFromHttpError(error: HttpErrorResponse, context: ApiError
   }
   if (context === 'action') {
     return 'This link is invalid or has expired.';
+  }
+  if (context === 'refresh') {
+    return 'Your session has expired. Please log in again.';
   }
   return 'Unable to load your account details.';
 }

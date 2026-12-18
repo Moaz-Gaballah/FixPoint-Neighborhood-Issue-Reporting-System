@@ -11,12 +11,16 @@ Rate-limited endpoints return `429 Too Many Requests` with a `Retry-After` heade
 | Method | Path | Auth | Rate Limit | Description |
 |---|---|---|---|---|
 | `POST` | `/auth/register` | Public | 10 / min | Register resident account |
-| `POST` | `/auth/login` | Public | 15 / min | Login → `{ token, user }` |
+| `POST` | `/auth/login` | Public | 15 / min | Login → `{ accessToken, tokenType, expiresInSeconds, refreshToken, refreshExpiresInSeconds, userResponse }` |
+| `POST` | `/auth/refresh` | Public | 30 / min | Exchange `{ refreshToken }` for a new access token and rotated refresh token |
+| `POST` | `/auth/logout` | Public | — | Revoke the active refresh token (`{ refreshToken }`) |
 | `POST` | `/auth/verify-email` | Public | — | Verify email token |
 | `POST` | `/auth/resend-verification` | Public | 5 / 5 min | Resend verification email |
 | `POST` | `/auth/forgot-password` | Public | 5 / 5 min | Request password reset email |
-| `POST` | `/auth/reset-password` | Public | — | Reset password with token |
+| `POST` | `/auth/reset-password` | Public | — | Reset password with token and revoke active refresh tokens |
 | `GET` | `/auth/me` | Authenticated | — | Current user profile (`UserResponse`) |
+
+Access JWTs default to 15 minutes (`JWT_TTL_MINUTES`). Refresh tokens default to 30 days (`REFRESH_TOKEN_TTL_DAYS`), are stored hashed in Redis, and rotate on every `/auth/refresh` call; only the latest token issued to a user is valid. Password reset and admin deactivation also revoke the user's refresh token. Google sign-in redirects to `/auth/callback?token=<jwt>&refreshToken=<refresh-token>`.
 
 ---
 

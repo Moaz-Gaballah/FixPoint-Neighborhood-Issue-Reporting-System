@@ -2,10 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { environment } from '../../../environments/environment';
-import { AuthService } from '../services/auth';
+import { AuthResponse, AuthService } from '../services/auth';
 import { errorInterceptor } from './error.interceptor';
 
 describe('errorInterceptor', () => {
@@ -13,11 +13,31 @@ describe('errorInterceptor', () => {
   let httpMock: HttpTestingController;
   let router: Router;
   const logoutSpy = vi.fn();
+  const refreshSpy = vi.fn();
 
   const originalApiUrl = environment.apiUrl;
 
+  const refreshedResponse: AuthResponse = {
+    accessToken: 'fresh-access-token',
+    tokenType: 'Bearer',
+    expiresInSeconds: 900,
+    refreshToken: 'fresh-refresh-token',
+    refreshExpiresInSeconds: 2592000,
+    userResponse: {
+      id: 1,
+      email: 'test@example.com',
+      fullName: 'Test User',
+      role: 'RESIDENT',
+      emailVerified: true
+    }
+  };
+
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     logoutSpy.mockClear();
+    refreshSpy.mockReset();
+    refreshSpy.mockReturnValue(throwError(() => new Error('Unexpected refresh')));
     environment.apiUrl = originalApiUrl;
 
     TestBed.configureTestingModule({
@@ -28,7 +48,8 @@ describe('errorInterceptor', () => {
         {
           provide: AuthService,
           useValue: {
-            logout: logoutSpy
+            logout: logoutSpy,
+            refreshSession: refreshSpy
           }
         }
       ]
@@ -42,6 +63,8 @@ describe('errorInterceptor', () => {
   afterEach(() => {
     environment.apiUrl = originalApiUrl;
     httpMock.verify();
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('logs out and navigates to /error?code=401 on protected backend 401', async () => {
@@ -54,12 +77,73 @@ describe('errorInterceptor', () => {
     const error = await promise;
     expect(error.status).toBe(401);
     expect(logoutSpy).toHaveBeenCalledTimes(1);
+    expect(refreshSpy).not.toHaveBeenCalled();
     expect(navSpy).toHaveBeenCalledWith(['/error'], {
       queryParams: {
         code: '401',
         from: '/'
       }
     });
+  });
+
+  it('refreshes the access token and retries the original request once', async () => {
+    sessionStorage.setItem('fixpoint_refresh_token', 'old-refresh-token');
+    refreshSpy.mockReturnValue(of(refreshedResponse));
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const promise = firstValueFrom(http.get('http://localhost:8080/api/reports'));
+    const first = httpMock.expectOne('http://localhost:8080/api/reports');
+    first.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    const retry = httpMock.expectOne('http://localhost:8080/api/reports');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer fresh-access-token');
+    retry.flush([{ id: 1 }]);
+
+    await expect(promise).resolves.toEqual([{ id: 1 }]);
+    expect(refreshSpy).toHaveBeenCalledTimes(1);
+    expect(logoutSpy).not.toHaveBeenCalled();
+    expect(navSpy).not.toHaveBeenCalled();
+  });
+
+  it('logs out and navigates when refreshing the token fails', async () => {
+    sessionStorage.setItem('fixpoint_refresh_token', 'expired-refresh-token');
+    refreshSpy.mockReturnValue(throwError(() => new Error('Your session has expired.')));
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const promise = firstValueFrom(http.get('http://localhost:8080/api/reports')).catch((err) => err);
+    const req = httpMock.expectOne('http://localhost:8080/api/reports');
+    req.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    const error = await promise;
+    expect(error.status).toBe(401);
+    expect(refreshSpy).toHaveBeenCalledTimes(1);
+    expect(logoutSpy).toHaveBeenCalledTimes(1);
+    expect(navSpy).toHaveBeenCalledWith(['/error'], {
+      queryParams: {
+        code: '401',
+        from: '/'
+      }
+    });
+  });
+
+  it('logs out without retrying again when the refreshed request still returns 401', async () => {
+    sessionStorage.setItem('fixpoint_refresh_token', 'old-refresh-token');
+    refreshSpy.mockReturnValue(of(refreshedResponse));
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const promise = firstValueFrom(http.get('http://localhost:8080/api/reports')).catch((err) => err);
+    const first = httpMock.expectOne('http://localhost:8080/api/reports');
+    first.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    const retry = httpMock.expectOne('http://localhost:8080/api/reports');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer fresh-access-token');
+    retry.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    const error = await promise;
+    expect(error.status).toBe(401);
+    expect(refreshSpy).toHaveBeenCalledTimes(1);
+    expect(logoutSpy).toHaveBeenCalledTimes(1);
+    expect(navSpy).toHaveBeenCalledTimes(1);
   });
 
   it('logs out and redirects on relative protected 401 when apiUrl is empty', async () => {

@@ -77,6 +77,8 @@ Copy `backend/.env.example` to `backend/.env` and set:
 | `REDIS_HOST` | No | `localhost` |
 | `REDIS_PORT` | No | `6379` |
 | `JWT_SECRET` | Prod only | dev default |
+| `JWT_TTL_MINUTES` | No | `15` |
+| `REFRESH_TOKEN_TTL_DAYS` | No | `30` |
 | `MAIL_HOST` | For email | — |
 | `GOOGLE_CLIENT_ID` | For OAuth | — |
 | `FRONTEND_URL` | Prod only | `http://localhost:4200` |
@@ -91,6 +93,6 @@ Set `FIXPOINT_ADMIN_EMAIL` and `FIXPOINT_ADMIN_PASSWORD` in `.env` before first 
 
 - [docs/API.md](docs/API.md) — REST API contract (Auth, Reports, Employee/Governor, Admin)
 - [docs/BACKEND_ARCHITECTURE.md](docs/BACKEND_ARCHITECTURE.md) — backend module layout, migrations, caching, Docker setup
-- [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) — email verification & password reset flow
+- [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) — token refresh, email verification & password reset flow
 - [docs/CONFIGURATION.md](docs/CONFIGURATION.md) — environment variables, email providers, OAuth, production setup
 - [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) — SMTP configuration guide

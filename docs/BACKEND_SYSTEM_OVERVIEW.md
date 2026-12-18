@@ -210,7 +210,8 @@ flowchart TD
     RoleCheck -- No --> Reject[403 Forbidden]
     RoleCheck -- Yes|N/A| RecordLogin[userService.recordLogin(user)]
     RecordLogin --> JwtCreate[JwtService.createToken(user)<br/>subject=userId, claim=role, TTL]
-    JwtCreate --> Resp[200 AuthResponse: token + UserResponse]
+    JwtCreate --> RefreshCreate[RefreshTokenService.issue(userId)<br/>hashed token in Redis with TTL]
+    RefreshCreate --> Resp[200 AuthResponse: access + refresh tokens + UserResponse]
     Reject --> End([End])
     Resp --> End
 ```
@@ -393,7 +394,7 @@ All backend behaviour is driven by `backend/.env` (see `docs/CONFIGURATION.md` f
 | Admin seed | `FIXPOINT_ADMIN_EMAIL`, `FIXPOINT_ADMIN_PASSWORD` |
 | Reports | `fixpoint.reports.upload-dir`, `fixpoint.reports.duplicate-radius-meters` |
 | CORS | `fixpoint.cors.allowed-origins` |
-| Auth TTL | `fixpoint.auth.verification-token-ttl-hours`, `fixpoint.auth.password-reset-token-ttl-minutes` |
+| Auth TTL | `fixpoint.auth.verification-token-ttl-hours`, `fixpoint.auth.password-reset-token-ttl-minutes`, `fixpoint.auth.refresh-token-ttl-days` |
 
 ---
 
