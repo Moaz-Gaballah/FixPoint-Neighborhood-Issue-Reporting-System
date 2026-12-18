@@ -20,7 +20,7 @@ Rate-limited endpoints return `429 Too Many Requests` with a `Retry-After` heade
 | `POST` | `/auth/reset-password` | Public | — | Reset password with token and revoke active refresh tokens |
 | `GET` | `/auth/me` | Authenticated | — | Current user profile (`UserResponse`) |
 
-Access JWTs default to 15 minutes (`JWT_TTL_MINUTES`). Refresh tokens default to 30 days (`REFRESH_TOKEN_TTL_DAYS`), are stored hashed in Redis, and rotate on every `/auth/refresh` call; only the latest token issued to a user is valid. Password reset and admin deactivation also revoke the user's refresh token. Google sign-in redirects to `/auth/callback?token=<jwt>&refreshToken=<refresh-token>`.
+Access JWTs default to 15 minutes (`JWT_TTL_MINUTES`). Refresh tokens default to 30 days (`REFRESH_TOKEN_TTL_DAYS`), are stored hashed in Redis, and rotate on every `/auth/refresh` call; only the latest token is current, while a superseded token remains usable for a 60-second grace window so concurrent tabs do not sign each other out. Password reset and admin deactivation revoke all refresh tokens. Google sign-in redirects to `/auth/callback?token=<jwt>&refreshToken=<refresh-token>`.
 
 ---
 

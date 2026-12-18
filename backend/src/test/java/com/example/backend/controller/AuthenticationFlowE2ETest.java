@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -325,29 +326,62 @@ class AuthenticationFlowE2ETest {
                 .readTree(refreshResult.getResponse().getContentAsString());
         String rotatedToken = refreshBody.get("refreshToken").asText();
         assertNotEquals(refreshToken, rotatedToken);
-        assertNull(redisTemplate.opsForValue().get(tokenKey), "rotating consumes the old refresh token");
+        assertEquals(user.getId().toString(), redisTemplate.opsForValue().get(tokenKey),
+                "superseded refresh tokens stay in the grace window");
+        long graceTtl = redisTemplate.getExpire(tokenKey, TimeUnit.SECONDS);
+        assertTrue(graceTtl > 0 && graceTtl <= 60);
         assertEquals(user.getId().toString(),
                 redisTemplate.opsForValue().get("auth:refresh:token:" + hash(rotatedToken)));
         assertEquals(hash(rotatedToken), redisTemplate.opsForValue().get("auth:refresh:user:" + user.getId()));
 
-        mockMvc.perform(post("/auth/refresh")
+        // A second tab still holding the original token can refresh inside the grace window.
+        var graceRefreshResult = mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(refreshTokenJson(refreshToken)))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andReturn();
 
+        JsonNode graceRefreshBody = JsonMapper.builder().build()
+                .readTree(graceRefreshResult.getResponse().getContentAsString());
+        String secondRotatedToken = graceRefreshBody.get("refreshToken").asText();
+        assertNotEquals(rotatedToken, secondRotatedToken);
+        assertEquals(hash(secondRotatedToken), redisTemplate.opsForValue().get("auth:refresh:user:" + user.getId()));
+        assertNotNull(redisTemplate.opsForValue().get("auth:refresh:token:" + hash(rotatedToken)),
+                "the previous tab's token also stays in the grace window");
+
+        // Logging out from the stale tab must not revoke the newer token.
         mockMvc.perform(post("/auth/logout")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(refreshTokenJson(rotatedToken)))
+                .andExpect(status().isOk());
+        assertEquals(hash(secondRotatedToken), redisTemplate.opsForValue().get("auth:refresh:user:" + user.getId()));
+        assertNotNull(redisTemplate.opsForValue().get("auth:refresh:token:" + hash(secondRotatedToken)));
+
+        var currentRefreshResult = mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshTokenJson(secondRotatedToken)))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode currentRefreshBody = JsonMapper.builder().build()
+                .readTree(currentRefreshResult.getResponse().getContentAsString());
+        String finalToken = currentRefreshBody.get("refreshToken").asText();
+
+        mockMvc.perform(post("/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshTokenJson(finalToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Signed out."));
 
-        assertNull(redisTemplate.opsForValue().get("auth:refresh:token:" + hash(rotatedToken)));
+        assertNull(redisTemplate.opsForValue().get("auth:refresh:token:" + hash(finalToken)));
         assertNull(redisTemplate.opsForValue().get("auth:refresh:user:" + user.getId()));
 
-        mockMvc.perform(post("/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(refreshTokenJson(rotatedToken)))
-                .andExpect(status().isUnauthorized());
+        for (String revokedToken : List.of(refreshToken, rotatedToken, secondRotatedToken, finalToken)) {
+            mockMvc.perform(post("/auth/refresh")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(refreshTokenJson(revokedToken)))
+                    .andExpect(status().isUnauthorized());
+        }
     }
 
     private String tokenFromLastEmail(String linkSuffix) {

@@ -22,7 +22,9 @@ import java.util.Optional;
  * Raw tokens are random 256-bit values returned to the client once; only their
  * SHA-256 hashes are stored in Redis. Each user has at most one active refresh
  * token. Issuing a new token replaces the previous one, and rotating a token
- * atomically invalidates the old token and stores a fresh one.
+ * atomically invalidates the old token and stores a fresh one. Superseded tokens
+ * stay usable for a short grace window so concurrent tabs and late 401 responses
+ * can complete a refresh without signing the user out.
  */
 @Service
 public class RefreshTokenService {
@@ -50,12 +52,13 @@ public class RefreshTokenService {
     private static final String TOKEN_PREFIX = "auth:refresh:token:";
     private static final String USER_PREFIX = "auth:refresh:user:";
     private static final int TOKEN_BYTES = 32;
+    private static final long ROTATION_GRACE_SECONDS = 60;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private static final DefaultRedisScript<String> ISSUE_SCRIPT = new DefaultRedisScript<>("""
             local previous = redis.call('GET', KEYS[2])
             if previous then
-              redis.call('DEL', ARGV[1] .. previous)
+              redis.call('EXPIRE', ARGV[1] .. previous, ARGV[5])
             end
             redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
             redis.call('SET', KEYS[2], ARGV[4], 'EX', ARGV[3])
@@ -69,11 +72,17 @@ public class RefreshTokenService {
             end
             local userKey = ARGV[1] .. userId
             local current = redis.call('GET', userKey)
-            if current ~= ARGV[2] then
+            if not current then
               redis.call('DEL', KEYS[1])
               return nil
             end
-            redis.call('DEL', KEYS[1])
+            -- Keep the presented token and the token it supersedes usable for a
+            -- short grace window so concurrent tabs and late 401 responses can
+            -- finish their refresh instead of ending the session.
+            redis.call('EXPIRE', KEYS[1], ARGV[5])
+            if current ~= ARGV[2] then
+              redis.call('EXPIRE', ARGV[1] .. current, ARGV[5])
+            end
             redis.call('SET', KEYS[2], userId, 'EX', ARGV[4])
             redis.call('SET', userKey, ARGV[3], 'EX', ARGV[4])
             return userId
@@ -149,16 +158,21 @@ public class RefreshTokenService {
                 TOKEN_PREFIX,
                 userId.toString(),
                 Long.toString(ttlSeconds),
-                hash);
+                hash,
+                Long.toString(ROTATION_GRACE_SECONDS));
         return new IssuedRefreshToken(rawToken, ttlSeconds);
     }
 
     /**
      * Rotates a refresh token, invalidating the old token and issuing a new one.
+     * <p>
+     * The previous token remains usable for a short grace window so parallel
+     * refreshes from other tabs or late 401 responses do not end the session.
      *
      * @param rawToken the raw refresh token presented by the client
      * @return the owning user ID and the new refresh token, or empty if the token
-     *         is unknown, expired, already rotated, or superseded
+     *         is unknown, expired, already rotated outside the grace window, or
+     *         the user session has been revoked
      */
     public Optional<RotatedRefreshToken> rotate(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) {
@@ -174,7 +188,8 @@ public class RefreshTokenService {
                 USER_PREFIX,
                 oldHash,
                 newHash,
-                Long.toString(ttlSeconds));
+                Long.toString(ttlSeconds),
+                Long.toString(ROTATION_GRACE_SECONDS));
         if (userId == null || userId.isBlank()) {
             return Optional.empty();
         }

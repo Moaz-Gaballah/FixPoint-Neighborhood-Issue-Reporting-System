@@ -126,6 +126,30 @@ describe('errorInterceptor', () => {
     });
   });
 
+  it('retries refresh with a newer stored token when another tab rotated it', async () => {
+    sessionStorage.setItem('fixpoint_refresh_token', 'old-refresh-token');
+    refreshSpy
+      .mockImplementationOnce(() => {
+        sessionStorage.setItem('fixpoint_refresh_token', 'newer-refresh-token');
+        return throwError(() => new Error('Your session has expired.'));
+      })
+      .mockReturnValueOnce(of(refreshedResponse));
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const promise = firstValueFrom(http.get('http://localhost:8080/api/reports'));
+    const first = httpMock.expectOne('http://localhost:8080/api/reports');
+    first.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    const retry = httpMock.expectOne('http://localhost:8080/api/reports');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer fresh-access-token');
+    retry.flush([{ id: 1 }]);
+
+    await expect(promise).resolves.toEqual([{ id: 1 }]);
+    expect(refreshSpy).toHaveBeenCalledTimes(2);
+    expect(logoutSpy).not.toHaveBeenCalled();
+    expect(navSpy).not.toHaveBeenCalled();
+  });
+
   it('logs out without retrying again when the refreshed request still returns 401', async () => {
     sessionStorage.setItem('fixpoint_refresh_token', 'old-refresh-token');
     refreshSpy.mockReturnValue(of(refreshedResponse));
