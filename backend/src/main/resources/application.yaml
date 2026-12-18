@@ -1,3 +1,8 @@
+server:
+  # Honour X-Forwarded-* headers so OAuth redirect URIs use the public origin
+  # (for example http://localhost:4200 behind the frontend nginx proxy).
+  forward-headers-strategy: framework
+
 spring:
   jackson:
     deserialization:

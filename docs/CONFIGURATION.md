@@ -168,8 +168,12 @@ Google Sign-In is optional. If you don't need it, leave the credentials empty.
    **Authorized redirect URIs:**
    ```
    http://localhost:8080/login/oauth2/code/google
-   https://api.yourdomain.com/login/oauth2/code/google
+   http://localhost:4200/login/oauth2/code/google
+   https://yourdomain.com/login/oauth2/code/google
    ```
+   The backend derives `{baseUrl}` from the incoming request, so the exact
+   scheme, host, and port the browser uses must be registered here. Port 4200
+   applies when the app is reached through the Docker/Nginx frontend proxy.
 
 5. **Copy Credentials**
    - Copy the Client ID and Client Secret
