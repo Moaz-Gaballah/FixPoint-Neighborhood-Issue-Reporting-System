@@ -23,6 +23,7 @@ import com.example.backend.report.repository.ReportPhotoRepository;
 import com.example.backend.report.repository.ReportRepository;
 import com.example.backend.report.repository.ReportUpvoteRepository;
 import com.example.backend.user.repository.UserRepository;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -298,11 +299,11 @@ public class ReportService {
         String voterKey = (currentUserId != null) ? "user:" + currentUserId : (clientIp != null ? "ip:" + clientIp : null);
 
         if (isPostgres) {
-            List<ReportRepository.NearbyReportProjection> projections = reportRepository.findNearbyPublicActivePostGis(
-                            problemType != null ? problemType.getId() : null,
-                            latitude,
-                            longitude,
-                            radius);
+            List<ReportRepository.NearbyReportProjection> projections = (problemType != null)
+                    ? reportRepository.findNearbyPublicActivePostGisByType(
+                            problemType.getId(), latitude, longitude, radius)
+                    : reportRepository.findNearbyPublicActivePostGisAll(
+                            latitude, longitude, radius);
 
             List<Long> ids = projections.stream().map(ReportRepository.NearbyReportProjection::getId).toList();
             Set<Long> upvotedIds = (voterKey != null && !ids.isEmpty())
@@ -403,7 +404,7 @@ public class ReportService {
                     || (!isAdminOrEmployee && currentUserId != null && !Boolean.FALSE.equals(mineOnly));
 
             if (shouldFilterByOwner) {
-                Predicate ownerPred = cb.equal(root.get("reporter").get("id"), currentUserId);
+                Predicate ownerPred = cb.equal(root.join("reporter", JoinType.LEFT).get("id"), currentUserId);
                 if (Boolean.TRUE.equals(mineOnly)) {
                     predicates.add(ownerPred);
                 } else {
@@ -431,7 +432,7 @@ public class ReportService {
                 predicates.add(cb.between(root.get("latitude"), minLat, maxLat));
                 predicates.add(cb.between(root.get("longitude"), minLng, maxLng));
             }
-            return cb.and(predicates.toArray(new Predicate[0]));
+            return predicates.isEmpty() ? cb.conjunction() : cb.and(predicates.toArray(new Predicate[0]));
         };
 
         Page<Report> pageResult = reportRepository.findAll(spec, pageable);

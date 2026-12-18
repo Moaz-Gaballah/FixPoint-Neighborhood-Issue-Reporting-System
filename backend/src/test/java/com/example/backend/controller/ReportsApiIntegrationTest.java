@@ -62,8 +62,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 "fixpoint.admin.password=",
                 "fixpoint.reports.duplicate-radius-meters=100",
                 "fixpoint.reports.upload-dir=target/test-uploads",
-                "management.health.mail.enabled=false",
-                "spring.session.store-type=none"
+                "management.health.mail.enabled=false"
 })
 @AutoConfigureMockMvc
 class ReportsApiIntegrationTest {

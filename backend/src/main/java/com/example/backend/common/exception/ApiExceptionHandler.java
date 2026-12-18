@@ -112,7 +112,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail handleMaxUploadSize(MaxUploadSizeExceededException exception) {
         return ProblemDetail.forStatusAndDetail(
-                HttpStatus.PAYLOAD_TOO_LARGE, "Uploaded file exceeds the maximum allowed size.");
+                HttpStatus.CONTENT_TOO_LARGE, "Uploaded file exceeds the maximum allowed size.");
     }
 
     /**

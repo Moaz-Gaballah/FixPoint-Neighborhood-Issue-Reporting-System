@@ -64,7 +64,7 @@ export class ProtectedPhotoComponent implements OnDestroy {
         return;
       }
 
-      if (!priv) {
+      if (!priv || url.startsWith('blob:')) {
         this.resolvedSrc.set(url);
         this.loading.set(false);
         return;

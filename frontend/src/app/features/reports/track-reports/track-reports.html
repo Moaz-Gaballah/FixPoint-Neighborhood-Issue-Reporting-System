@@ -406,10 +406,12 @@
                 class="mt-4 block w-full aspect-[16/10] overflow-hidden rounded-lg border border-border bg-surface-muted group"
                 title="Click to enlarge photo"
               >
-                <img
+                <app-protected-photo
+                  class="block h-full w-full"
                   [src]="report.images[0]"
                   [alt]="report.imageAlt"
-                  class="h-full w-full object-cover object-center transition group-hover:scale-[1.02]"
+                  [isPrivate]="report.visibility === 'private'"
+                  imgClass="h-full w-full object-cover object-center transition group-hover:scale-[1.02]"
                 />
               </button>
               @if (report.images.length > 1) {
@@ -420,7 +422,13 @@
                       (click)="openImagePreview(img)"
                       class="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-muted hover:opacity-85"
                     >
-                      <img [src]="img" [alt]="report.imageAlt" class="h-full w-full object-cover" />
+                      <app-protected-photo
+                        class="block h-full w-full"
+                        [src]="img"
+                        [alt]="report.imageAlt"
+                        [isPrivate]="report.visibility === 'private'"
+                        imgClass="h-full w-full object-cover"
+                      />
                     </button>
                   }
                 </div>
@@ -432,10 +440,12 @@
                 class="mt-4 block w-full aspect-[16/10] overflow-hidden rounded-lg border border-border bg-surface-muted group"
                 title="Click to enlarge photo"
               >
-                <img
+                <app-protected-photo
+                  class="block h-full w-full"
                   [src]="report.imageUrl"
                   [alt]="report.imageAlt"
-                  class="h-full w-full object-cover object-center transition group-hover:scale-[1.02]"
+                  [isPrivate]="report.visibility === 'private'"
+                  imgClass="h-full w-full object-cover object-center transition group-hover:scale-[1.02]"
                 />
               </button>
             } @else {
@@ -579,7 +589,13 @@
         >
           ✕
         </button>
-        <img [src]="selectedPreviewImage()" alt="Enlarged report photo" class="max-h-[80vh] w-full rounded-xl object-contain" />
+        <app-protected-photo
+          class="block"
+          [src]="selectedPreviewImage()"
+          alt="Enlarged report photo"
+          [isPrivate]="selectedReport()?.visibility === 'private'"
+          imgClass="max-h-[80vh] w-full rounded-xl object-contain"
+        />
       </div>
     </div>
   }

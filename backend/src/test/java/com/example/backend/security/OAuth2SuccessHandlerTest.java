@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -89,6 +91,12 @@ class OAuth2SuccessHandlerTest {
         assertEquals(true, user.isEmailVerified());
         verify(userService).save(user);
         verify(refreshTokenService).issue(42L);
+        List<String> setCookies = response.getHeaders(HttpHeaders.SET_COOKIE);
+        assertEquals(3, setCookies.size());
+        for (String name : List.of("SESSION", "OAUTH_SESSION", "JSESSIONID")) {
+            assertTrue(setCookies.stream().anyMatch(h ->
+                    h.startsWith(name + "=;") && h.contains("Max-Age=0") && h.contains("HttpOnly")));
+        }
     }
 
     @Test

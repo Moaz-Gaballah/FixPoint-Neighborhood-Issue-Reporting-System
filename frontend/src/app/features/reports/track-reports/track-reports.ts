@@ -10,6 +10,7 @@ import {
 import { ReportsFooterComponent } from '../components/reports-footer/reports-footer';
 import { ReportsHeaderComponent } from '../components/reports-header/reports-header';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state';
+import { ProtectedPhotoComponent } from '../../../shared/components/protected-photo/protected-photo';
 
 export type StatusFilter = 'all' | ReportStatus;
 
@@ -21,7 +22,8 @@ export type StatusFilter = 'all' | ReportStatus;
     RouterLink,
     ReportsHeaderComponent,
     ReportsFooterComponent,
-    ErrorStateComponent
+    ErrorStateComponent,
+    ProtectedPhotoComponent
   ],
   templateUrl: './track-reports.html'
 })
@@ -203,6 +205,8 @@ export class TrackReportsComponent implements OnInit {
         return 'In progress';
       case 'resolved':
         return 'Resolved';
+      case 'rejected':
+        return 'Rejected';
     }
   }
 
@@ -216,6 +220,8 @@ export class TrackReportsComponent implements OnInit {
         return 'Your report is moving forward.';
       case 'resolved':
         return 'This issue has been resolved.';
+      case 'rejected':
+        return 'This report was closed.';
     }
   }
 
@@ -229,6 +235,8 @@ export class TrackReportsComponent implements OnInit {
         return 'bg-[#fef3c7] text-[#92400e]';
       case 'resolved':
         return 'bg-[#dcfce7] text-[#166534]';
+      case 'rejected':
+        return 'bg-[#fdecec] text-[#b42318]';
     }
   }
 }

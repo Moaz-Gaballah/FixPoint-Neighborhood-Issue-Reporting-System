@@ -5,6 +5,7 @@ import com.example.backend.user.repository.UserRepository;
 import com.example.backend.auth.service.AuthActionTokenStore;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -41,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -63,8 +66,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "fixpoint.auth.password-reset-token-ttl-minutes=60",
         "fixpoint.admin.email=",
         "fixpoint.admin.password=",
-        "management.health.mail.enabled=false",
-        "spring.session.store-type=none"
+        "management.health.mail.enabled=false"
 })
 @AutoConfigureMockMvc
 class AuthenticationFlowE2ETest {
@@ -382,6 +384,79 @@ class AuthenticationFlowE2ETest {
                             .content(refreshTokenJson(revokedToken)))
                     .andExpect(status().isUnauthorized());
         }
+    }
+
+    @Test
+    void malformedSessionCookieDoesNotBreakJwtApiAndLogoutClearsOnlySessionCookies() throws Exception {
+        User admin = new User("Admin User", "admin-cookie@example.com",
+                passwordEncoder.encode("Password123"), com.example.backend.user.model.Role.ADMIN);
+        admin.setEmailVerified(true);
+        userRepository.saveAndFlush(admin);
+
+        // Seed a corrupt Spring Session hash in Redis (missing creationTime) to reproduce the exact crash scenario.
+        String corruptSessionId = "corrupt-session-id";
+        redisTemplate.opsForHash().put("spring:session:sessions:" + corruptSessionId, "sessionAttr:orphan", "1");
+        String encodedSessionCookie = Base64.getEncoder()
+                .encodeToString(corruptSessionId.getBytes(StandardCharsets.UTF_8));
+
+        var loginResult = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("admin-cookie@example.com", "Password123")))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode loginBody = JsonMapper.builder().build()
+                .readTree(loginResult.getResponse().getContentAsString());
+        String accessToken = loginBody.get("accessToken").asText();
+        String refreshToken = loginBody.get("refreshToken").asText();
+
+        Cookie[] cookies = new Cookie[] {
+                new Cookie("SESSION", encodedSessionCookie),
+                new Cookie("OAUTH_SESSION", "stale-oauth-session"),
+                new Cookie("JSESSIONID", "stale-jsessionid"),
+                new Cookie("theme", "dark")
+        };
+
+        mockMvc.perform(get("/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .cookie(cookies))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("admin-cookie@example.com"));
+
+        mockMvc.perform(get("/api/admin/analytics")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .cookie(cookies))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/reports")
+                        .param("mine", "false")
+                        .param("page", "0")
+                        .param("size", "20")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .cookie(cookies))
+                .andExpect(status().isOk());
+
+        var logoutResult = mockMvc.perform(post("/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshTokenJson(refreshToken))
+                        .cookie(cookies))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Signed out."))
+                .andReturn();
+
+        List<String> setCookies = logoutResult.getResponse().getHeaders(HttpHeaders.SET_COOKIE);
+        assertEquals(3, setCookies.size(), "Logout should emit Set-Cookie headers only for known session cookies");
+        for (String name : List.of("SESSION", "OAUTH_SESSION", "JSESSIONID")) {
+            assertTrue(setCookies.stream().anyMatch(header ->
+                            header.startsWith(name + "=;")
+                                    && header.contains("Path=/")
+                                    && header.contains("Max-Age=0")
+                                    && header.contains("HttpOnly")
+                                    && header.contains("SameSite=Lax")),
+                    "Expected clearing Set-Cookie header for " + name + ", got: " + setCookies);
+        }
+        assertTrue(setCookies.stream().noneMatch(header -> header.startsWith("theme=")),
+                "Logout must not clear unrelated cookies");
     }
 
     private String tokenFromLastEmail(String linkSuffix) {

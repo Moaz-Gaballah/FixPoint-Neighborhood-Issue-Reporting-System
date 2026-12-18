@@ -70,20 +70,4 @@ export function clearSession(): void {
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(USER_KEY);
   sessionStorage.removeItem(REFRESH_TOKEN_KEY);
-  clearCookies();
-}
-
-function clearCookies(): void {
-  if (typeof document === 'undefined' || !document.cookie) {
-    return;
-  }
-  const cookies = document.cookie.split(';');
-  for (const raw of cookies) {
-    const eqIndex = raw.indexOf('=');
-    const name = (eqIndex >= 0 ? raw.slice(0, eqIndex) : raw).trim();
-    if (!name) {
-      continue;
-    }
-    document.cookie = `${name}=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
-  }
 }

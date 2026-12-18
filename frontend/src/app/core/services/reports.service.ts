@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 
 export type IssueCategory = string;
 
-export type ReportStatus = 'received' | 'assigned' | 'in_progress' | 'resolved';
+export type ReportStatus = 'received' | 'assigned' | 'in_progress' | 'resolved' | 'rejected';
 
 export type ReportVisibility = 'public' | 'private';
 
@@ -304,6 +304,7 @@ export class ReportsService {
           (!category || r.category === category) &&
           r.visibility === 'public' &&
           r.status !== 'resolved' &&
+          r.status !== 'rejected' &&
           haversineMeters(latitude, longitude, r.latitude, r.longitude) <= maxDistanceMeters
       )
       .map((r) => ({
@@ -576,6 +577,27 @@ export class ReportsService {
     const createdDate = this.formatShortDate(createdAt);
     const updatedDate = this.formatShortDate(updatedAt);
 
+    if (status === 'rejected') {
+      return [
+        {
+          status: 'received',
+          step: 1,
+          label: 'Received',
+          dateLabel: createdDate,
+          description: 'We received your report.',
+          state: 'completed'
+        },
+        {
+          status: 'rejected',
+          step: 2,
+          label: 'Rejected',
+          dateLabel: updatedDate,
+          description: 'This report was reviewed and closed by city staff.',
+          state: 'current'
+        }
+      ];
+    }
+
     return [
       {
         status: 'received',
@@ -637,6 +659,8 @@ export class ReportsService {
         return 'A crew is actively working on resolving this issue.';
       case 'resolved':
         return 'This issue has been resolved. Thank you for your patience.';
+      case 'rejected':
+        return 'This report was reviewed and closed. Check any staff notes below for details.';
       default:
         return 'Your report is being processed.';
     }

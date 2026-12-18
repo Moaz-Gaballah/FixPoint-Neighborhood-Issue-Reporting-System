@@ -27,7 +27,7 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
      */
     @Query(value = """
             SELECT r.id AS id,
-                   r.reporter_id AS reporterId,
+                   r.reporter_id AS "reporterId",
                    r.title AS title,
                    r.description AS description,
                    r.address AS address,
@@ -35,7 +35,7 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
                    r.status AS status,
                    r.latitude AS latitude,
                    r.longitude AS longitude,
-                   ST_Distance(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) AS distanceMeters,
+                   ST_Distance(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) AS "distanceMeters",
                    r.upvotes AS upvotes
             FROM reports r
             JOIN problem_types pt ON pt.id = r.problem_type_id
@@ -47,7 +47,7 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
                     ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography,
                     :radiusMeters
                   )
-            ORDER BY distanceMeters ASC
+            ORDER BY "distanceMeters" ASC
             """, nativeQuery = true)
     List<NearbyReportProjection> findNearbyActiveDuplicatesPostGis(
             @Param("problemTypeId") Long problemTypeId,
@@ -57,11 +57,11 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
     );
 
     /**
-     * PostGIS nearby query for public active reports (across a specific type or all types).
+     * PostGIS nearby query for public active reports matching a specific problem type.
      */
     @Query(value = """
             SELECT r.id AS id,
-                   r.reporter_id AS reporterId,
+                   r.reporter_id AS "reporterId",
                    r.title AS title,
                    r.description AS description,
                    r.address AS address,
@@ -69,22 +69,54 @@ public interface ReportRepository extends JpaRepository<Report, Long>, JpaSpecif
                    r.status AS status,
                    r.latitude AS latitude,
                    r.longitude AS longitude,
-                   ST_Distance(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) AS distanceMeters,
+                   ST_Distance(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) AS "distanceMeters",
                    r.upvotes AS upvotes
             FROM reports r
             JOIN problem_types pt ON pt.id = r.problem_type_id
             WHERE r.visibility = 'public'
               AND r.status IN ('open', 'in_progress')
-              AND (:problemTypeId IS NULL OR r.problem_type_id = :problemTypeId)
+              AND r.problem_type_id = :problemTypeId
               AND ST_DWithin(
                     r.location,
                     ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography,
                     :radiusMeters
                   )
-            ORDER BY distanceMeters ASC
+            ORDER BY "distanceMeters" ASC
             """, nativeQuery = true)
-    List<NearbyReportProjection> findNearbyPublicActivePostGis(
+    List<NearbyReportProjection> findNearbyPublicActivePostGisByType(
             @Param("problemTypeId") Long problemTypeId,
+            @Param("lat") double lat,
+            @Param("lng") double lng,
+            @Param("radiusMeters") double radiusMeters
+    );
+
+    /**
+     * PostGIS nearby query for public active reports across all problem types.
+     */
+    @Query(value = """
+            SELECT r.id AS id,
+                   r.reporter_id AS "reporterId",
+                   r.title AS title,
+                   r.description AS description,
+                   r.address AS address,
+                   pt.slug AS category,
+                   r.status AS status,
+                   r.latitude AS latitude,
+                   r.longitude AS longitude,
+                   ST_Distance(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) AS "distanceMeters",
+                   r.upvotes AS upvotes
+            FROM reports r
+            JOIN problem_types pt ON pt.id = r.problem_type_id
+            WHERE r.visibility = 'public'
+              AND r.status IN ('open', 'in_progress')
+              AND ST_DWithin(
+                    r.location,
+                    ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography,
+                    :radiusMeters
+                  )
+            ORDER BY "distanceMeters" ASC
+            """, nativeQuery = true)
+    List<NearbyReportProjection> findNearbyPublicActivePostGisAll(
             @Param("lat") double lat,
             @Param("lng") double lng,
             @Param("radiusMeters") double radiusMeters
