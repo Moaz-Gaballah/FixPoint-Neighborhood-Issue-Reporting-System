@@ -13,7 +13,10 @@ import com.example.backend.user.dto.UserResponse;
 import com.example.backend.auth.service.AuthService;
 import com.example.backend.common.service.InputSanitizer;
 import com.example.backend.common.service.RateLimitService;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -148,14 +151,41 @@ public class AuthController {
     }
 
     /**
-     * Revokes the refresh token for the current session.
+     * Revokes the refresh token, invalidates any server session, and clears session cookies.
      *
-     * @param request the logout request containing the refresh token (validated)
+     * @param request      the logout request containing the refresh token (validated)
+     * @param httpRequest  the current HTTP request
+     * @param httpResponse the current HTTP response
      * @return a {@link MessageResponse} confirming sign-out
      */
     @PostMapping("/logout")
-    public MessageResponse logout(@Valid @RequestBody LogoutRequest request) {
-        return authService.logout(request.refreshToken());
+    public MessageResponse logout(
+            @Valid @RequestBody LogoutRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        MessageResponse response = authService.logout(request.refreshToken());
+        HttpSession session = httpRequest.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        clearCookie(httpResponse, "SESSION", httpRequest.isSecure());
+        clearCookie(httpResponse, "JSESSIONID", httpRequest.isSecure());
+        Cookie[] cookies = httpRequest.getCookies();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                clearCookie(httpResponse, cookie.getName(), httpRequest.isSecure());
+            }
+        }
+        return response;
+    }
+
+    private void clearCookie(HttpServletResponse response, String name, boolean secure) {
+        Cookie cookie = new Cookie(name, "");
+        cookie.setPath("/");
+        cookie.setMaxAge(0);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(secure);
+        response.addCookie(cookie);
     }
 
     /**
