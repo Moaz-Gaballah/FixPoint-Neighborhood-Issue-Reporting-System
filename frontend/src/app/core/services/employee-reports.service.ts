@@ -221,14 +221,20 @@ export class EmployeeReportsService {
   }
 
   /**
-   * Updates report status via the staff endpoint.
-   * Sends strictly `{ status }` because backend Jackson rejects unknown properties.
+   * Updates report status via the staff endpoint, optionally adding an internal staff note.
+   * Sends only the fields defined by the backend DTO (unknown properties are rejected).
    */
-  updateReportStatus(id: string, status: StaffReportStatus): Observable<StaffReport> {
+  updateReportStatus(
+    id: string,
+    status: StaffReportStatus,
+    note?: string
+  ): Observable<StaffReport> {
+    const trimmedNote = note?.trim();
+    const body = trimmedNote ? { status, note: trimmedNote } : { status };
     return this.http
       .patch<BackendReportResponse>(
         `${API_ORIGIN}/api/employee/reports/${encodeURIComponent(id)}/status`,
-        { status }
+        body
       )
       .pipe(
         map((dto) => this.mapReport(dto)),

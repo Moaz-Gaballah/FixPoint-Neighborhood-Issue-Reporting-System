@@ -96,6 +96,54 @@ describe('EmployeeReportsService', () => {
     expect(updatedStatus).toBe('resolved');
   });
 
+  it('trims and sends the internal note with the status update', () => {
+    service.updateReportStatus('42', 'resolved', '  Checked repair with crew.  ').subscribe();
+
+    const req = httpMock.expectOne(`${API_ORIGIN}/api/employee/reports/42/status`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({
+      status: 'resolved',
+      note: 'Checked repair with crew.'
+    });
+    req.flush({
+      id: '42',
+      category: 'pothole',
+      title: 'Deep pothole near school',
+      description: 'Fixed',
+      address: 'Tahrir Street',
+      latitude: 30.0444,
+      longitude: 31.2357,
+      visibility: 'public',
+      status: 'resolved',
+      createdAt: '2026-11-01T10:00:00Z',
+      updatedAt: '2026-11-05T11:00:00Z',
+      upvotes: 14,
+      photoUrls: []
+    });
+  });
+
+  it('omits the note when only whitespace is provided', () => {
+    service.updateReportStatus('42', 'in_progress', '   ').subscribe();
+
+    const req = httpMock.expectOne(`${API_ORIGIN}/api/employee/reports/42/status`);
+    expect(req.request.body).toEqual({ status: 'in_progress' });
+    req.flush({
+      id: '42',
+      category: 'pothole',
+      title: 'Deep pothole near school',
+      description: 'Fixed',
+      address: 'Tahrir Street',
+      latitude: 30.0444,
+      longitude: 31.2357,
+      visibility: 'public',
+      status: 'in_progress',
+      createdAt: '2026-11-01T10:00:00Z',
+      updatedAt: '2026-11-05T11:00:00Z',
+      upvotes: 14,
+      photoUrls: []
+    });
+  });
+
   it('loads a single report by id via GET /api/reports/{id}', () => {
     let loadedId = '';
 

@@ -177,7 +177,8 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
       return;
     }
     const nextStatus = this.draftStatus();
-    if (nextStatus === current.status) {
+    const note = this.staffNote().trim();
+    if (nextStatus === current.status && !note) {
       return;
     }
 
@@ -185,7 +186,7 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
     this.statusFeedback.set(null);
 
     this.reportsService
-      .updateReportStatus(current.id, nextStatus)
+      .updateReportStatus(current.id, nextStatus, note)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.updatingStatus.set(false))
