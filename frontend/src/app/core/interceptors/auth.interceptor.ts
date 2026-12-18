@@ -1,5 +1,5 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { API_ORIGIN } from '../config/api.config';
+import { resolveApiOrigin } from '../config/api.config';
 import { readStoredToken } from '../auth/auth-session';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -8,7 +8,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const isBackendRequest = requestUrl.origin === API_ORIGIN;
+  const isBackendRequest = requestUrl.origin === resolveApiOrigin();
   const isPublicAuthRequest =
     requestUrl.pathname.startsWith('/auth/') && requestUrl.pathname !== '/auth/me';
 
@@ -32,7 +32,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
 function absoluteUrl(url: string): URL | null {
   try {
-    return new URL(url);
+    return new URL(url, window.location.origin);
   } catch {
     return null;
   }

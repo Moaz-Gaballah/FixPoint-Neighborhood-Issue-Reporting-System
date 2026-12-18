@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { API_ORIGIN } from '../config/api.config';
+import { resolveApiOrigin } from '../config/api.config';
 import { AuthService } from '../services/auth';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
@@ -37,12 +37,12 @@ function isBackendProtected401(url: string, status: number): boolean {
 
   let parsed: URL;
   try {
-    parsed = new URL(url);
+    parsed = new URL(url, window.location.origin);
   } catch {
     return false;
   }
 
-  if (parsed.origin !== API_ORIGIN) {
+  if (parsed.origin !== resolveApiOrigin()) {
     return false;
   }
 

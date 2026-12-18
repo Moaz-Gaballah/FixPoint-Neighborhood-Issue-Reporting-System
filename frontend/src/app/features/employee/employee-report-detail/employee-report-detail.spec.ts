@@ -109,4 +109,77 @@ describe('EmployeeReportDetailComponent', () => {
 
     expect(component.report()?.status).toBe('in_progress');
   });
+
+  it('saves an internal staff note without changing status', () => {
+    httpMock.expectOne(`${API_ORIGIN}/api/problem-types`).flush([]);
+    httpMock.expectOne(`${API_ORIGIN}/api/reports/55`).flush({
+      id: '55',
+      category: 'water_leak',
+      title: 'Burst main pipe',
+      description: 'Water running down the road',
+      address: 'Zamalek Bridge',
+      latitude: 30.0609,
+      longitude: 31.2197,
+      visibility: 'public',
+      status: 'received',
+      createdAt: '2026-11-01T10:00:00Z',
+      updatedAt: '2026-11-01T10:00:00Z',
+      upvotes: 9,
+      photoUrls: []
+    });
+    fixture.detectChanges();
+
+    component.staffNote.set('  Crew dispatched for inspection.  ');
+    component.saveStatus();
+
+    const patchReq = httpMock.expectOne(`${API_ORIGIN}/api/employee/reports/55/status`);
+    expect(patchReq.request.body).toEqual({
+      status: 'received',
+      note: 'Crew dispatched for inspection.'
+    });
+    patchReq.flush({
+      id: '55',
+      category: 'water_leak',
+      title: 'Burst main pipe',
+      description: 'Water running down the road',
+      address: 'Zamalek Bridge',
+      latitude: 30.0609,
+      longitude: 31.2197,
+      visibility: 'public',
+      status: 'received',
+      createdAt: '2026-11-01T10:00:00Z',
+      updatedAt: '2026-11-02T10:00:00Z',
+      upvotes: 9,
+      photoUrls: []
+    });
+    fixture.detectChanges();
+
+    expect(component.staffNote()).toBe('');
+    expect(component.statusFeedback()?.type).toBe('success');
+  });
+
+  it('does nothing when status is unchanged and the note is empty', () => {
+    httpMock.expectOne(`${API_ORIGIN}/api/problem-types`).flush([]);
+    httpMock.expectOne(`${API_ORIGIN}/api/reports/55`).flush({
+      id: '55',
+      category: 'water_leak',
+      title: 'Burst main pipe',
+      description: 'Water running down the road',
+      address: 'Zamalek Bridge',
+      latitude: 30.0609,
+      longitude: 31.2197,
+      visibility: 'public',
+      status: 'received',
+      createdAt: '2026-11-01T10:00:00Z',
+      updatedAt: '2026-11-01T10:00:00Z',
+      upvotes: 9,
+      photoUrls: []
+    });
+    fixture.detectChanges();
+
+    component.staffNote.set('   ');
+    component.saveStatus();
+
+    httpMock.expectNone(`${API_ORIGIN}/api/employee/reports/55/status`);
+  });
 });

@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { vi } from 'vitest';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth';
 import { errorInterceptor } from './error.interceptor';
 
@@ -13,8 +14,11 @@ describe('errorInterceptor', () => {
   let router: Router;
   const logoutSpy = vi.fn();
 
+  const originalApiUrl = environment.apiUrl;
+
   beforeEach(() => {
     logoutSpy.mockClear();
+    environment.apiUrl = originalApiUrl;
 
     TestBed.configureTestingModule({
       providers: [
@@ -36,6 +40,7 @@ describe('errorInterceptor', () => {
   });
 
   afterEach(() => {
+    environment.apiUrl = originalApiUrl;
     httpMock.verify();
   });
 
@@ -55,6 +60,43 @@ describe('errorInterceptor', () => {
         from: '/'
       }
     });
+  });
+
+  it('logs out and redirects on relative protected 401 when apiUrl is empty', async () => {
+    environment.apiUrl = '';
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const promise = firstValueFrom(
+      http.patch('/api/employee/reports/55/status', { status: 'resolved' })
+    ).catch((err) => err);
+    const req = httpMock.expectOne('/api/employee/reports/55/status');
+    req.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    const error = await promise;
+    expect(error.status).toBe(401);
+    expect(logoutSpy).toHaveBeenCalledTimes(1);
+    expect(navSpy).toHaveBeenCalledWith(['/error'], {
+      queryParams: {
+        code: '401',
+        from: '/'
+      }
+    });
+  });
+
+  it('does not redirect on public relative /auth/login 401 when apiUrl is empty', async () => {
+    environment.apiUrl = '';
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const promise = firstValueFrom(
+      http.post('/auth/login', { email: 'a@b.com', password: 'wrong' })
+    ).catch((err) => err);
+    const req = httpMock.expectOne('/auth/login');
+    req.flush({ message: 'Bad credentials' }, { status: 401, statusText: 'Unauthorized' });
+
+    const error = await promise;
+    expect(error.status).toBe(401);
+    expect(logoutSpy).not.toHaveBeenCalled();
+    expect(navSpy).not.toHaveBeenCalled();
   });
 
   it('does not redirect on public /auth/login 401', async () => {

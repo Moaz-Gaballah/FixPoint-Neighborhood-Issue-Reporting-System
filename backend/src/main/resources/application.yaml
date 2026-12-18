@@ -72,7 +72,7 @@ fixpoint:
     password-reset-token-ttl-minutes: ${PASSWORD_RESET_TOKEN_TTL_MINUTES:60}
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-at-least-32-characters}
-    ttl-minutes: 15
+    ttl-minutes: ${JWT_TTL_MINUTES:60}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
   admin:

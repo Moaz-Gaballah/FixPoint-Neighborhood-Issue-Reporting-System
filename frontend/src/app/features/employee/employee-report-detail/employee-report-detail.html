@@ -211,11 +211,11 @@
                     maxlength="500"
                     [ngModel]="staffNote()"
                     (ngModelChange)="staffNote.set($event)"
-                    placeholder="Add a short update. Residents see this on their report."
+                    placeholder="Add an internal note for staff."
                     class="mt-1.5 w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   ></textarea>
                   <div class="mt-1 flex items-center justify-between text-xs text-ink-muted">
-                    <span>Visible to the resident</span>
+                    <span>Internal note · visible to staff only</span>
                     <span>{{ staffNote().length }} / 500</span>
                   </div>
                 </div>
@@ -224,7 +224,7 @@
                   <button
                     type="button"
                     (click)="saveStatus()"
-                    [disabled]="updatingStatus() || draftStatus() === item.status"
+                    [disabled]="updatingStatus() || (draftStatus() === item.status && !staffNote().trim())"
                     class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {{ updatingStatus() ? 'Saving update…' : 'Save update' }}

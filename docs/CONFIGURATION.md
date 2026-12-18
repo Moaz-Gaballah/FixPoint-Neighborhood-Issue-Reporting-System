@@ -249,6 +249,7 @@ Google Sign-In is optional. If you don't need it, leave the credentials empty.
 | `MAIL_USERNAME` | SMTP username | `user@example.com` |
 | `MAIL_PASSWORD` | SMTP password | `appPassword` |
 | `JWT_SECRET` | JWT signing secret (32+ chars) | `generated-secure-random-string` |
+| `JWT_TTL_MINUTES` | Session (JWT) lifetime in minutes | `60` |
 | `FRONTEND_URL` | Frontend URL for CORS | `http://localhost:4200` |
 | `CORS_ORIGINS` | Allowed CORS origins | `http://localhost:4200` |
 
