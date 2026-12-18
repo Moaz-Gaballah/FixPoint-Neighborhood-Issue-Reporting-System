@@ -3,6 +3,8 @@ package com.example.backend.controller;
 import com.example.backend.user.model.User;
 import com.example.backend.user.repository.UserRepository;
 import com.example.backend.auth.service.AuthActionTokenStore;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -282,6 +285,71 @@ class AuthenticationFlowE2ETest {
         assertFalse(userRepository.findById(user.getId()).orElseThrow().isEmailVerified());
     }
 
+
+    @Test
+    void loginIssuesRotatingRefreshTokenThatCanBeRotatedAndRevoked() throws Exception {
+        User user = new User("Refresh User", "refresh@example.com",
+                passwordEncoder.encode("Password123"), com.example.backend.user.model.Role.RESIDENT);
+        user.setEmailVerified(true);
+        user = userRepository.saveAndFlush(user);
+
+        var loginResult = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("refresh@example.com", "Password123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.expiresInSeconds").value(Duration.ofMinutes(15).toSeconds()))
+                .andExpect(jsonPath("$.refreshExpiresInSeconds").value(Duration.ofDays(30).toSeconds()))
+                .andReturn();
+
+        JsonNode loginBody = JsonMapper.builder().build()
+                .readTree(loginResult.getResponse().getContentAsString());
+        String refreshToken = loginBody.get("refreshToken").asText();
+        String refreshHash = hash(refreshToken);
+        String tokenKey = "auth:refresh:token:" + refreshHash;
+        assertEquals(user.getId().toString(), redisTemplate.opsForValue().get(tokenKey));
+        assertEquals(refreshHash, redisTemplate.opsForValue().get("auth:refresh:user:" + user.getId()));
+        long ttlSeconds = redisTemplate.getExpire(tokenKey, TimeUnit.SECONDS);
+        assertTrue(ttlSeconds > 0 && ttlSeconds <= Duration.ofDays(30).toSeconds());
+
+        var refreshResult = mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshTokenJson(refreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andReturn();
+
+        JsonNode refreshBody = JsonMapper.builder().build()
+                .readTree(refreshResult.getResponse().getContentAsString());
+        String rotatedToken = refreshBody.get("refreshToken").asText();
+        assertNotEquals(refreshToken, rotatedToken);
+        assertNull(redisTemplate.opsForValue().get(tokenKey), "rotating consumes the old refresh token");
+        assertEquals(user.getId().toString(),
+                redisTemplate.opsForValue().get("auth:refresh:token:" + hash(rotatedToken)));
+        assertEquals(hash(rotatedToken), redisTemplate.opsForValue().get("auth:refresh:user:" + user.getId()));
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshTokenJson(refreshToken)))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshTokenJson(rotatedToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Signed out."));
+
+        assertNull(redisTemplate.opsForValue().get("auth:refresh:token:" + hash(rotatedToken)));
+        assertNull(redisTemplate.opsForValue().get("auth:refresh:user:" + user.getId()));
+
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshTokenJson(rotatedToken)))
+                .andExpect(status().isUnauthorized());
+    }
+
     private String tokenFromLastEmail(String linkSuffix) {
         org.mockito.ArgumentCaptor<SimpleMailMessage> messages =
                 org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
@@ -304,6 +372,12 @@ class AuthenticationFlowE2ETest {
         return """
                 {"token":"%s"}
                 """.formatted(token);
+    }
+
+    private String refreshTokenJson(String refreshToken) {
+        return """
+                {"refreshToken":"%s"}
+                """.formatted(refreshToken);
     }
 
     private String resetPasswordJson(String token, String password) {

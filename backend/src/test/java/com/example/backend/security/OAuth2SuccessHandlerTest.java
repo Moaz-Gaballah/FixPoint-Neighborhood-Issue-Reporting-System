@@ -1,6 +1,7 @@
 package com.example.backend.security;
 
 import com.example.backend.auth.security.OAuth2SuccessHandler;
+import com.example.backend.auth.service.RefreshTokenService;
 import com.example.backend.common.security.JwtService;
 
 import com.example.backend.user.model.Role;
@@ -39,13 +40,16 @@ class OAuth2SuccessHandlerTest {
     private JwtService jwtService;
 
     @Mock
+    private RefreshTokenService refreshTokenService;
+
+    @Mock
     private UserService userService;
 
     private OAuth2SuccessHandler handler;
 
     @BeforeEach
     void setUp() {
-        handler = new OAuth2SuccessHandler(jwtService, userService, "http://localhost:4200");
+        handler = new OAuth2SuccessHandler(jwtService, refreshTokenService, userService, "http://localhost:4200");
     }
 
     @Test
@@ -70,6 +74,8 @@ class OAuth2SuccessHandlerTest {
                 eq("Google Person"), eq("person@example.com"), any(), isNull(), eq(Role.RESIDENT)))
                 .thenReturn(user);
         when(jwtService.createToken(user)).thenReturn("signed-jwt");
+        when(refreshTokenService.issue(42L)).thenReturn(
+                new RefreshTokenService.IssuedRefreshToken("refresh-token", 2592000L));
 
         MockHttpServletResponse response = authenticate(Map.of(
                 "email", "Person@Example.com",
@@ -78,16 +84,21 @@ class OAuth2SuccessHandlerTest {
                 "email_verified", true));
 
         assertEquals(HttpServletResponse.SC_FOUND, response.getStatus());
-        assertEquals("http://localhost:4200/auth/callback?token=signed-jwt", response.getRedirectedUrl());
+        assertEquals("http://localhost:4200/auth/callback?token=signed-jwt&refreshToken=refresh-token",
+                response.getRedirectedUrl());
         assertEquals(true, user.isEmailVerified());
         verify(userService).save(user);
+        verify(refreshTokenService).issue(42L);
     }
 
     @Test
     void verifiedGoogleEmailVerifiesAnExistingAccount() throws Exception {
         User user = new User("Existing Person", "person@example.com", "encoded-password", Role.RESIDENT);
+        user.setId(7L);
         when(userService.findByEmail("person@example.com")).thenReturn(Optional.of(user));
         when(jwtService.createToken(user)).thenReturn("signed-jwt");
+        when(refreshTokenService.issue(7L)).thenReturn(
+                new RefreshTokenService.IssuedRefreshToken("refresh-token-2", 2592000L));
 
         authenticate(Map.of(
                 "email", "person@example.com",

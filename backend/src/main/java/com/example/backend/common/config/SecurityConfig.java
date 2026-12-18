@@ -60,6 +60,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/auth/register",
                                 "/auth/login",
+                                "/auth/refresh",
+                                "/auth/logout",
                                 "/auth/verify-email",
                                 "/auth/resend-verification",
                                 "/auth/forgot-password",
