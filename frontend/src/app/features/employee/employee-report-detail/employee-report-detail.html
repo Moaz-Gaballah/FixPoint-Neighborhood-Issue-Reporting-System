@@ -55,6 +55,15 @@
           <span class="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium capitalize text-ink-secondary">
             {{ item.visibility }} report
           </span>
+          @if (item.assignedToName) {
+            <span class="rounded-full border border-primary-border bg-primary-tint px-3 py-1 text-xs font-semibold text-primary">
+              Assigned to {{ item.assignedToName }}
+            </span>
+          } @else {
+            <span class="rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
+              Unassigned
+            </span>
+          }
           <span class="text-xs font-medium text-ink-muted">
             {{ item.upvotes }} {{ item.upvotes === 1 ? 'neighbour supports' : 'neighbours support' }} this
           </span>
@@ -179,6 +188,29 @@
 
             @if (isStaff()) {
               <div class="mt-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-canvas px-3.5 py-2.5">
+                  <div class="text-xs">
+                    <p class="font-semibold text-ink-muted uppercase tracking-wider">Assignee</p>
+                    <p class="mt-0.5 text-sm font-semibold text-ink">
+                      {{ item.assignedToName || 'Unassigned' }}
+                    </p>
+                  </div>
+                  @if (!isAssignedToMe()) {
+                    <button
+                      type="button"
+                      (click)="assignToMe()"
+                      [disabled]="assigning()"
+                      class="inline-flex min-h-[38px] items-center justify-center rounded-lg border border-primary-border bg-primary-tint px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {{ assigning() ? 'Assigning…' : 'Assign to me' }}
+                    </button>
+                  } @else {
+                    <span class="rounded-full border border-success-border bg-success-bg px-2.5 py-1 text-xs font-semibold text-success">
+                      Assigned to you
+                    </span>
+                  }
+                </div>
+
                 <div>
                   <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Status</p>
                   <div class="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Select report status">
@@ -211,11 +243,11 @@
                     maxlength="500"
                     [ngModel]="staffNote()"
                     (ngModelChange)="staffNote.set($event)"
-                    placeholder="Add an internal note for staff."
+                    placeholder="Add an update note for the resident and staff."
                     class="mt-1.5 w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   ></textarea>
                   <div class="mt-1 flex items-center justify-between text-xs text-ink-muted">
-                    <span>Internal note · visible to staff only</span>
+                    <span>Visible to the resident and staff</span>
                     <span>{{ staffNote().length }} / 500</span>
                   </div>
                 </div>
@@ -261,6 +293,22 @@
 
           <section class="rounded-2xl border border-border bg-surface p-6">
             <h2 class="text-lg font-bold text-ink">Change history</h2>
+            @if (item.notes && item.notes.length > 0) {
+              <div class="mt-4 space-y-2.5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Staff updates</p>
+                <ul class="space-y-2.5 text-sm">
+                  @for (note of item.notes; track note.id) {
+                    <li class="rounded-xl border border-border bg-canvas p-3">
+                      <div class="flex items-center justify-between gap-2 text-xs text-ink-muted">
+                        <span class="font-semibold text-ink">{{ note.authorName || 'City staff' }}</span>
+                        <span>{{ formatDateTime(note.createdAt) }}</span>
+                      </div>
+                      <p class="mt-1 text-sm text-ink-secondary">{{ note.note }}</p>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
             <ul class="mt-4 space-y-3 text-sm">
               @for (entry of changeHistory(); track entry.key) {
                 <li class="border-b border-border pb-3 last:border-b-0 last:pb-0">

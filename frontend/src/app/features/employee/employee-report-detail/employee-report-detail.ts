@@ -72,6 +72,7 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
   readonly draftStatus = signal<StaffReportStatus>('received');
   readonly staffNote = signal<string>('');
   readonly updatingStatus = signal<boolean>(false);
+  readonly assigning = signal<boolean>(false);
   readonly statusFeedback = signal<{ type: 'success' | 'error'; message: string } | null>(null);
   readonly copiedCoordinates = signal<boolean>(false);
 
@@ -81,6 +82,12 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
   readonly isStaff = computed(() => {
     const role = normalizeRole(this.authService.currentUser()?.role);
     return role === 'ADMIN' || role === 'EMPLOYEE';
+  });
+
+  readonly isAssignedToMe = computed(() => {
+    const current = this.report();
+    const userId = this.authService.currentUser()?.id;
+    return current !== null && userId !== undefined && current.assignedToId === userId;
   });
 
   readonly changeHistory = computed(() => {
@@ -169,6 +176,42 @@ export class EmployeeReportDetailComponent implements OnInit, OnDestroy {
     }
     this.staffNote.set('');
     this.statusFeedback.set(null);
+  }
+
+  assignToMe(): void {
+    const current = this.report();
+    if (!current || !this.isStaff() || this.assigning() || this.isAssignedToMe()) {
+      return;
+    }
+
+    this.assigning.set(true);
+    this.statusFeedback.set(null);
+
+    this.reportsService
+      .assignReport(current.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.assigning.set(false))
+      )
+      .subscribe({
+        next: (updated) => {
+          this.report.set(updated);
+          this.draftStatus.set(updated.status);
+          this.syncMap();
+          this.statusFeedback.set({
+            type: 'success',
+            message: updated.assignedToName
+              ? `Assigned to ${updated.assignedToName}.`
+              : 'Report assigned to you.'
+          });
+        },
+        error: (err: unknown) => {
+          this.statusFeedback.set({
+            type: 'error',
+            message: err instanceof Error ? err.message : 'Could not assign report.'
+          });
+        }
+      });
   }
 
   saveStatus(): void {

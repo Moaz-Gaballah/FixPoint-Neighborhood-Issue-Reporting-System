@@ -7,6 +7,7 @@ import com.example.backend.report.dto.CreateReportRequest;
 import com.example.backend.report.dto.NearbyReportResponse;
 import com.example.backend.report.dto.ReportNoteResponse;
 import com.example.backend.report.dto.ReportResponse;
+import com.example.backend.admin.service.SystemSettingsService;
 import com.example.backend.common.exception.ApiException;
 import com.example.backend.report.exception.DuplicateReportException;
 import com.example.backend.problemtype.model.ProblemType;
@@ -25,7 +26,6 @@ import com.example.backend.user.repository.UserRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -70,13 +70,13 @@ public class ReportService {
     private final ReportUpvoteRepository upvoteRepository;
     private final ReportNoteRepository noteRepository;
     private final ProblemTypeService problemTypeService;
+    private final SystemSettingsService systemSettingsService;
     private final UserRepository userRepository;
     private final RedisGeoService redisGeoService;
     private final PhotoStorageService photoStorageService;
     private final InputSanitizer sanitizer;
     private final TransactionTemplate transactionTemplate;
     private final ConcurrentHashMap<String, ReentrantLock> localCellLocks = new ConcurrentHashMap<>();
-    private final double duplicateRadiusMeters;
     private final boolean isPostgres;
 
     public ReportService(
@@ -85,24 +85,24 @@ public class ReportService {
             ReportUpvoteRepository upvoteRepository,
             ReportNoteRepository noteRepository,
             ProblemTypeService problemTypeService,
+            SystemSettingsService systemSettingsService,
             UserRepository userRepository,
             RedisGeoService redisGeoService,
             PhotoStorageService photoStorageService,
             InputSanitizer sanitizer,
             PlatformTransactionManager transactionManager,
-            DataSource dataSource,
-            @Value("${fixpoint.reports.duplicate-radius-meters:100}") double duplicateRadiusMeters) {
+            DataSource dataSource) {
         this.reportRepository = reportRepository;
         this.photoRepository = photoRepository;
         this.upvoteRepository = upvoteRepository;
         this.noteRepository = noteRepository;
         this.problemTypeService = problemTypeService;
+        this.systemSettingsService = systemSettingsService;
         this.userRepository = userRepository;
         this.redisGeoService = redisGeoService;
         this.photoStorageService = photoStorageService;
         this.sanitizer = sanitizer;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
-        this.duplicateRadiusMeters = duplicateRadiusMeters;
         this.isPostgres = detectPostgres(dataSource);
     }
 
@@ -164,6 +164,7 @@ public class ReportService {
 
                 boolean forceSubmit = Boolean.TRUE.equals(request.force());
                 if (!forceSubmit) {
+                    double duplicateRadiusMeters = systemSettingsService.getDuplicateRadiusMeters();
                     // Layer 1 (fast path): Redis GEOSEARCH
                     Optional<List<RedisGeoService.GeoMatch>> redisMatches = redisGeoService.findNearby(
                             problemType.getSlug(), request.latitude(), request.longitude(), duplicateRadiusMeters);
@@ -285,7 +286,8 @@ public class ReportService {
             String clientIp) {
 
         validateCoordinates(latitude, longitude);
-        double radius = (radiusMeters != null && radiusMeters > 0) ? Math.min(radiusMeters, 50_000) : duplicateRadiusMeters;
+        double defaultRadius = systemSettingsService.getDuplicateRadiusMeters();
+        double radius = (radiusMeters != null && radiusMeters > 0) ? Math.min(radiusMeters, 50_000) : defaultRadius;
 
         ProblemType problemType = (categorySlug != null && !categorySlug.isBlank())
                 ? problemTypeService.resolveActiveBySlug(categorySlug)

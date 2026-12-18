@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
@@ -12,6 +12,7 @@ describe('TrackReportsComponent', () => {
   let compiled: HTMLElement;
   let queryParams$: BehaviorSubject<Record<string, string>>;
   let reportsService: ReportsService;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     queryParams$ = new BehaviorSubject<Record<string, string>>({});
@@ -30,10 +31,25 @@ describe('TrackReportsComponent', () => {
     }).compileComponents();
 
     reportsService = TestBed.inject(ReportsService);
+    httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(TrackReportsComponent);
     component = fixture.componentInstance;
     compiled = fixture.nativeElement;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    httpMock.match((r) => r.url.includes('/api/problem-types')).forEach((req) => {
+      if (!req.cancelled) {
+        req.flush([]);
+      }
+    });
+    httpMock.match((r) => r.url.includes('/api/reports')).forEach((req) => {
+      if (!req.cancelled) {
+        req.flush([]);
+      }
+    });
+    httpMock.verify();
   });
 
   it('should start with zero reports and show empty state with CTA', () => {
