@@ -42,6 +42,15 @@
       </div>
     }
 
+    @if (saveErrorMessage(); as message) {
+      <div
+        role="alert"
+        class="mt-5 flex items-center gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3.5 text-sm font-medium text-danger"
+      >
+        <span>{{ message }}</span>
+      </div>
+    }
+
     <!-- Main two-column grid -->
     <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
       <!-- Left card: Response-time targets -->

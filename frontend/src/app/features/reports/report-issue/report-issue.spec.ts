@@ -31,6 +31,15 @@ describe('ReportIssueComponent', () => {
   });
 
   afterEach(() => {
+    httpTesting.match((r) => r.url.includes('/api/problem-types')).forEach((req) => {
+      if (!req.cancelled) {
+        try {
+          req.flush([]);
+        } catch {
+          // ignore
+        }
+      }
+    });
     httpTesting.match((r) => r.url.includes('/api/reports/nearby')).forEach((req) => {
       if (!req.cancelled) {
         try {
@@ -300,5 +309,22 @@ describe('ReportIssueComponent', () => {
     expect(component.isSubmitting()).toBe(false);
     expect(component.duplicatesDismissed()).toBe(false);
     expect(component.nearbyDuplicates()[0].title).toBe('Existing water leak');
+  });
+
+  it('should load dynamic categories from GET /api/problem-types and render custom admin categories', () => {
+    const req = httpTesting.expectOne((r) => r.url.includes('/api/problem-types'));
+    expect(req.request.method).toBe('GET');
+    req.flush([
+      { slug: 'fallen_tree', name: 'Fallen Tree', isActive: true },
+      { slug: 'broken_bench', name: 'Broken Bench', isActive: true },
+      { slug: 'archived_type', name: 'Archived Type', isActive: false }
+    ]);
+    fixture.detectChanges();
+
+    expect(component.categories().map((c) => c.id)).toEqual(['fallen_tree', 'broken_bench']);
+    expect(component.category()).toBe('fallen_tree');
+    expect(compiled.textContent).toContain('Fallen Tree');
+    expect(compiled.textContent).toContain('Broken Bench');
+    expect(compiled.textContent).not.toContain('Archived Type');
   });
 });

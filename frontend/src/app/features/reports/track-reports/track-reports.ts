@@ -92,6 +92,7 @@ export class TrackReportsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.reportsService.loadProblemTypes().subscribe();
     this.loadUserReports();
   }
 

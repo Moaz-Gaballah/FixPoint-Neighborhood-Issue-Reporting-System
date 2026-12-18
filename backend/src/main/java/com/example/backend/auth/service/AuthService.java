@@ -195,8 +195,13 @@ public class AuthService {
         User user = userService.findByEmail(request.email()).orElse(null);
         String hashToCheck = (user != null) ? user.getPasswordHash() : fakeHash;
         boolean passwordIsRight = passwordEncoder.matches(request.password(), hashToCheck);
-        if (user == null || !passwordIsRight || !user.isActive()) {
+        if (user == null || !passwordIsRight) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Incorrect email or password.");
+        }
+
+        if (!user.isActive()) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Your account has been deactivated. Please contact an administrator.");
         }
 
         if (!user.isEmailVerified()) {

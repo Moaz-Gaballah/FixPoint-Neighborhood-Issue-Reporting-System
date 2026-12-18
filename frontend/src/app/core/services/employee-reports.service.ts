@@ -24,6 +24,14 @@ export interface StaffReportTimelineStep {
   state: 'completed' | 'current' | 'pending';
 }
 
+export interface StaffReportNote {
+  id: number;
+  status: string;
+  note: string;
+  authorName: string | null;
+  createdAt: string;
+}
+
 export interface StaffReport {
   id: string;
   category: string;
@@ -41,6 +49,9 @@ export interface StaffReport {
   ownedByMe: boolean;
   imageUrl: string | null;
   photoUrls: string[];
+  assignedToId?: number | null;
+  assignedToName?: string | null;
+  notes?: StaffReportNote[];
   timeline: StaffReportTimelineStep[];
 }
 
@@ -76,6 +87,9 @@ interface BackendReportResponse {
   ownedByMe?: boolean;
   imageUrl?: string | null;
   photoUrls?: string[];
+  assignedToId?: number | null;
+  assignedToName?: string | null;
+  notes?: StaffReportNote[];
 }
 
 export const STAFF_STATUS_OPTIONS: readonly { value: StaffReportStatus; label: string }[] = [
@@ -221,7 +235,7 @@ export class EmployeeReportsService {
   }
 
   /**
-   * Updates report status via the staff endpoint, optionally adding an internal staff note.
+   * Updates report status via the staff endpoint, optionally adding a note visible to the resident and staff.
    * Sends only the fields defined by the backend DTO (unknown properties are rejected).
    */
   updateReportStatus(
@@ -234,6 +248,24 @@ export class EmployeeReportsService {
     return this.http
       .patch<BackendReportResponse>(
         `${API_ORIGIN}/api/employee/reports/${encodeURIComponent(id)}/status`,
+        body
+      )
+      .pipe(
+        map((dto) => this.mapReport(dto)),
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFromHttpError(error, 'action')))
+        )
+      );
+  }
+
+  /**
+   * Assigns a report to a staff member (defaults to the current authenticated staff member).
+   */
+  assignReport(id: string, assigneeId?: number): Observable<StaffReport> {
+    const body = assigneeId !== undefined ? { assigneeId } : {};
+    return this.http
+      .patch<BackendReportResponse>(
+        `${API_ORIGIN}/api/employee/reports/${encodeURIComponent(id)}/assign`,
         body
       )
       .pipe(
@@ -287,6 +319,9 @@ export class EmployeeReportsService {
       ownedByMe: dto.ownedByMe === true,
       imageUrl,
       photoUrls,
+      assignedToId: dto.assignedToId ?? null,
+      assignedToName: dto.assignedToName ?? null,
+      notes: dto.notes ?? [],
       timeline: this.buildTimeline(status, dto.createdAt, dto.updatedAt)
     };
   }

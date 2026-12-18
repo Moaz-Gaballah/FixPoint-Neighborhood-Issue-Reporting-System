@@ -3,13 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export type IssueCategory =
-  | 'pothole'
-  | 'streetlight'
-  | 'garbage'
-  | 'water_leak'
-  | 'graffiti'
-  | 'other';
+export type IssueCategory = string;
 
 export type ReportStatus = 'received' | 'assigned' | 'in_progress' | 'resolved';
 
@@ -156,6 +150,7 @@ const API_BASE = `${environment.apiUrl}/api`;
 const ENDPOINTS = {
   CREATE_REPORT: `${API_BASE}/reports`,
   GET_REPORTS: `${API_BASE}/reports`,
+  GET_PROBLEM_TYPES: `${API_BASE}/problem-types`,
   GET_NEARBY_REPORTS: `${API_BASE}/reports/nearby`,
   UPVOTE_REPORT: (id: string) => `${API_BASE}/reports/${id}/upvote`,
 };
@@ -303,6 +298,27 @@ export class ReportsService {
   private readonly upvotedIdsSignal = signal<Set<string>>(new Set());
 
   readonly reports = this.reportsSignal.asReadonly();
+  private readonly categoriesSignal = signal<readonly CategoryOption[]>(REPORT_CATEGORIES);
+  readonly categories = this.categoriesSignal.asReadonly();
+
+  loadProblemTypes(): Observable<readonly CategoryOption[]> {
+    return this.http
+      .get<Array<{ slug: string; name: string; isActive?: boolean }>>(ENDPOINTS.GET_PROBLEM_TYPES)
+      .pipe(
+        map((items) => {
+          const active = (items ?? []).filter((p) => p.isActive !== false && p.slug && p.name);
+          if (active.length === 0) {
+            return REPORT_CATEGORIES;
+          }
+          return active.map((p) => ({ id: p.slug, label: p.name }));
+        }),
+        tap((categories) => this.categoriesSignal.set(categories)),
+        catchError(() => {
+          this.categoriesSignal.set(REPORT_CATEGORIES);
+          return of(REPORT_CATEGORIES);
+        })
+      );
+  }
 
   readonly statusCounts = computed(() => {
     const items = this.reportsSignal();
@@ -316,7 +332,18 @@ export class ReportsService {
   });
 
   getCategoryLabel(category: IssueCategory): string {
-    return REPORT_CATEGORIES.find((c) => c.id === category)?.label ?? 'Other';
+    const match =
+      this.categoriesSignal().find((c) => c.id === category) ??
+      REPORT_CATEGORIES.find((c) => c.id === category);
+    if (match) {
+      return match.label;
+    }
+    if (!category) {
+      return 'Other';
+    }
+    return category
+      .replace(/[_-]+/g, ' ')
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
   }
 
   resolveImageUrl(url: string | null | undefined): string | null {

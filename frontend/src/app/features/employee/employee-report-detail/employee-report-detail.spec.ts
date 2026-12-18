@@ -182,4 +182,65 @@ describe('EmployeeReportDetailComponent', () => {
 
     httpMock.expectNone(`${API_ORIGIN}/api/employee/reports/55/status`);
   });
+
+  it('assigns the report to the current staff member via PATCH /api/employee/reports/{id}/assign and renders saved notes', () => {
+    httpMock.expectOne(`${API_ORIGIN}/api/problem-types`).flush([]);
+    httpMock.expectOne(`${API_ORIGIN}/api/reports/55`).flush({
+      id: '55',
+      category: 'water_leak',
+      title: 'Burst main pipe',
+      description: 'Water running down the road',
+      address: 'Zamalek Bridge',
+      latitude: 30.0609,
+      longitude: 31.2197,
+      visibility: 'public',
+      status: 'received',
+      createdAt: '2026-11-01T10:00:00Z',
+      updatedAt: '2026-11-01T10:00:00Z',
+      upvotes: 9,
+      photoUrls: [],
+      assignedToId: null,
+      assignedToName: null,
+      notes: [
+        {
+          id: 1,
+          status: 'received',
+          note: 'Initial triage note.',
+          authorName: 'City Admin',
+          createdAt: '2026-11-01T11:00:00Z'
+        }
+      ]
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Initial triage note.');
+    expect(fixture.nativeElement.textContent).toContain('Visible to the resident and staff');
+
+    component.assignToMe();
+    const assignReq = httpMock.expectOne(`${API_ORIGIN}/api/employee/reports/55/assign`);
+    expect(assignReq.request.method).toBe('PATCH');
+    assignReq.flush({
+      id: '55',
+      category: 'water_leak',
+      title: 'Burst main pipe',
+      description: 'Water running down the road',
+      address: 'Zamalek Bridge',
+      latitude: 30.0609,
+      longitude: 31.2197,
+      visibility: 'public',
+      status: 'in_progress',
+      createdAt: '2026-11-01T10:00:00Z',
+      updatedAt: '2026-11-01T12:00:00Z',
+      upvotes: 9,
+      photoUrls: [],
+      assignedToId: 1,
+      assignedToName: 'City Admin',
+      notes: []
+    });
+    fixture.detectChanges();
+
+    expect(component.report()?.assignedToName).toBe('City Admin');
+    expect(component.isAssignedToMe()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Assigned to City Admin');
+  });
 });

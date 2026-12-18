@@ -46,6 +46,12 @@ export interface CreateStaffPayload {
   role: StaffRoleOption;
 }
 
+export interface SystemSettingsPayload {
+  duplicateRadiusMeters: number;
+  slaHoursDefault: number;
+  slaHoursByCategory: Record<string, number>;
+}
+
 export interface StaffUserAccount {
   id: number;
   fullName: string;
@@ -67,6 +73,7 @@ export class AdminService {
   private readonly contactAdminUrl = `${API_ORIGIN}/api/admin/contact`;
   private readonly staffUsersUrl = `${API_ORIGIN}/admin/users`;
   private readonly adminUsersApiUrl = `${API_ORIGIN}/api/admin/users`;
+  private readonly adminSettingsUrl = `${API_ORIGIN}/api/admin/settings`;
 
   // ==================== Problem Types CRUD ====================
 
@@ -152,6 +159,24 @@ export class AdminService {
           throwError(() => new Error(messageFromHttpError(error, 'action')))
         )
       );
+  }
+
+  // ==================== System Settings ====================
+
+  getSettings(): Observable<SystemSettingsPayload> {
+    return this.http.get<SystemSettingsPayload>(this.adminSettingsUrl).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => new Error(messageFromHttpError(error, 'action')))
+      )
+    );
+  }
+
+  updateSettings(payload: SystemSettingsPayload): Observable<SystemSettingsPayload> {
+    return this.http.put<SystemSettingsPayload>(this.adminSettingsUrl, payload).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => new Error(messageFromHttpError(error, 'action')))
+      )
+    );
   }
 
   // ==================== User Directory & Status ====================

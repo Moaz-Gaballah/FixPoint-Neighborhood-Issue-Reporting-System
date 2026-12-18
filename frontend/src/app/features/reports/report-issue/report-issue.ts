@@ -4,6 +4,7 @@ import {
   Component,
   ElementRef,
   OnDestroy,
+  OnInit,
   ViewChild,
   computed,
   inject,
@@ -15,7 +16,6 @@ import { AuthService } from '../../../core/services/auth';
 import {
   IssueCategory,
   NearbyDuplicate,
-  REPORT_CATEGORIES,
   ReportVisibility,
   ReportsService
 } from '../../../core/services/reports.service';
@@ -51,7 +51,7 @@ const KEY_STEP = 0.0001; // ~11 m per arrow key press
   ],
   templateUrl: './report-issue.html'
 })
-export class ReportIssueComponent implements OnDestroy {
+export class ReportIssueComponent implements OnInit, OnDestroy {
   constructor() {
     if (this.isStaff()) {
       void this.router.navigate(['/employee']);
@@ -77,7 +77,15 @@ export class ReportIssueComponent implements OnDestroy {
   @ViewChild('descriptionInput') private descriptionInput?: ElementRef<HTMLTextAreaElement>;
   @ViewChild('addressInput') private addressInput?: ElementRef<HTMLInputElement>;
 
-  readonly categories = REPORT_CATEGORIES;
+  readonly categories = this.reportsService.categories;
+
+  ngOnInit(): void {
+    this.reportsService.loadProblemTypes().subscribe((loaded) => {
+      if (loaded.length > 0 && !loaded.some((c) => c.id === this.category())) {
+        this.category.set(loaded[0].id);
+      }
+    });
+  }
   readonly maxDescriptionLength = 500;
   readonly maxPhotos = MAX_PHOTOS;
 

@@ -1,11 +1,16 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
+import { API_ORIGIN } from '../../../core/config/api.config';
 import { AuthService } from '../../../core/services/auth';
 import { DEFAULT_SYSTEM_RULES, SystemRulesService } from '../../../core/services/system-rules.service';
 import { AdminSystemRulesComponent } from './admin-system-rules';
 
 describe('AdminSystemRulesComponent', () => {
+  let httpMock: HttpTestingController;
+
   beforeEach(async () => {
     globalThis.localStorage?.clear();
 
@@ -13,6 +18,8 @@ describe('AdminSystemRulesComponent', () => {
       imports: [AdminSystemRulesComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: AuthService,
           useValue: {
@@ -27,6 +34,17 @@ describe('AdminSystemRulesComponent', () => {
         }
       ]
     }).compileComponents();
+
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.match(`${API_ORIGIN}/api/admin/settings`).forEach((req) => {
+      if (!req.cancelled) {
+        req.flush({ duplicateRadiusMeters: 50, slaHoursDefault: 48, slaHoursByCategory: {} });
+      }
+    });
+    httpMock.verify();
   });
 
   it('renders default response-time targets and duplicate radius with no unsaved changes', () => {
@@ -82,15 +100,33 @@ describe('AdminSystemRulesComponent', () => {
     expect(component.hasUnsavedChanges()).toBe(true);
   });
 
-  it('persists valid rules and clears unsaved-changes state on save', () => {
+  it('persists valid rules via PUT /api/admin/settings and clears unsaved-changes state on save', () => {
     const fixture = TestBed.createComponent(AdminSystemRulesComponent);
     const rulesService = TestBed.inject(SystemRulesService);
+    fixture.detectChanges();
+
+    const initReq = httpMock.expectOne(`${API_ORIGIN}/api/admin/settings`);
+    expect(initReq.request.method).toBe('GET');
+    initReq.flush({
+      duplicateRadiusMeters: 50,
+      slaHoursDefault: 120,
+      slaHoursByCategory: { pothole: 48 }
+    });
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
     component.updateRadius(85);
     component.updateTargetValue('urgent', 'firstResponse', 1);
     component.saveRules();
+
+    const putReq = httpMock.expectOne(`${API_ORIGIN}/api/admin/settings`);
+    expect(putReq.request.method).toBe('PUT');
+    expect(putReq.request.body).toEqual({
+      duplicateRadiusMeters: 85,
+      slaHoursDefault: 120,
+      slaHoursByCategory: { pothole: 48 }
+    });
+    putReq.flush(putReq.request.body);
     fixture.detectChanges();
 
     expect(component.hasUnsavedChanges()).toBe(false);
