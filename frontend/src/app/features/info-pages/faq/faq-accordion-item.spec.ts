@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FaqAccordionItemComponent } from './faq-accordion-item';
-import { Component } from '@angular/core';
 
 describe('FaqAccordionItemComponent', () => {
   let fixture: ComponentFixture<FaqAccordionItemComponent>;
