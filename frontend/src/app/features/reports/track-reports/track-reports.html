@@ -515,6 +515,30 @@
               </p>
             </div>
 
+            <!-- Staff Notes History -->
+            @if (report.notes && report.notes.length > 0) {
+              <div class="mt-5">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-ink-muted">
+                  Staff updates ({{ report.notes.length }})
+                </h3>
+                <ul class="mt-2.5 space-y-2.5">
+                  @for (note of report.notes; track note.id) {
+                    <li class="rounded-lg border border-border bg-canvas p-3">
+                      <div class="flex items-center justify-between gap-2 text-[11px] text-ink-secondary">
+                        <span class="font-semibold text-ink">
+                          {{ note.authorName || 'City staff' }}
+                        </span>
+                        <span>{{ note.createdAt | date: 'mediumDate' }}</span>
+                      </div>
+                      <p class="mt-1 text-xs leading-relaxed text-ink">
+                        {{ note.note }}
+                      </p>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
             <p class="mt-4 border-t border-border pt-3.5 text-[11px] leading-relaxed text-ink-muted">
               Updates stay with your report. Your contact details are never shown publicly.
             </p>
