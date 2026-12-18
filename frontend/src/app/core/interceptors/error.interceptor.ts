@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { readStoredRefreshToken } from '../auth/auth-session';
+import { readStoredRefreshToken, readStoredToken } from '../auth/auth-session';
 import { resolveApiOrigin } from '../config/api.config';
 import { AuthService } from '../services/auth';
 
@@ -14,6 +14,27 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse && isBackendProtected401(req.url, error.status))) {
         return throwError(() => error);
+      }
+
+      const sentAuthHeader = req.headers.get('Authorization');
+      const currentToken = readStoredToken();
+      if (currentToken && sentAuthHeader && sentAuthHeader !== `Bearer ${currentToken}`) {
+        const retriedWithLatest = req.clone({
+          setHeaders: {
+            Authorization: `Bearer ${currentToken}`
+          }
+        });
+        return next(retriedWithLatest).pipe(
+          catchError((retryError: unknown) => {
+            if (
+              retryError instanceof HttpErrorResponse &&
+              isBackendProtected401(retriedWithLatest.url, retryError.status)
+            ) {
+              endSession(authService, router);
+            }
+            return throwError(() => retryError);
+          })
+        );
       }
 
       const attemptedRefreshToken = readStoredRefreshToken();

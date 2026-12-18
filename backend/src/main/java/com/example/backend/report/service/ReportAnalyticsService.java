@@ -6,6 +6,7 @@ import com.example.backend.report.model.Report;
 import com.example.backend.report.model.ReportStatus;
 import com.example.backend.report.repository.ReportRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.Comparator;
@@ -36,6 +37,7 @@ public class ReportAnalyticsService {
      * @return an {@link AdminAnalyticsResponse} containing total reports, counts by
      *         status and category, average resolution hours, and top open reports
      */
+    @Transactional(readOnly = true)
     public AdminAnalyticsResponse getAnalytics() {
         List<Report> all = reportRepository.findAll();
         Map<String, Long> byStatus = new LinkedHashMap<>();

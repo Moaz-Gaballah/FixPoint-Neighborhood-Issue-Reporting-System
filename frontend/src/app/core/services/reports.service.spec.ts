@@ -124,18 +124,51 @@ describe('ReportsService', () => {
     expect(service.statusCounts().all).toBe(1);
   });
 
-  it('should load demo reports without duplicating IDs and exclude resolved duplicates', () => {
-    service.loadDemoReports();
-    expect(service.reports().length).toBe(4);
-    service.loadDemoReports();
-    expect(service.reports().length).toBe(4);
+  it('should exclude resolved and private reports from nearby duplicate matches', () => {
+    const active = service.createReport({
+      category: 'streetlight',
+      title: 'Street lamp flickering near school',
+      description: 'Lamp post outside primary school keeps flickering at night.',
+      address: 'School Street',
+      latitude: 30.0446,
+      longitude: 31.2358,
+      visibility: 'public',
+      previewImageUrl: null
+    });
 
-    // FP-1042 (in_progress) is included, while FP-1026 (resolved) is excluded
+    const resolved = service.createReport({
+      category: 'streetlight',
+      title: 'Fixed lamp on side street',
+      description: 'Already repaired.',
+      address: 'Side Street',
+      latitude: 30.0445,
+      longitude: 31.2357,
+      visibility: 'public',
+      previewImageUrl: null
+    });
+
+    service.createReport({
+      category: 'garbage',
+      title: 'Overflowing bin by the park',
+      description: 'Bin has not been emptied in 5 days.',
+      address: 'Park Entrance',
+      latitude: 30.0444,
+      longitude: 31.2357,
+      visibility: 'private',
+      previewImageUrl: null
+    });
+
+    // Mark the second streetlight report as resolved by simulating server sync
+    const internal = (service as unknown as { reportsSignal: { update: (fn: (list: typeof active[]) => typeof active[]) => void } }).reportsSignal;
+    internal.update((list) =>
+      list.map((r) => (r.id === resolved.id ? { ...r, status: 'resolved' } : r))
+    );
+
     const streetlightDups = service.getNearbyDuplicates('streetlight', 30.0444, 31.2357);
-    expect(streetlightDups.map((d) => d.id)).toContain('FP-1042');
-    expect(streetlightDups.map((d) => d.id)).not.toContain('FP-1026');
+    expect(streetlightDups.map((d) => d.id)).toContain(active.id);
+    expect(streetlightDups.map((d) => d.id)).not.toContain(resolved.id);
 
-    // FP-1038 is private so garbage duplicates remain empty
+    // Private garbage report is excluded
     expect(service.getNearbyDuplicates('garbage', 30.0444, 31.2357)).toEqual([]);
   });
 

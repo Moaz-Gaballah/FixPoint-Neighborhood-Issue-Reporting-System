@@ -39,6 +39,7 @@ export class AuthService {
   readonly currentUser = this.currentUserSignal.asReadonly();
   readonly isAuthenticated = signal<boolean>(!!readStoredToken());
   private refreshInFlight: Observable<AuthResponse> | null = null;
+  private sessionVersion = 0;
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.http
@@ -170,10 +171,12 @@ export class AuthService {
       return throwError(() => new Error('No refresh token is stored for this session.'));
     }
 
+    const requestVersion = this.sessionVersion;
+
     this.refreshInFlight = this.http
       .post<AuthResponse>(`${AUTH_API_URL}/refresh`, { refreshToken })
       .pipe(
-        tap((response) => this.applyRefreshedSession(response)),
+        tap((response) => this.applyRefreshedSession(response, requestVersion)),
         catchError((error: HttpErrorResponse) =>
           throwError(() => new Error(messageFromHttpError(error, 'refresh')))
         ),
@@ -187,6 +190,8 @@ export class AuthService {
   }
 
   logout(): void {
+    this.sessionVersion++;
+    this.refreshInFlight = null;
     const refreshToken = readStoredRefreshToken();
     clearSession();
     this.currentUserSignal.set(null);
@@ -202,6 +207,7 @@ export class AuthService {
   }
 
   handleOAuthToken(token: string, refreshToken?: string): void {
+    this.sessionVersion++;
     const user = profileFromToken(token);
     writeSession(token, user, true, refreshToken);
     this.currentUserSignal.set(user);
@@ -214,6 +220,7 @@ export class AuthService {
   }
 
   private remember(response: AuthResponse, rememberMe: boolean): void {
+    this.sessionVersion++;
     writeSession(
       response.accessToken,
       response.userResponse,
@@ -225,7 +232,10 @@ export class AuthService {
     this.reportsService.clearReports();
   }
 
-  private applyRefreshedSession(response: AuthResponse): void {
+  private applyRefreshedSession(response: AuthResponse, requestVersion: number): void {
+    if (requestVersion !== this.sessionVersion) {
+      return;
+    }
     if (response.refreshToken) {
       updateStoredTokens(response.accessToken, response.refreshToken);
     }

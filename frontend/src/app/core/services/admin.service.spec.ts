@@ -120,7 +120,7 @@ describe('AdminService', () => {
     });
   });
 
-  it('creates a staff account via POST /admin/users and surfaces 409 conflict cleanly', () => {
+  it('creates a staff account via POST /api/admin/users and surfaces 409 conflict cleanly', () => {
     let errorMsg = '';
 
     service
@@ -138,7 +138,7 @@ describe('AdminService', () => {
         }
       });
 
-    const req = httpMock.expectOne(`${API_ORIGIN}/admin/users`);
+    const req = httpMock.expectOne(`${API_ORIGIN}/api/admin/users`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
       fullName: 'Omar Tarek',

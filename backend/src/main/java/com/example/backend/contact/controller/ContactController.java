@@ -3,6 +3,8 @@ package com.example.backend.contact.controller;
 import com.example.backend.contact.dto.ContactRequest;
 import com.example.backend.contact.dto.ContactSubmissionResponse;
 import com.example.backend.contact.service.ContactService;
+import com.example.backend.common.exception.ApiException;
+import com.example.backend.common.security.SecurityAuthHelper;
 import com.example.backend.common.service.InputSanitizer;
 import com.example.backend.common.service.RateLimitService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -87,7 +89,10 @@ public class ContactController {
     public ContactSubmissionResponse markHandled(
             @PathVariable Long id,
             Authentication authentication) {
-        Long adminId = Long.valueOf(authentication.getName());
+        Long adminId = SecurityAuthHelper.extractUserId(authentication);
+        if (adminId == null) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required.");
+        }
         return contactService.markHandled(id, adminId);
     }
 }

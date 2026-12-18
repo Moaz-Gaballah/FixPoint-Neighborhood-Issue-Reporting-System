@@ -71,11 +71,11 @@ export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly problemTypesAdminUrl = `${API_ORIGIN}/api/admin/problem-types`;
   private readonly contactAdminUrl = `${API_ORIGIN}/api/admin/contact`;
-  private readonly staffUsersUrl = `${API_ORIGIN}/admin/users`;
+  private readonly staffUsersUrl = `${API_ORIGIN}/api/admin/users`;
   private readonly adminUsersApiUrl = `${API_ORIGIN}/api/admin/users`;
   private readonly adminSettingsUrl = `${API_ORIGIN}/api/admin/settings`;
 
-  // ==================== Problem Types CRUD ====================
+  // Problem Types CRUD
 
   listAllProblemTypes(): Observable<ProblemTypeItem[]> {
     return this.http.get<ProblemTypeItem[]>(this.problemTypesAdminUrl).pipe(
@@ -127,7 +127,7 @@ export class AdminService {
       );
   }
 
-  // ==================== Contact Inbox ====================
+  // Contact Inbox
 
   listContactSubmissions(options: {
     handled?: boolean | null;
@@ -161,7 +161,7 @@ export class AdminService {
       );
   }
 
-  // ==================== System Settings ====================
+  // System Settings
 
   getSettings(): Observable<SystemSettingsPayload> {
     return this.http.get<SystemSettingsPayload>(this.adminSettingsUrl).pipe(
@@ -179,7 +179,7 @@ export class AdminService {
     );
   }
 
-  // ==================== User Directory & Status ====================
+  // User Directory & Status
 
   listUsers(options: {
     role?: string | null;
@@ -210,7 +210,7 @@ export class AdminService {
       );
   }
 
-  // ==================== Staff Account Provisioning ====================
+  // Staff Account Provisioning
 
   createStaffAccount(payload: CreateStaffPayload): Observable<StaffUserAccount> {
     const cleanPhone = payload.phone?.trim() || null;

@@ -51,7 +51,7 @@ describe('AdminUsersComponent', () => {
     httpMock.verify();
   });
 
-  it('creates a staff account via POST /admin/users and lists it in session accounts', () => {
+  it('creates a staff account via POST /api/admin/users and lists it in session accounts', () => {
     component.openModal();
     component.form.patchValue({
       fullName: 'Karim Adel',
@@ -63,7 +63,7 @@ describe('AdminUsersComponent', () => {
     });
 
     component.submit();
-    const req = httpMock.expectOne(`${API_ORIGIN}/admin/users`);
+    const req = httpMock.expectOne(`${API_ORIGIN}/api/admin/users`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
       fullName: 'Karim Adel',

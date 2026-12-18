@@ -93,6 +93,7 @@ public class ContactService {
      * @param pageable pagination and sorting information
      * @return a page of {@link ContactSubmissionResponse} objects
      */
+    @Transactional(readOnly = true)
     public Page<ContactSubmissionResponse> listSubmissions(Boolean handled, Pageable pageable) {
         Page<ContactSubmission> page = (handled == null)
                 ? repository.findAllByOrderByCreatedAtDesc(pageable)
