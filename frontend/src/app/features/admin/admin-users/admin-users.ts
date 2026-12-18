@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -66,11 +66,18 @@ interface RoleCapability {
     '(document:keydown.escape)': 'closeModal()'
   }
 })
-export class AdminUsersComponent {
+export class AdminUsersComponent implements OnInit {
   private readonly adminService = inject(AdminService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly governorates = EGYPT_GOVERNORATES;
+
+  readonly users = signal<StaffUserAccount[]>([]);
+  readonly loadingUsers = signal<boolean>(false);
+  readonly usersError = signal<string | null>(null);
+  readonly roleFilter = signal<string>('');
+  readonly statusFilter = signal<'' | 'active' | 'inactive'>('');
+  readonly togglingUserId = signal<number | null>(null);
 
   readonly createdAccounts = signal<StaffUserAccount[]>([]);
   readonly modalOpen = signal<boolean>(false);
@@ -78,6 +85,92 @@ export class AdminUsersComponent {
   readonly submitting = signal<boolean>(false);
   readonly modalError = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
+
+  ngOnInit(): void {
+    this.loadUsers();
+  }
+
+  loadUsers(): void {
+    this.loadingUsers.set(true);
+    this.usersError.set(null);
+
+    const role = this.roleFilter() || null;
+    const status = this.statusFilter();
+    const active = status === 'active' ? true : status === 'inactive' ? false : null;
+
+    this.adminService
+      .listUsers({ role, active })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loadingUsers.set(false))
+      )
+      .subscribe({
+        next: (list) => {
+          this.users.set(list);
+        },
+        error: (err: unknown) => {
+          this.usersError.set(
+            err instanceof Error ? err.message : 'Unable to load user directory.'
+          );
+        }
+      });
+  }
+
+  onRoleFilterChange(role: string): void {
+    this.roleFilter.set(role);
+    this.loadUsers();
+  }
+
+  onStatusFilterChange(status: string): void {
+    if (status === 'active' || status === 'inactive' || status === '') {
+      this.statusFilter.set(status);
+      this.loadUsers();
+    }
+  }
+
+  toggleUserStatus(user: StaffUserAccount): void {
+    if (this.togglingUserId() !== null) {
+      return;
+    }
+    const nextActive = !(user.isActive ?? true);
+    this.togglingUserId.set(user.id);
+    this.usersError.set(null);
+    this.successMessage.set(null);
+
+    this.adminService
+      .updateUserStatus(user.id, nextActive)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.togglingUserId.set(null))
+      )
+      .subscribe({
+        next: (updated) => {
+          this.users.update((list) =>
+            list.map((item) => (item.id === updated.id ? updated : item))
+          );
+          this.successMessage.set(
+            `${updated.fullName} has been ${updated.isActive ? 'activated' : 'deactivated'}.`
+          );
+        },
+        error: (err: unknown) => {
+          this.usersError.set(
+            err instanceof Error ? err.message : 'Unable to update user status.'
+          );
+        }
+      });
+  }
+
+  roleLabel(role: string): string {
+    if (role === 'ADMIN') return 'Government admin';
+    if (role === 'EMPLOYEE') return 'City employee';
+    return 'Resident';
+  }
+
+  roleBadgeClass(role: string): string {
+    if (role === 'ADMIN') return 'border border-primary-border bg-primary-tint text-primary';
+    if (role === 'EMPLOYEE') return 'border border-info-border bg-info-bg text-info';
+    return 'border border-border bg-surface-muted text-ink-secondary';
+  }
 
   readonly roleMatrix: readonly RoleCapability[] = [
     {
@@ -200,6 +293,7 @@ export class AdminUsersComponent {
       .subscribe({
         next: (account) => {
           this.createdAccounts.update((list) => [account, ...list]);
+          this.users.update((list) => [account, ...list]);
           this.successMessage.set(
             `Created ${account.role === 'ADMIN' ? 'Government admin' : 'City employee'} account for ${account.fullName} (${account.email}).`
           );

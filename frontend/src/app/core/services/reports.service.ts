@@ -29,6 +29,14 @@ export interface TimelineStage {
   state: 'completed' | 'current' | 'pending';
 }
 
+export interface ReportNote {
+  id: number;
+  status: string;
+  note: string;
+  authorName: string | null;
+  createdAt: string;
+}
+
 export interface IssueReport {
   id: string;
   title: string;
@@ -49,6 +57,7 @@ export interface IssueReport {
   upvotes: number;
   upvoted: boolean;
   ownedByMe: boolean;
+  notes?: ReportNote[];
   timeline: TimelineStage[];
 }
 
@@ -113,6 +122,7 @@ export interface ReportResponseDTO {
   ownedByMe?: boolean;
   imageUrl?: string | null;
   photoUrls?: string[];
+  notes?: ReportNote[];
 }
 
 export interface NearbyReportDTO {
@@ -624,6 +634,15 @@ export class ReportsService {
       .filter((url): url is string => !!url);
     const imageUrl = this.resolveImageUrl(dto.imageUrl) || (images[0] ?? null);
 
+    const notes = dto.notes ?? [];
+    const latestNote = notes.length > 0 ? notes[0] : null;
+    const latestUpdateDate = latestNote
+      ? this.formatShortDate(new Date(latestNote.createdAt))
+      : this.formatShortDate(updatedDate);
+    const latestUpdateMessage = latestNote?.note?.trim()
+      ? latestNote.note
+      : this.getStatusMessage(dto.status as ReportStatus);
+
     return {
       id: dto.id,
       title: dto.title,
@@ -636,14 +655,15 @@ export class ReportsService {
       visibility: dto.visibility as ReportVisibility,
       status: dto.status as ReportStatus,
       updatedAtLabel: `Updated ${this.formatShortDate(updatedDate)}`,
-      latestUpdateDate: this.formatShortDate(updatedDate),
-      latestUpdateMessage: this.getStatusMessage(dto.status as ReportStatus),
+      latestUpdateDate,
+      latestUpdateMessage,
       imageUrl,
       imageAlt: `Photo for ${dto.title}`,
       images,
       upvotes: dto.upvotes,
       upvoted: dto.upvoted === true || this.upvotedIdsSignal().has(dto.id),
       ownedByMe: dto.ownedByMe === true,
+      notes,
       timeline: this.buildTimeline(dto.status as ReportStatus, createdDate, updatedDate)
     };
   }

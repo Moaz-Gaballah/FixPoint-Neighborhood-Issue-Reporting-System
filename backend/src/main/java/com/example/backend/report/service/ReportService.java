@@ -367,6 +367,7 @@ public class ReportService {
      * @param size          the page size
      * @return a paginated page of {@link ReportResponse} objects
      */
+    @Transactional(readOnly = true)
     public Page<ReportResponse> listReports(
             String categorySlug,
             String statusRaw,
@@ -440,7 +441,10 @@ public class ReportService {
                 r,
                 photoUrlsForReport(r.getId()),
                 upvotedIds.contains(r.getId()),
-                isOwnedBy(r, currentUserId)
+                isOwnedBy(r, currentUserId),
+                noteRepository.findByReportIdOrderByCreatedAtDesc(r.getId()).stream()
+                        .map(ReportNoteResponse::from)
+                        .toList()
         ));
     }
 
@@ -459,6 +463,7 @@ public class ReportService {
      * @param size           the page size
      * @return a paginated page of {@link ReportResponse} objects
      */
+    @Transactional(readOnly = true)
     public Page<ReportResponse> listReports(
             String categorySlug,
             String statusRaw,
@@ -485,6 +490,7 @@ public class ReportService {
      * @param isAdminOrEmployee whether the user has admin or employee role
      * @return the {@link ReportResponse} including staff notes
      */
+    @Transactional(readOnly = true)
     public ReportResponse getReport(Long id, Long currentUserId, boolean isAdminOrEmployee) {
         Report report = reportRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Report not found."));
@@ -498,11 +504,9 @@ public class ReportService {
         }
         boolean upvoted = currentUserId != null
                 && upvoteRepository.existsByReportIdAndVoterKey(report.getId(), "user:" + currentUserId);
-        List<ReportNoteResponse> notes = isAdminOrEmployee
-                ? noteRepository.findByReportIdOrderByCreatedAtDesc(report.getId()).stream()
-                        .map(ReportNoteResponse::from)
-                        .toList()
-                : List.of();
+        List<ReportNoteResponse> notes = noteRepository.findByReportIdOrderByCreatedAtDesc(report.getId()).stream()
+                .map(ReportNoteResponse::from)
+                .toList();
         return ReportResponse.from(
                 report,
                 photoUrlsForReport(report.getId()),

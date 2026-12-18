@@ -54,6 +54,7 @@ export interface StaffUserAccount {
   governorate: string | null;
   role: string;
   emailVerified: boolean;
+  isActive?: boolean;
   createdAt?: string;
 }
 
@@ -65,6 +66,7 @@ export class AdminService {
   private readonly problemTypesAdminUrl = `${API_ORIGIN}/api/admin/problem-types`;
   private readonly contactAdminUrl = `${API_ORIGIN}/api/admin/contact`;
   private readonly staffUsersUrl = `${API_ORIGIN}/admin/users`;
+  private readonly adminUsersApiUrl = `${API_ORIGIN}/api/admin/users`;
 
   // ==================== Problem Types CRUD ====================
 
@@ -145,6 +147,37 @@ export class AdminService {
   markContactHandled(id: number): Observable<ContactSubmission> {
     return this.http
       .patch<ContactSubmission>(`${this.contactAdminUrl}/${id}/handled`, {})
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFromHttpError(error, 'action')))
+        )
+      );
+  }
+
+  // ==================== User Directory & Status ====================
+
+  listUsers(options: {
+    role?: string | null;
+    active?: boolean | null;
+  } = {}): Observable<StaffUserAccount[]> {
+    let params = new HttpParams();
+    if (options.role) {
+      params = params.set('role', options.role);
+    }
+    if (options.active === true || options.active === false) {
+      params = params.set('active', String(options.active));
+    }
+
+    return this.http.get<StaffUserAccount[]>(this.adminUsersApiUrl, { params }).pipe(
+      catchError((error: HttpErrorResponse) =>
+        throwError(() => new Error(messageFromHttpError(error, 'action')))
+      )
+    );
+  }
+
+  updateUserStatus(id: number, active: boolean): Observable<StaffUserAccount> {
+    return this.http
+      .patch<StaffUserAccount>(`${this.adminUsersApiUrl}/${id}/status`, { active })
       .pipe(
         catchError((error: HttpErrorResponse) =>
           throwError(() => new Error(messageFromHttpError(error, 'action')))
