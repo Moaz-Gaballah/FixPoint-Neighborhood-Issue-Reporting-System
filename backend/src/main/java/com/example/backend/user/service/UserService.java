@@ -2,6 +2,7 @@ package com.example.backend.user.service;
 
 import com.example.backend.user.dto.CreateStaffRequest;
 import com.example.backend.user.dto.UserResponse;
+import com.example.backend.auth.service.RefreshTokenService;
 import com.example.backend.common.exception.ApiException;
 import com.example.backend.user.model.Role;
 import com.example.backend.user.model.User;
@@ -24,10 +25,13 @@ import java.util.Optional;
 public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       RefreshTokenService refreshTokenService) {
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
+        this.refreshTokenService = refreshTokenService;
     }
 
     private String cleanEmail(String email) {
@@ -179,6 +183,10 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found."));
         user.setIsActive(active);
-        return UserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        if (!active) {
+            refreshTokenService.revokeAllForUser(saved.getId());
+        }
+        return UserResponse.from(saved);
     }
 }

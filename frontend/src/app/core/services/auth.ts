@@ -1,13 +1,15 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, catchError, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, of, shareReplay, tap, throwError } from 'rxjs';
 
 import { messageFromHttpError } from '../auth/api-error';
 import {
   clearSession,
+  readStoredRefreshToken,
   readStoredToken,
   readStoredUser,
+  updateStoredTokens,
   writeSession,
   writeStoredUser
 } from '../auth/auth-session';
@@ -36,6 +38,7 @@ export class AuthService {
   private readonly currentUserSignal = signal<UserProfile | null>(readStoredUser());
   readonly currentUser = this.currentUserSignal.asReadonly();
   readonly isAuthenticated = signal<boolean>(!!readStoredToken());
+  private refreshInFlight: Observable<AuthResponse> | null = null;
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.http
@@ -153,16 +156,54 @@ export class AuthService {
     return readStoredToken();
   }
 
+  /**
+   * Exchanges the stored refresh token for a new access token and rotated refresh token.
+   * Concurrent callers share a single in-flight refresh request.
+   */
+  refreshSession(): Observable<AuthResponse> {
+    if (this.refreshInFlight) {
+      return this.refreshInFlight;
+    }
+
+    const refreshToken = readStoredRefreshToken();
+    if (!refreshToken) {
+      return throwError(() => new Error('No refresh token is stored for this session.'));
+    }
+
+    this.refreshInFlight = this.http
+      .post<AuthResponse>(`${AUTH_API_URL}/refresh`, { refreshToken })
+      .pipe(
+        tap((response) => this.applyRefreshedSession(response)),
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFromHttpError(error, 'refresh')))
+        ),
+        finalize(() => {
+          this.refreshInFlight = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+
+    return this.refreshInFlight;
+  }
+
   logout(): void {
+    const refreshToken = readStoredRefreshToken();
     clearSession();
     this.currentUserSignal.set(null);
     this.isAuthenticated.set(false);
     this.reportsService.clearReports();
+
+    if (refreshToken) {
+      this.http
+        .post<MessageResponse>(`${AUTH_API_URL}/logout`, { refreshToken })
+        .pipe(catchError(() => of(null)))
+        .subscribe();
+    }
   }
 
-  handleOAuthToken(token: string): void {
+  handleOAuthToken(token: string, refreshToken?: string): void {
     const user = profileFromToken(token);
-    writeSession(token, user, true);
+    writeSession(token, user, true, refreshToken);
     this.currentUserSignal.set(user);
     this.isAuthenticated.set(true);
     this.reportsService.clearReports();
@@ -173,10 +214,26 @@ export class AuthService {
   }
 
   private remember(response: AuthResponse, rememberMe: boolean): void {
-    writeSession(response.accessToken, response.userResponse, rememberMe);
+    writeSession(
+      response.accessToken,
+      response.userResponse,
+      rememberMe,
+      response.refreshToken
+    );
     this.currentUserSignal.set(response.userResponse);
     this.isAuthenticated.set(true);
     this.reportsService.clearReports();
+  }
+
+  private applyRefreshedSession(response: AuthResponse): void {
+    if (response.refreshToken) {
+      updateStoredTokens(response.accessToken, response.refreshToken);
+    }
+    if (response.userResponse) {
+      writeStoredUser(response.userResponse);
+      this.currentUserSignal.set(response.userResponse);
+    }
+    this.isAuthenticated.set(true);
   }
 }
 

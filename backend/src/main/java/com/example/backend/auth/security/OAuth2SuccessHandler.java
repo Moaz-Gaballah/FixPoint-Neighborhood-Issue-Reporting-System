@@ -1,5 +1,6 @@
 package com.example.backend.auth.security;
 
+import com.example.backend.auth.service.RefreshTokenService;
 import com.example.backend.common.security.JwtService;
 import com.example.backend.user.model.Role;
 import com.example.backend.user.model.User;
@@ -26,14 +27,17 @@ import java.util.UUID;
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
     private final UserService userService;
     private final String frontendUrl;
 
     public OAuth2SuccessHandler(
             JwtService jwtService,
+            RefreshTokenService refreshTokenService,
             UserService userService,
             @Value("${fixpoint.frontend-url}") String frontendUrl) {
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
         this.userService = userService;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
@@ -71,7 +75,15 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
             userService.save(user);
         }
 
-        redirect(response, "token", jwtService.createToken(user));
+        String refreshToken = refreshTokenService.issue(user.getId()).token();
+        String tokens = UriComponentsBuilder.fromUriString(frontendUrl)
+                .path("/auth/callback")
+                .queryParam("token", jwtService.createToken(user))
+                .queryParam("refreshToken", refreshToken)
+                .build()
+                .encode()
+                .toUriString();
+        response.sendRedirect(tokens);
     }
 
     private void redirect(HttpServletResponse response, String queryName, String queryValue) throws IOException {

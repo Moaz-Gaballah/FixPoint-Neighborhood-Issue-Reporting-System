@@ -3,6 +3,7 @@ package com.example.backend.service;
 import com.example.backend.auth.service.AuthActionTokenStore;
 import com.example.backend.auth.service.AuthService;
 import com.example.backend.auth.service.EmailActionService;
+import com.example.backend.auth.service.RefreshTokenService;
 import com.example.backend.user.service.UserService;
 
 import com.example.backend.auth.dto.AuthResponse;
@@ -54,6 +55,9 @@ class AuthServiceTest {
     @Mock
     private EmailActionService emailActionService;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     @InjectMocks
     private AuthService authService;
 
@@ -67,6 +71,8 @@ class AuthServiceTest {
         Field f = AuthService.class.getDeclaredField("fakeHash");
         f.setAccessible(true);
         f.set(authService, FAKE_HASH);
+        when(refreshTokenService.issue(any())).thenReturn(
+                new RefreshTokenService.IssuedRefreshToken("refresh-token", 2592000L));
     }
 
     @Test
@@ -146,6 +152,8 @@ class AuthServiceTest {
 
         assertNotNull(response);
         assertEquals(JWT_TOKEN, response.token());
+        assertEquals("refresh-token", response.refreshToken());
+        assertEquals(2592000L, response.refreshExpiresInSeconds());
     }
 
     @Test
@@ -208,6 +216,7 @@ class AuthServiceTest {
 
         assertNotNull(response);
         assertEquals(JWT_TOKEN, response.token());
+        assertEquals("refresh-token", response.refreshToken());
     }
 
     @Test
@@ -258,6 +267,7 @@ class AuthServiceTest {
     @Test
     void resetPassword_consumesResetTokenAndStoresEncodedPassword() {
         User user = new User();
+        user.setId(9L);
         when(emailActionService.consumeToken("valid-token", AuthActionTokenStore.Purpose.PASSWORD_RESET))
                 .thenReturn(user);
         when(passwordEncoder.encode("new-password")).thenReturn("new-encoded-password");
@@ -267,6 +277,65 @@ class AuthServiceTest {
         assertEquals("Your password has been reset. You can now log in.", response.message());
         assertEquals("new-encoded-password", user.getPasswordHash());
         verify(userService).save(user);
+        verify(refreshTokenService).revokeAllForUser(9L);
+    }
+
+    @Test
+    void refresh_rotatesTokenAndReturnsNewAccessToken() {
+        User user = new User("Active User", "active@example.com", ENCODED_PASSWORD, Role.RESIDENT);
+        user.setId(7L);
+        user.setIsActive(true);
+        user.setEmailVerified(true);
+
+        when(refreshTokenService.rotate("old-refresh-token")).thenReturn(Optional.of(
+                new RefreshTokenService.RotatedRefreshToken(7L, "new-refresh-token", 2592000L)));
+        when(userService.getById(7L)).thenReturn(user);
+        when(jwtService.createToken(user)).thenReturn("new-access-token");
+        when(jwtService.getLifetimeSeconds()).thenReturn(900L);
+
+        AuthResponse response = authService.refresh("old-refresh-token");
+
+        assertEquals("new-access-token", response.accessToken());
+        assertEquals("new-refresh-token", response.refreshToken());
+        assertEquals(900L, response.expiresInSeconds());
+        assertEquals(2592000L, response.refreshExpiresInSeconds());
+        assertEquals("active@example.com", response.userResponse().email());
+        verify(refreshTokenService).rotate("old-refresh-token");
+    }
+
+    @Test
+    void refresh_unknownToken_throws401() {
+        when(refreshTokenService.rotate("bad-refresh-token")).thenReturn(Optional.empty());
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> authService.refresh("bad-refresh-token"));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatus());
+        assertEquals("Your session has expired. Please log in again.", exception.getMessage());
+    }
+
+    @Test
+    void refresh_inactiveUser_revokesTokensAndThrows401() {
+        User user = new User("Disabled User", "disabled@example.com", ENCODED_PASSWORD, Role.RESIDENT);
+        user.setId(8L);
+        user.setIsActive(false);
+
+        when(refreshTokenService.rotate("refresh-token")).thenReturn(Optional.of(
+                new RefreshTokenService.RotatedRefreshToken(8L, "unused-new-refresh", 2592000L)));
+        when(userService.getById(8L)).thenReturn(user);
+
+        ApiException exception = assertThrows(ApiException.class, () -> authService.refresh("refresh-token"));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatus());
+        verify(refreshTokenService).revokeAllForUser(8L);
+    }
+
+    @Test
+    void logout_revokesRefreshToken() {
+        MessageResponse response = authService.logout("refresh-token");
+
+        assertEquals("Signed out.", response.message());
+        verify(refreshTokenService).revoke("refresh-token");
     }
 
     @Test

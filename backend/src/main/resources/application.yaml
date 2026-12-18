@@ -70,9 +70,10 @@ fixpoint:
   auth:
     verification-token-ttl-hours: ${VERIFICATION_TOKEN_TTL_HOURS:24}
     password-reset-token-ttl-minutes: ${PASSWORD_RESET_TOKEN_TTL_MINUTES:60}
+    refresh-token-ttl-days: ${REFRESH_TOKEN_TTL_DAYS:30}
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-at-least-32-characters}
-    ttl-minutes: ${JWT_TTL_MINUTES:60}
+    ttl-minutes: ${JWT_TTL_MINUTES:15}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
   admin:

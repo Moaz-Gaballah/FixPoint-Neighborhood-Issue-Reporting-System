@@ -3,6 +3,8 @@ package com.example.backend.auth.controller;
 import com.example.backend.auth.dto.AuthResponse;
 import com.example.backend.auth.dto.EmailRequest;
 import com.example.backend.auth.dto.LoginRequest;
+import com.example.backend.auth.dto.LogoutRequest;
+import com.example.backend.auth.dto.RefreshRequest;
 import com.example.backend.common.dto.MessageResponse;
 import com.example.backend.auth.dto.RegisterRequest;
 import com.example.backend.auth.dto.ResetPasswordRequest;
@@ -127,6 +129,33 @@ public class AuthController {
     public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         rateLimitService.checkRateLimit("auth-login", sanitizer.extractClientIp(httpRequest), 15, Duration.ofMinutes(1));
         return authService.login(request);
+    }
+
+    /**
+     * Refreshes an access token using a rotating refresh token.
+     * <p>
+     * Applies rate limiting based on client IP. The old refresh token is invalidated
+     * and the response contains a new access token and a new refresh token.
+     *
+     * @param request     the refresh request containing the refresh token (validated)
+     * @param httpRequest the current HTTP request (used to extract the client IP)
+     * @return an {@link AuthResponse} containing the new access and refresh tokens
+     */
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@Valid @RequestBody RefreshRequest request, HttpServletRequest httpRequest) {
+        rateLimitService.checkRateLimit("auth-refresh", sanitizer.extractClientIp(httpRequest), 30, Duration.ofMinutes(1));
+        return authService.refresh(request.refreshToken());
+    }
+
+    /**
+     * Revokes the refresh token for the current session.
+     *
+     * @param request the logout request containing the refresh token (validated)
+     * @return a {@link MessageResponse} confirming sign-out
+     */
+    @PostMapping("/logout")
+    public MessageResponse logout(@Valid @RequestBody LogoutRequest request) {
+        return authService.logout(request.refreshToken());
     }
 
     /**

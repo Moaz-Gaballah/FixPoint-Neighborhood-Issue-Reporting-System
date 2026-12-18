@@ -22,7 +22,9 @@ describe('AuthService', () => {
   const mockAuthResponse: AuthResponse = {
     accessToken: 'mock-jwt-token',
     tokenType: 'Bearer',
-    expiresInSeconds: 3600,
+    expiresInSeconds: 900,
+    refreshToken: 'mock-refresh-token',
+    refreshExpiresInSeconds: 2592000,
     userResponse: mockUser
   };
 
@@ -97,7 +99,9 @@ describe('AuthService', () => {
 
       expect(sessionStorage.getItem('fixpoint_token')).toBeTruthy();
       expect(sessionStorage.getItem('fixpoint_user')).toBeTruthy();
+      expect(sessionStorage.getItem('fixpoint_refresh_token')).toBe('mock-refresh-token');
       expect(localStorage.getItem('fixpoint_token')).toBeNull();
+      expect(localStorage.getItem('fixpoint_refresh_token')).toBeNull();
     });
 
     it('should store token in localStorage when rememberMe is true', async () => {
@@ -105,7 +109,9 @@ describe('AuthService', () => {
 
       expect(localStorage.getItem('fixpoint_token')).toBeTruthy();
       expect(localStorage.getItem('fixpoint_user')).toBeTruthy();
+      expect(localStorage.getItem('fixpoint_refresh_token')).toBe('mock-refresh-token');
       expect(sessionStorage.getItem('fixpoint_token')).toBeNull();
+      expect(sessionStorage.getItem('fixpoint_refresh_token')).toBeNull();
     });
 
     it('should update currentUser signal on successful login', async () => {
@@ -199,14 +205,24 @@ describe('AuthService', () => {
       });
     });
 
-    it('should clear authentication state', () => {
+    function expectLogoutRequest(): void {
+      const request = httpMock.expectOne('http://localhost:8080/auth/logout');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ refreshToken: 'mock-refresh-token' });
+      request.flush({ message: 'Signed out.' });
+    }
+
+    it('should clear authentication state and revoke the refresh token', () => {
       expect(service.isAuthenticated()).toBeTruthy();
       expect(service.currentUser()).toBeDefined();
 
       service.logout();
+      expectLogoutRequest();
 
       expect(service.isAuthenticated()).toBeFalsy();
       expect(service.currentUser()).toBeNull();
+      expect(localStorage.getItem('fixpoint_refresh_token')).toBeNull();
+      expect(sessionStorage.getItem('fixpoint_refresh_token')).toBeNull();
     });
 
     it('should remove tokens from storage and clear reports', () => {
@@ -223,12 +239,79 @@ describe('AuthService', () => {
       expect(reportsService.reports().length).toBe(1);
 
       expect(localStorage.getItem('fixpoint_token')).toBeTruthy();
+      expect(localStorage.getItem('fixpoint_refresh_token')).toBe('mock-refresh-token');
 
       service.logout();
+      expectLogoutRequest();
 
       expect(localStorage.getItem('fixpoint_token')).toBeNull();
       expect(sessionStorage.getItem('fixpoint_token')).toBeNull();
+      expect(localStorage.getItem('fixpoint_refresh_token')).toBeNull();
+      expect(sessionStorage.getItem('fixpoint_refresh_token')).toBeNull();
       expect(reportsService.reports().length).toBe(0);
+    });
+  });
+
+  describe('refreshSession()', () => {
+    const refreshedResponse: AuthResponse = {
+      accessToken: 'fresh-access-token',
+      tokenType: 'Bearer',
+      expiresInSeconds: 900,
+      refreshToken: 'fresh-refresh-token',
+      refreshExpiresInSeconds: 2592000,
+      userResponse: mockUser
+    };
+
+    it('should fail without making a request when no refresh token is stored', async () => {
+      await expect(firstValueFrom(service.refreshSession())).rejects.toThrow(
+        'No refresh token is stored for this session.'
+      );
+    });
+
+    it('should rotate tokens and update the active storage', async () => {
+      sessionStorage.setItem('fixpoint_token', 'old-access-token');
+      sessionStorage.setItem('fixpoint_refresh_token', 'old-refresh-token');
+
+      const promise = firstValueFrom(service.refreshSession());
+      const request = httpMock.expectOne('http://localhost:8080/auth/refresh');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ refreshToken: 'old-refresh-token' });
+      request.flush(refreshedResponse);
+
+      const response = await promise;
+      expect(response.accessToken).toBe('fresh-access-token');
+      expect(response.refreshToken).toBe('fresh-refresh-token');
+      expect(sessionStorage.getItem('fixpoint_token')).toBe('fresh-access-token');
+      expect(sessionStorage.getItem('fixpoint_refresh_token')).toBe('fresh-refresh-token');
+      expect(localStorage.getItem('fixpoint_token')).toBeNull();
+      expect(service.isAuthenticated()).toBe(true);
+    });
+
+    it('should share a single refresh request between concurrent callers', async () => {
+      sessionStorage.setItem('fixpoint_token', 'old-access-token');
+      sessionStorage.setItem('fixpoint_refresh_token', 'old-refresh-token');
+
+      const first = firstValueFrom(service.refreshSession());
+      const second = firstValueFrom(service.refreshSession());
+      const request = httpMock.expectOne('http://localhost:8080/auth/refresh');
+      request.flush(refreshedResponse);
+
+      const [firstResponse, secondResponse] = await Promise.all([first, second]);
+      expect(firstResponse.accessToken).toBe('fresh-access-token');
+      expect(secondResponse.accessToken).toBe('fresh-access-token');
+    });
+
+    it('should surface the server message when refresh is rejected', async () => {
+      sessionStorage.setItem('fixpoint_refresh_token', 'expired-refresh-token');
+
+      const promise = firstValueFrom(service.refreshSession());
+      const request = httpMock.expectOne('http://localhost:8080/auth/refresh');
+      request.flush(
+        { status: 401, detail: 'Your session has expired. Please log in again.' },
+        { status: 401, statusText: 'Unauthorized' }
+      );
+
+      await expect(promise).rejects.toThrow('Your session has expired. Please log in again.');
     });
   });
 
@@ -344,12 +427,13 @@ describe('AuthService', () => {
         .replace(/=+$/, '');
       const token = `${header}.${payload}.sig`;
 
-      service.handleOAuthToken(token);
+      service.handleOAuthToken(token, 'oauth-refresh-token');
 
       expect(service.isAuthenticated()).toBe(true);
       expect(service.currentUser()?.id).toBe(42);
       expect(service.currentUser()?.role).toBe('RESIDENT');
       expect(localStorage.getItem('fixpoint_token')).toBe(token);
+      expect(localStorage.getItem('fixpoint_refresh_token')).toBe('oauth-refresh-token');
     });
 
     it('should fetch current user profile from /auth/me', async () => {

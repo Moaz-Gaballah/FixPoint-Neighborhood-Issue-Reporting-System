@@ -249,7 +249,7 @@ Google Sign-In is optional. If you don't need it, leave the credentials empty.
 | `MAIL_USERNAME` | SMTP username | `user@example.com` |
 | `MAIL_PASSWORD` | SMTP password | `appPassword` |
 | `JWT_SECRET` | JWT signing secret (32+ chars) | `generated-secure-random-string` |
-| `JWT_TTL_MINUTES` | Session (JWT) lifetime in minutes | `60` |
+| `JWT_TTL_MINUTES` | Access token (JWT) lifetime in minutes | `15` |
 | `FRONTEND_URL` | Frontend URL for CORS | `http://localhost:4200` |
 | `CORS_ORIGINS` | Allowed CORS origins | `http://localhost:4200` |
 
@@ -260,6 +260,8 @@ Google Sign-In is optional. If you don't need it, leave the credentials empty.
 | `MAIL_FROM` | From email address | `${MAIL_USERNAME}` |
 | `MAIL_SMTP_AUTH` | Enable SMTP auth | `true` |
 | `MAIL_SMTP_STARTTLS` | Enable STARTTLS | `true` |
+| `JWT_TTL_MINUTES` | Access token (JWT) lifetime in minutes | `15` |
+| `REFRESH_TOKEN_TTL_DAYS` | Refresh token lifetime in days | `30` |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID | _(empty)_ |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth secret | _(empty)_ |
 | `FIXPOINT_ADMIN_EMAIL` | Auto-create admin email | _(empty)_ |
