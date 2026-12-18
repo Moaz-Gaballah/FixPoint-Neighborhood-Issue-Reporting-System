@@ -208,9 +208,20 @@ describe('AuthService', () => {
     function expectLogoutRequest(): void {
       const request = httpMock.expectOne('http://localhost:8080/auth/logout');
       expect(request.request.method).toBe('POST');
+      expect(request.request.withCredentials).toBe(true);
       expect(request.request.body).toEqual({ refreshToken: 'mock-refresh-token' });
       request.flush({ message: 'Signed out.' });
     }
+
+    it('should clear accessible cookies on logout', () => {
+      document.cookie = 'fixpoint_test_cookie=abc; path=/';
+      expect(document.cookie).toContain('fixpoint_test_cookie=abc');
+
+      service.logout();
+      expectLogoutRequest();
+
+      expect(document.cookie).not.toContain('fixpoint_test_cookie');
+    });
 
     it('should clear authentication state and revoke the refresh token', () => {
       expect(service.isAuthenticated()).toBeTruthy();

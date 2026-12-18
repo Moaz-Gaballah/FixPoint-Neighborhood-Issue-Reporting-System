@@ -200,7 +200,7 @@ export class AuthService {
 
     if (refreshToken) {
       this.http
-        .post<MessageResponse>(`${AUTH_API_URL}/logout`, { refreshToken })
+        .post<MessageResponse>(`${AUTH_API_URL}/logout`, { refreshToken }, { withCredentials: true })
         .pipe(catchError(() => of(null)))
         .subscribe();
     }
