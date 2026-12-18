@@ -13,7 +13,6 @@ import java.util.Optional;
  */
 public interface ReportPhotoRepository extends JpaRepository<ReportPhoto, Long> {
     List<ReportPhoto> findByReportIdOrderByIdAsc(Long reportId);
-    Optional<ReportPhoto> findFirstByReportIdOrderByIdAsc(Long reportId);
 
     @Query("SELECT p FROM ReportPhoto p JOIN FETCH p.report r LEFT JOIN FETCH r.reporter WHERE p.storageKey = :storageKey")
     Optional<ReportPhoto> findByStorageKey(@Param("storageKey") String storageKey);

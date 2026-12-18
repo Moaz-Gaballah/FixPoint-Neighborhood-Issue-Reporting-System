@@ -105,7 +105,7 @@ public class ReportController {
                     true
             );
         }
-        return reportService.createReport(request, List.of(), extractUserId(authentication));
+        return reportService.createReport(request, List.of(), SecurityAuthHelper.extractUserId(authentication));
     }
 
     /**
@@ -156,7 +156,7 @@ public class ReportController {
 
         CreateReportRequest request = new CreateReportRequest(
                 resolvedCategory, title, description, address, latitude, longitude, visibility, null, force);
-        return reportService.createReport(request, photos, extractUserId(authentication));
+        return reportService.createReport(request, photos, SecurityAuthHelper.extractUserId(authentication));
     }
 
     /**
@@ -206,8 +206,8 @@ public class ReportController {
                 resolvedType,
                 status,
                 minLng, minLat, maxLng, maxLat,
-                extractUserId(authentication),
-                isAdminOrEmployee(authentication),
+                SecurityAuthHelper.extractUserId(authentication),
+                SecurityAuthHelper.hasAnyRole(authentication, "ROLE_ADMIN", "ROLE_EMPLOYEE"),
                 mine,
                 page,
                 size);
@@ -252,7 +252,7 @@ public class ReportController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "latitude and longitude are required.");
         }
         String resolvedCategory = (category != null && !category.isBlank()) ? category : type;
-        Long currentUserId = extractUserId(authentication);
+        Long currentUserId = SecurityAuthHelper.extractUserId(authentication);
         String clientIp = httpRequest != null ? sanitizer.extractClientIp(httpRequest) : null;
         return reportService.findNearbyPublic(resolvedCategory, resolvedLat, resolvedLng, radius, currentUserId, clientIp);
     }
@@ -268,7 +268,10 @@ public class ReportController {
     public ReportResponse getReport(
             @PathVariable Long id,
             Authentication authentication) {
-        return reportService.getReport(id, extractUserId(authentication), isAdminOrEmployee(authentication));
+        return reportService.getReport(
+                id,
+                SecurityAuthHelper.extractUserId(authentication),
+                SecurityAuthHelper.hasAnyRole(authentication, "ROLE_ADMIN", "ROLE_EMPLOYEE"));
     }
 
     /**
@@ -288,7 +291,7 @@ public class ReportController {
             HttpServletRequest httpRequest) {
         String ip = sanitizer.extractClientIp(httpRequest);
         rateLimitService.checkRateLimit("report-upvote", ip, 30, Duration.ofMinutes(1));
-        return reportService.upvote(id, extractUserId(authentication), ip);
+        return reportService.upvote(id, SecurityAuthHelper.extractUserId(authentication), ip);
     }
 
     /**
@@ -307,8 +310,9 @@ public class ReportController {
         ReportPhoto photo = photoRepository.findByStorageKey(storageKey)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Photo not found."));
         Report report = photo.getReport();
-        if ("private".equalsIgnoreCase(report.getVisibility()) && !isAdminOrEmployee(authentication)) {
-            Long userId = extractUserId(authentication);
+        if ("private".equalsIgnoreCase(report.getVisibility())
+                && !SecurityAuthHelper.hasAnyRole(authentication, "ROLE_ADMIN", "ROLE_EMPLOYEE")) {
+            Long userId = SecurityAuthHelper.extractUserId(authentication);
             Long reporterId = report.getReporter() != null ? report.getReporter().getId() : null;
             if (userId == null || !userId.equals(reporterId)) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "You do not have permission to view this photo.");
@@ -338,23 +342,4 @@ public class ReportController {
                 id, request.status(), request.note(), SecurityAuthHelper.extractUserId(authentication));
     }
 
-    /**
-     * Extracts the authenticated user's ID from the Spring Security authentication.
-     *
-     * @param authentication the current authentication
-     * @return the user ID, or {@code null} if it cannot be determined
-     */
-    private Long extractUserId(Authentication authentication) {
-        return SecurityAuthHelper.extractUserId(authentication);
-    }
-
-    /**
-     * Determines whether the authenticated user has admin or employee role.
-     *
-     * @param authentication the current authentication
-     * @return {@code true} if the user is an admin or employee, {@code false} otherwise
-     */
-    private boolean isAdminOrEmployee(Authentication authentication) {
-        return SecurityAuthHelper.hasAnyRole(authentication, "ROLE_ADMIN", "ROLE_EMPLOYEE");
-    }
 }

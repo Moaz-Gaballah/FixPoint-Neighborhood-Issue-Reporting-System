@@ -38,7 +38,7 @@ public class AdminController {
     }
 
     /**
-     * Creates a new staff account (admin, employee, or operator).
+     * Creates a new staff account (admin or employee).
      *
      * @param request the staff creation request (validated)
      * @return the created {@link UserResponse}

@@ -12,6 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * REST controller for employee (staff) report management.
  * <p>
@@ -55,7 +57,7 @@ public class EmployeeReportController {
      * @return a page of {@link ReportResponse} objects
      */
     @GetMapping
-    public ResponseEntity<java.util.List<ReportResponse>> listQueue(
+    public ResponseEntity<List<ReportResponse>> listQueue(
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String governorate,
