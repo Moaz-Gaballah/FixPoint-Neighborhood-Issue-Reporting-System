@@ -1,119 +1,57 @@
-# =========================
-# Angular
-# =========================
-/dist/
-/tmp/
-/out-tsc/
-/bazel-out/
+# Dependencies
 node_modules/
+
+# Angular build output
+dist/
 .angular/
-.sass-cache/
-hs_err_pid*
-.npm
-.eslintcache
-.stylelintcache
+out-tsc/
+tmp/
 
-# =========================
-# Java / Maven / Gradle (Spring Boot)
-# =========================
-# Compiled class files
+# Java / Maven
+target/
 *.class
-
-# Log files
-*.log
-
-# Package archives
 *.jar
 *.war
 *.ear
-*.nar
-
-# Maven
-target/
-pom.xml.tag
-pom.xml.releaseBackup
-pom.xml.versionsBackup
-pom.xml.next
-release.properties
-dependency-reduced-pom.xml
-buildNumber.properties
-.mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
 
-# Gradle
-.gradle/
-build/
-!gradle/wrapper/gradle-wrapper.jar
+# Logs and caches
+*.log
+.eslintcache
+.stylelintcache
+coverage/
+.nyc_output/
 
-# =========================
-# Database & Environment Secrets
-# =========================
-# Local environment variables and DB connection overrides (PostgreSQL/PostGIS)
+# Environment secrets
 .env
-*.env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 application-local.properties
 application-local.yml
-*.sql.bak
+
+# Runtime artifacts
+backend/uploads/
+*.rdb
 *.dump
+*.sql.bak
 
-# =========================
-# IDEs & Editors
-# =========================
-# IntelliJ IDEA
+# IDEs and editors
 .idea/
-*.iml
-*.iws
-*.ipr
-out/
-
-# Eclipse / Spring Tool Suite
+.vscode/
 .settings/
 .project
 .classpath
-bin/
-
-# VS Code (keeps shared workspace settings, ignores personal cache)
-.vscode/*
-
-# =========================
-# Operating System Files
-# =========================
-
-# Windows
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-$RECYCLE.BIN/
-.fastRequest/
-
-# Environment files
-.env
-.env.local
-.env.*.local
-.env.brevo.backup
-.env.mailtrap.example
-
-# Documentation (commit separately if needed)
-*.md
-!README.md
-
-# Build artifacts
-backend/dump.rdb
-frontend/dist/
-backend/target/
-
-# IDE
-.idea/
-.vscode/
+.factorypath
+*.iml
+*.iws
+*.ipr
 *.swp
 *.swo
+*~
 
-# Scripts (optional, can be committed)
-*.sh
-!mvnw
-
-# Kiro internal files
-.kiro/
-backend/uploads/
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
