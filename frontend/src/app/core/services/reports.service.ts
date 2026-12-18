@@ -175,118 +175,6 @@ function isSafeBlobUrl(url: string): boolean {
   return url.startsWith('blob:') || url.startsWith('http');
 }
 
-const DEMO_REPORTS: IssueReport[] = [
-  {
-    id: 'FP-1041',
-    title: 'Broken streetlight on main road',
-    description: 'The streetlight outside no. 42 has been off for two weeks.',
-    category: 'streetlight',
-    categoryLabel: 'Streetlight',
-    locationLabel: 'Main Road, near no. 42',
-    latitude: 30.0444,
-    longitude: 31.2357,
-    visibility: 'public',
-    status: 'received',
-    updatedAtLabel: 'Updated 1 Nov',
-    latestUpdateDate: '1 Nov',
-    latestUpdateMessage:
-      'Thank you for reporting. Your submission has been received and queued for triage.',
-    imageUrl: null,
-    imageAlt: 'Photo for Broken streetlight on main road',
-    images: [],
-    upvotes: 3,
-    upvoted: false,
-    ownedByMe: false,
-    timeline: [
-      { status: 'received', step: 1, label: 'Received', dateLabel: '1 Nov', description: 'We received your report.', state: 'completed' },
-      { status: 'assigned', step: 2, label: 'Assigned', dateLabel: 'Next', description: 'Routing to the right local team.', state: 'pending' },
-      { status: 'in_progress', step: 3, label: 'In progress', dateLabel: 'Pending', description: 'Crew inspection and repair.', state: 'pending' },
-      { status: 'resolved', step: 4, label: 'Resolved', dateLabel: 'Pending', description: "We'll let you know when it's fixed.", state: 'pending' }
-    ]
-  },
-  {
-    id: 'FP-1042',
-    title: 'Street lamp flickering near school',
-    description: 'Lamp post outside primary school keeps flickering at night.',
-    category: 'streetlight',
-    categoryLabel: 'Streetlight',
-    locationLabel: 'School Street',
-    latitude: 30.0446,
-    longitude: 31.2358,
-    visibility: 'public',
-    status: 'in_progress',
-    updatedAtLabel: 'Updated 2 Nov',
-    latestUpdateDate: '2 Nov',
-    latestUpdateMessage: 'A crew is actively working on resolving this issue.',
-    imageUrl: null,
-    imageAlt: 'Photo for Street lamp flickering near school',
-    images: [],
-    upvotes: 5,
-    upvoted: false,
-    ownedByMe: false,
-    timeline: [
-      { status: 'received', step: 1, label: 'Received', dateLabel: '31 Oct', description: 'We received your report.', state: 'completed' },
-      { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '1 Nov', description: 'Routing to the right local team.', state: 'completed' },
-      { status: 'in_progress', step: 3, label: 'In progress', dateLabel: '2 Nov', description: 'Crew inspection and repair.', state: 'current' },
-      { status: 'resolved', step: 4, label: 'Resolved', dateLabel: 'Pending', description: "We'll let you know when it's fixed.", state: 'pending' }
-    ]
-  },
-  {
-    id: 'FP-1026',
-    title: 'Pothole on side street',
-    description: 'Large pothole causing vehicle damage.',
-    category: 'pothole',
-    categoryLabel: 'Pothole',
-    locationLabel: 'Side Street',
-    latitude: 30.0450,
-    longitude: 31.2360,
-    visibility: 'public',
-    status: 'resolved',
-    updatedAtLabel: 'Updated 5 Nov',
-    latestUpdateDate: '5 Nov',
-    latestUpdateMessage: 'This issue has been resolved. Thank you for your patience.',
-    imageUrl: null,
-    imageAlt: 'Photo for Pothole on side street',
-    images: [],
-    upvotes: 8,
-    upvoted: false,
-    ownedByMe: false,
-    timeline: [
-      { status: 'received', step: 1, label: 'Received', dateLabel: '28 Oct', description: 'We received your report.', state: 'completed' },
-      { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '29 Oct', description: 'Routing to the right local team.', state: 'completed' },
-      { status: 'in_progress', step: 3, label: 'In progress', dateLabel: '1 Nov', description: 'Crew inspection and repair.', state: 'completed' },
-      { status: 'resolved', step: 4, label: 'Resolved', dateLabel: '5 Nov', description: 'Fixed and verified.', state: 'completed' }
-    ]
-  },
-  {
-    id: 'FP-1038',
-    title: 'Overflowing bin by the park',
-    description: 'Bin has not been emptied in 5 days.',
-    category: 'garbage',
-    categoryLabel: 'Garbage',
-    locationLabel: 'Park Entrance',
-    latitude: 30.0444,
-    longitude: 31.2357,
-    visibility: 'private',
-    status: 'assigned',
-    updatedAtLabel: 'Updated 3 Nov',
-    latestUpdateDate: '3 Nov',
-    latestUpdateMessage: 'Your report has been assigned to the appropriate team for review.',
-    imageUrl: null,
-    imageAlt: 'Photo for Overflowing bin by the park',
-    images: [],
-    upvotes: 2,
-    upvoted: false,
-    ownedByMe: false,
-    timeline: [
-      { status: 'received', step: 1, label: 'Received', dateLabel: '2 Nov', description: 'We received your report.', state: 'completed' },
-      { status: 'assigned', step: 2, label: 'Assigned', dateLabel: '3 Nov', description: 'Routing to the right local team.', state: 'current' },
-      { status: 'in_progress', step: 3, label: 'In progress', dateLabel: 'Pending', description: 'Crew inspection and repair.', state: 'pending' },
-      { status: 'resolved', step: 4, label: 'Resolved', dateLabel: 'Pending', description: "We'll let you know when it's fixed.", state: 'pending' }
-    ]
-  }
-];
-
 @Injectable({
   providedIn: 'root'
 })
@@ -354,7 +242,7 @@ export class ReportsService {
     return url;
   }
 
-  // ==================== Synchronous local store ====================
+  // Synchronous local store
 
   /**
    * Create a report in the local store immediately (synchronous, offline-first).
@@ -474,18 +362,7 @@ export class ReportsService {
     this.upvotedIdsSignal.set(new Set());
   }
 
-  /**
-   * Load a fixed set of demo reports for development / empty-state testing.
-   * Idempotent: calling it twice will not duplicate entries.
-   */
-  loadDemoReports(): void {
-    const existing = new Set(this.reportsSignal().map((r) => r.id));
-    const toAdd = DEMO_REPORTS.filter((r) => !existing.has(r.id));
-    if (toAdd.length === 0) return;
-    this.reportsSignal.update((list) => [...list, ...toAdd]);
-  }
-
-  // ==================== HTTP (backend API) ====================
+  // HTTP (backend API)
 
   /**
    * Load user's reports from backend.
@@ -647,7 +524,7 @@ export class ReportsService {
     );
   }
 
-  // ==================== DTO Mapping ====================
+  // DTO Mapping
 
   private mapResponseToReport(dto: ReportResponseDTO): IssueReport {
     const categoryLabel = this.getCategoryLabel(dto.category as IssueCategory);

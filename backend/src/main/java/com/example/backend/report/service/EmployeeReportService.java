@@ -82,6 +82,7 @@ public class EmployeeReportService {
      * @param size         the page size
      * @return a paginated page of {@link ReportResponse} objects
      */
+    @Transactional(readOnly = true)
     public Page<ReportResponse> listQueue(
             String categorySlug,
             String statusRaw,
@@ -241,6 +242,7 @@ public class EmployeeReportService {
      * @param reportId the ID of the report
      * @return a list of staff notes
      */
+    @Transactional(readOnly = true)
     public List<ReportNoteResponse> notesForReport(Long reportId) {
         return noteRepository.findByReportIdOrderByCreatedAtDesc(reportId).stream()
                 .map(ReportNoteResponse::from)

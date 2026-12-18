@@ -161,6 +161,33 @@ class AdminAndEmployeeApiIntegrationTest {
                 .andExpect(jsonPath("$.resolvedAt").isNotEmpty())
                 .andExpect(jsonPath("$.notes[0].note").value("Asphalt patched and inspected."))
                 .andExpect(jsonPath("$.notes[0].authorName").value("Employee User"));
+
+        // Regression test: listing queue must not fail with LazyInitializationException
+        // when reports have lazy assignedTo and note author proxies (open-in-view=false).
+        mockMvc.perform(get("/api/employee/reports?page=0&size=50")
+                        .header("Authorization", "Bearer " + employeeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].assignedToName").value("Employee User"))
+                .andExpect(jsonPath("$[0].notes[0].authorName").value("Employee User"));
+
+        // Reopen report as in_progress so it appears in topOpenReports of analytics
+        mockMvc.perform(patch("/api/employee/reports/" + reportId + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\": \"in_progress\", \"note\": \"Follow-up inspection.\"}"))
+                .andExpect(status().isOk());
+
+        // Regression test: analytics must serialize assignedToName without LazyInitializationException
+        mockMvc.perform(get("/api/admin/analytics")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalReports").value(1))
+                .andExpect(jsonPath("$.topUpvotedOpen[0].assignedToName").value("Employee User"));
+
+        // Public reports endpoint stays 200 even if client sends an invalid bearer token
+        mockMvc.perform(get("/api/reports?mine=false&page=0&size=100")
+                        .header("Authorization", "Bearer invalid-expired-token"))
+                .andExpect(status().isOk());
     }
 
     @Test

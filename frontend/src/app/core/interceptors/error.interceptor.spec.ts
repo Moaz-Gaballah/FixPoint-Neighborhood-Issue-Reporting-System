@@ -207,6 +207,29 @@ describe('errorInterceptor', () => {
     expect(navSpy).not.toHaveBeenCalled();
   });
 
+  it('retries directly with a newer stored access token before refreshing on 401', async () => {
+    sessionStorage.setItem('fixpoint_token', 'newer-access-token');
+    sessionStorage.setItem('fixpoint_refresh_token', 'refresh-token');
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const promise = firstValueFrom(
+      http.get('http://localhost:8080/api/admin/problem-types', {
+        headers: { Authorization: 'Bearer stale-access-token' }
+      })
+    );
+    const first = httpMock.expectOne('http://localhost:8080/api/admin/problem-types');
+    first.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    const retry = httpMock.expectOne('http://localhost:8080/api/admin/problem-types');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer newer-access-token');
+    retry.flush([{ id: 1 }]);
+
+    await expect(promise).resolves.toEqual([{ id: 1 }]);
+    expect(refreshSpy).not.toHaveBeenCalled();
+    expect(logoutSpy).not.toHaveBeenCalled();
+    expect(navSpy).not.toHaveBeenCalled();
+  });
+
   it('does not redirect on public /auth/login 401', async () => {
     const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 

@@ -255,6 +255,7 @@ public class ReportService {
      * @param radiusMeters optional search radius in meters
      * @return a list of {@link NearbyReportResponse} objects
      */
+    @Transactional(readOnly = true)
     public List<NearbyReportResponse> findNearbyPublic(
             String categorySlug,
             double latitude,
@@ -277,6 +278,7 @@ public class ReportService {
      * @param clientIp     the client IP address, or null
      * @return a list of {@link NearbyReportResponse} objects
      */
+    @Transactional(readOnly = true)
     public List<NearbyReportResponse> findNearbyPublic(
             String categorySlug,
             double latitude,
