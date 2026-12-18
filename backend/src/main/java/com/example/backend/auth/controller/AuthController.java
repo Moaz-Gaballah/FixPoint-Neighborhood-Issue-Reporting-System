@@ -13,16 +13,20 @@ import com.example.backend.user.dto.UserResponse;
 import com.example.backend.auth.service.AuthService;
 import com.example.backend.common.service.InputSanitizer;
 import com.example.backend.common.service.RateLimitService;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
+import java.util.List;
 
 /**
  * REST controller for authentication operations.
@@ -34,6 +38,9 @@ import java.time.Duration;
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+    private static final List<String> SESSION_COOKIE_NAMES = List.of("SESSION", "OAUTH_SESSION", "JSESSIONID");
+
     private final AuthService authService;
     private final RateLimitService rateLimitService;
     private final InputSanitizer sanitizer;
@@ -163,29 +170,33 @@ public class AuthController {
             @Valid @RequestBody LogoutRequest request,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        MessageResponse response = authService.logout(request.refreshToken());
-        HttpSession session = httpRequest.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
-        clearCookie(httpResponse, "SESSION", httpRequest.isSecure());
-        clearCookie(httpResponse, "JSESSIONID", httpRequest.isSecure());
-        Cookie[] cookies = httpRequest.getCookies();
-        if (cookies != null) {
-            for (Cookie cookie : cookies) {
-                clearCookie(httpResponse, cookie.getName(), httpRequest.isSecure());
+        try {
+            try {
+                HttpSession session = httpRequest.getSession(false);
+                if (session != null) {
+                    session.invalidate();
+                }
+            } catch (RuntimeException ex) {
+                log.warn("Ignoring error while invalidating HTTP session on logout: {}", ex.getMessage());
+            }
+            return authService.logout(request.refreshToken());
+        } finally {
+            boolean secure = httpRequest.isSecure();
+            for (String cookieName : SESSION_COOKIE_NAMES) {
+                clearSessionCookie(httpResponse, cookieName, secure);
             }
         }
-        return response;
     }
 
-    private void clearCookie(HttpServletResponse response, String name, boolean secure) {
-        Cookie cookie = new Cookie(name, "");
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(secure);
-        response.addCookie(cookie);
+    private void clearSessionCookie(HttpServletResponse response, String name, boolean secure) {
+        ResponseCookie cookie = ResponseCookie.from(name, "")
+                .path("/")
+                .maxAge(0)
+                .httpOnly(true)
+                .secure(secure)
+                .sameSite("Lax")
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
     /**

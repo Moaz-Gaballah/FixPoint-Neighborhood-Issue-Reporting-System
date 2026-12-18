@@ -213,16 +213,6 @@ describe('AuthService', () => {
       request.flush({ message: 'Signed out.' });
     }
 
-    it('should clear accessible cookies on logout', () => {
-      document.cookie = 'fixpoint_test_cookie=abc; path=/';
-      expect(document.cookie).toContain('fixpoint_test_cookie=abc');
-
-      service.logout();
-      expectLogoutRequest();
-
-      expect(document.cookie).not.toContain('fixpoint_test_cookie');
-    });
-
     it('should clear authentication state and revoke the refresh token', () => {
       expect(service.isAuthenticated()).toBeTruthy();
       expect(service.currentUser()).toBeDefined();

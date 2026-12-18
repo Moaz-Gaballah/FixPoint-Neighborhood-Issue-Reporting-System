@@ -7,7 +7,12 @@ import com.example.backend.user.model.User;
 import com.example.backend.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -25,6 +30,8 @@ import java.util.UUID;
  */
 @Component
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
+    private static final Logger log = LoggerFactory.getLogger(OAuth2SuccessHandler.class);
+    private static final java.util.List<String> SESSION_COOKIE_NAMES = java.util.List.of("SESSION", "OAUTH_SESSION", "JSESSIONID");
 
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
@@ -83,7 +90,31 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                 .build()
                 .encode()
                 .toUriString();
+        cleanupOAuthSession(request, response);
         response.sendRedirect(tokens);
+    }
+
+    private void cleanupOAuthSession(HttpServletRequest request, HttpServletResponse response) {
+        try {
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                session.invalidate();
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Ignoring error while clearing OAuth2 HTTP session: {}", ex.getMessage());
+        } finally {
+            boolean secure = request.isSecure();
+            for (String cookieName : SESSION_COOKIE_NAMES) {
+                ResponseCookie cookie = ResponseCookie.from(cookieName, "")
+                        .path("/")
+                        .maxAge(0)
+                        .httpOnly(true)
+                        .secure(secure)
+                        .sameSite("Lax")
+                        .build();
+                response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+            }
+        }
     }
 
     private void redirect(HttpServletResponse response, String queryName, String queryValue) throws IOException {

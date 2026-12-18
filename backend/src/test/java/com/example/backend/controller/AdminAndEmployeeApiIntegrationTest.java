@@ -44,8 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "fixpoint.cors.allowed-origins=http://localhost:4200",
         "fixpoint.admin.email=",
         "fixpoint.admin.password=",
-        "management.health.mail.enabled=false",
-        "spring.session.store-type=none"
+        "management.health.mail.enabled=false"
 })
 @AutoConfigureMockMvc
 class AdminAndEmployeeApiIntegrationTest {
