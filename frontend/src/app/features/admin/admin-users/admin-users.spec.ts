@@ -40,6 +40,11 @@ describe('AdminUsersComponent', () => {
     component = fixture.componentInstance;
     httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+
+    const initReq = httpMock.expectOne(`${API_ORIGIN}/api/admin/users`);
+    expect(initReq.request.method).toBe('GET');
+    initReq.flush([]);
+    fixture.detectChanges();
   });
 
   afterEach(() => {
@@ -84,9 +89,10 @@ describe('AdminUsersComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Karim Adel');
   });
 
-  it('renders the role permissions matrix without sending network calls on load', () => {
+  it('renders the role permissions matrix alongside the user directory', () => {
     expect(fixture.nativeElement.textContent).toContain('What each role can do');
     expect(fixture.nativeElement.textContent).toContain('City employee');
     expect(fixture.nativeElement.textContent).toContain('Government admin');
+    expect(fixture.nativeElement.textContent).toContain('User directory');
   });
 });
