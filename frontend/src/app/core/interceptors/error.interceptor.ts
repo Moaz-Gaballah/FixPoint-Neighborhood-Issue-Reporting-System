@@ -16,13 +16,26 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      if (!readStoredRefreshToken()) {
+      const attemptedRefreshToken = readStoredRefreshToken();
+      if (!attemptedRefreshToken) {
         endSession(authService, router);
         return throwError(() => error);
       }
 
       return authService.refreshSession().pipe(
         catchError(() => {
+          const latestRefreshToken = readStoredRefreshToken();
+          if (latestRefreshToken && latestRefreshToken !== attemptedRefreshToken) {
+            // Another tab rotated or replaced the session while this request was
+            // failing; try once more with the newer stored token.
+            return authService.refreshSession().pipe(
+              catchError(() => {
+                endSession(authService, router);
+                return throwError(() => error);
+              })
+            );
+          }
+
           endSession(authService, router);
           return throwError(() => error);
         }),

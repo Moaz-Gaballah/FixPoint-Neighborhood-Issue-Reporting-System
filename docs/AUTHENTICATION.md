@@ -24,7 +24,7 @@ These routes are public:
 | `POST` | `/auth/forgot-password` | `{ "email" }` | sends a reset link only for an active account |
 | `POST` | `/auth/reset-password` | `{ "token", "password" }` | replaces the password hash and revokes the user's refresh token |
 | `POST` | `/auth/login` | email, password, optional role | access JWT and refresh token when the email is verified |
-| `POST` | `/auth/refresh` | `{ "refreshToken" }` | new access JWT and rotated refresh token; the old refresh token stops working |
+| `POST` | `/auth/refresh` | `{ "refreshToken" }` | new access JWT and rotated refresh token; a superseded token stays usable for a 60-second grace window |
 | `POST` | `/auth/logout` | `{ "refreshToken" }` | revokes the presented refresh token |
 
 Unknown emails get the same success message as known ones, so the API does not reveal which addresses are registered. A bad, reused, or expired token returns `400` with “This link is invalid or has expired.”
@@ -36,9 +36,9 @@ Unknown emails get the same success message as known ones, so the API does not r
 - `auth:refresh:token:<hash>` maps a token hash to its user ID, with a TTL.
 - `auth:refresh:user:<userId>` maps the user to their current token hash, with the same TTL.
 
-Issuing, rotating, and revoking use atomic Lua scripts. `POST /auth/refresh` consumes the presented token and stores a new one in the same step, so an old or replayed token returns `401`. `POST /auth/logout` revokes the active token. Password reset and deactivating a user from the admin area also revoke the user's refresh token. The default refresh lifetime is 30 days (`REFRESH_TOKEN_TTL_DAYS`).
+Issuing, rotating, and revoking use atomic Lua scripts. `POST /auth/refresh` consumes the presented token and stores a new one in the same step. A superseded refresh token stays usable for a short 60-second grace window so concurrent tabs or late `401` responses can finish refreshing instead of signing the user out; after the grace window it returns `401`. `POST /auth/logout` with a stale token only revokes that stale token and does not end a newer session. Logging out with the current token, password reset, and deleting the user-session mapping (logout or admin deactivation) make all outstanding tokens invalid. The default refresh lifetime is 30 days (`REFRESH_TOKEN_TTL_DAYS`).
 
-In the Angular client, `AuthService` stores the token pair alongside the session (`fixpoint_token`, `fixpoint_refresh_token`, `fixpoint_user`) in `localStorage` when “Remember me” is checked and `sessionStorage` otherwise. On a protected API request that returns `401`, `errorInterceptor` calls `AuthService.refreshSession()` (single-flight for concurrent failures), retries the original request once with the new access token, and logs the user out to `/error?code=401` if no refresh token exists, refreshing fails, or the retried request still returns `401`. Logout clears local storage and sends the refresh token to `/auth/logout` on a best-effort basis. The Google OAuth callback passes both `token` and `refreshToken` query parameters.
+In the Angular client, `AuthService` stores the token pair alongside the session (`fixpoint_token`, `fixpoint_refresh_token`, `fixpoint_user`) in `localStorage` when “Remember me” is checked and `sessionStorage` otherwise. On a protected API request that returns `401`, `errorInterceptor` calls `AuthService.refreshSession()` (single-flight for concurrent failures), retries the original request once with the new access token, and logs the user out to `/error?code=401` if no refresh token exists, refreshing fails, or the retried request still returns `401`. If another tab rotated or replaced the stored refresh token while a refresh was failing, the interceptor retries once with the newer token before logging out. Logout clears local storage and sends the refresh token to `/auth/logout` on a best-effort basis. The Google OAuth callback passes both `token` and `refreshToken` query parameters.
 
 ## How the links are stored
 
