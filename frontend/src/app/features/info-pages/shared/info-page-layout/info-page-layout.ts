@@ -9,7 +9,7 @@ import { RouterLink } from '@angular/router';
   selector: 'app-info-page-layout',
   standalone: true,
   imports: [RouterLink],
-  templateUrl: './info-page-layout.component.html'
+  templateUrl: './info-page-layout.html'
 })
 export class InfoPageLayoutComponent {
   /**

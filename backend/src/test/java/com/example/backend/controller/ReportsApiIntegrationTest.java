@@ -162,12 +162,6 @@ class ReportsApiIntegrationTest {
                 admin.setEmailVerified(true);
                 admin = userRepository.save(admin);
                 adminToken = jwtService.createToken(admin);
-
-                User employee = new User("City Employee", "employee@test.example", passwordEncoder.encode("Pass1234"), Role.EMPLOYEE);
-                employee.setIsActive(true);
-                employee.setEmailVerified(true);
-                employee = userRepository.save(employee);
-                employeeToken = jwtService.createToken(employee);
         }
 
         @Test

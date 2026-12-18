@@ -83,7 +83,7 @@ public class UserService {
     }
 
     /**
-     * Creates a staff account (admin, employee, or operator).
+     * Creates a staff account (admin or employee).
      * <p>
      * Staff accounts are automatically email-verified.
      *

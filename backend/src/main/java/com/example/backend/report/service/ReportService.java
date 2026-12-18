@@ -41,7 +41,15 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.time.Duration;
-import java.util.*;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -137,13 +145,11 @@ public class ReportService {
                 ? sanitizer.sanitizeText(request.address())
                 : "Pin location";
 
-        // Validate & store photos outside web root (strips EXIF GPS)
-        List<PhotoStorageService.StoredPhoto> storedPhotos = photoStorageService.storeValidatedPhotos(photos);
-
         String cellKey = problemType.getSlug() + ":" + Math.round(request.latitude() * 1000) + ":" + Math.round(request.longitude() * 1000);
         ReentrantLock localLock = localCellLocks.computeIfAbsent(cellKey, k -> new ReentrantLock());
         localLock.lock();
         String lockHandle = acquireRedisCellLockWithRetry(problemType.getSlug(), request.latitude(), request.longitude());
+        final List<PhotoStorageService.StoredPhoto> storedPhotos = new ArrayList<>();
         try {
             final String finalTitle = cleanTitle;
             final String finalAddress = cleanAddress;
@@ -176,6 +182,9 @@ public class ReportService {
                                 duplicates);
                     }
                 }
+
+                // Store photos only after duplicate checks pass, so rejected submissions leave no files behind.
+                storedPhotos.addAll(photoStorageService.storeValidatedPhotos(photos));
 
                 Report report = new Report();
                 report.setProblemType(problemType);
@@ -211,6 +220,9 @@ public class ReportService {
 
                 return ReportResponse.from(saved, photoUrls, false, reporterUserId != null);
             });
+        } catch (RuntimeException ex) {
+            photoStorageService.deleteStoredPhotos(storedPhotos);
+            throw ex;
         } finally {
             redisGeoService.releaseCellLock(lockHandle);
             localLock.unlock();
@@ -486,14 +498,17 @@ public class ReportService {
         }
         boolean upvoted = currentUserId != null
                 && upvoteRepository.existsByReportIdAndVoterKey(report.getId(), "user:" + currentUserId);
+        List<ReportNoteResponse> notes = isAdminOrEmployee
+                ? noteRepository.findByReportIdOrderByCreatedAtDesc(report.getId()).stream()
+                        .map(ReportNoteResponse::from)
+                        .toList()
+                : List.of();
         return ReportResponse.from(
                 report,
                 photoUrlsForReport(report.getId()),
                 upvoted,
                 isOwnedBy(report, currentUserId),
-                noteRepository.findByReportIdOrderByCreatedAtDesc(report.getId()).stream()
-                        .map(ReportNoteResponse::from)
-                        .toList());
+                notes);
     }
 
     /**
@@ -619,12 +634,6 @@ public class ReportService {
         return photoRepository.findByReportIdOrderByIdAsc(reportId).stream()
                 .map(p -> "/api/reports/photos/" + p.getStorageKey())
                 .toList();
-    }
-
-    private String firstPhotoUrl(Long reportId) {
-        return photoRepository.findFirstByReportIdOrderByIdAsc(reportId)
-                .map(p -> "/api/reports/photos/" + p.getStorageKey())
-                .orElse(null);
     }
 
     private void validateCoordinates(Double lat, Double lng) {

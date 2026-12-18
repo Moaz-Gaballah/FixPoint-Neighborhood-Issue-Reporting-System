@@ -58,14 +58,11 @@ com.example.backend/
 
 ---
 
-## 2. Doxygen Documentation
+## 2. API Documentation Comments
 
-All backend controllers, services, security filters, and exception handlers are documented with Doxygen/Javadoc comments (`@param`, `@return`). To generate HTML documentation:
-
-```bash
-cd backend && doxygen Doxyfile
-# Output → backend/target/doxygen/html/index.html
-```
+All backend controllers, services, security filters, and exception handlers use
+Javadoc comments (`@param`, `@return`, `@throws`), which IDEs and `./mvnw javadoc:javadoc`
+render as HTML documentation.
 
 ---
 
@@ -80,11 +77,10 @@ Managed by **Flyway** (`ddl-auto: validate` in Hibernate):
 
 ---
 
-## 4. Running via Docker (`db`, `redis`, `backend`)
+## 4. Running via Docker (`db`, `redis`, `backend`, `frontend`)
 
 ```bash
 docker compose up --build
 ```
 
-- Starts `db` (`postgis/postgis:16-3.4-alpine`), `redis` (`redis:7-alpine`), and `backend` (`http://localhost:8080`).
-- To also build and serve the Angular frontend container via Nginx, run: `docker compose --profile full up --build`.
+- Starts `db` (`postgis/postgis:16-3.4-alpine`), `redis` (`redis:7-alpine`), `backend` (`http://localhost:8080`), and `frontend` (`http://localhost:4200`, Nginx serving the Angular build and proxying API routes to `backend`).

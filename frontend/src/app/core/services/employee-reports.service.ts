@@ -151,7 +151,6 @@ export function formatCategorySlug(slug: string): string {
 export class EmployeeReportsService {
   private readonly http = inject(HttpClient);
   private readonly reportsUrl = `${API_ORIGIN}/api/reports`;
-  private readonly adminReportsUrl = `${API_ORIGIN}/api/admin/reports`;
   private readonly problemTypesUrl = `${API_ORIGIN}/api/problem-types`;
 
   listReports(query: StaffReportQuery = {}): Observable<PaginatedStaffReports> {

@@ -1,10 +1,7 @@
-/**
- * Staging environment configuration
- * Used when running: ng build --configuration staging
- */
+/** Staging build: API calls go to the same origin and are proxied by nginx. */
 export const environment = {
   production: false,
-  apiUrl: 'https://staging-api.fixpoint.com',  // TODO: Replace with your staging API URL
+  apiUrl: '',
   features: {
     enableOAuth: true,
     enableAnalytics: true

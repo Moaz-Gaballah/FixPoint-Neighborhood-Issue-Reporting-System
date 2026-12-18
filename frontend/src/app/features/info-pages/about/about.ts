@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { InfoPageLayoutComponent } from '../shared/info-page-layout/info-page-layout.component';
+import { InfoPageLayoutComponent } from '../shared/info-page-layout/info-page-layout';
 
 interface StatItem {
   value: string;

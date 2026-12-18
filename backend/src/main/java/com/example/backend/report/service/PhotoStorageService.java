@@ -79,13 +79,32 @@ public class PhotoStorageService {
                 stored.add(new StoredPhoto(storageKey, type.mimeType, sanitizedBytes.length));
             }
         } catch (ApiException ex) {
-            cleanupFiles(stored);
+            deleteStoredPhotos(stored);
             throw ex;
         } catch (IOException ex) {
-            cleanupFiles(stored);
+            deleteStoredPhotos(stored);
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not store uploaded photos.");
         }
         return stored;
+    }
+
+    /**
+     * Deletes photos that were already written to disk (for example when the report
+     * that owns them fails to persist).
+     *
+     * @param photos the stored photos to delete
+     */
+    public void deleteStoredPhotos(List<StoredPhoto> photos) {
+        if (photos == null) {
+            return;
+        }
+        for (StoredPhoto photo : photos) {
+            try {
+                Files.deleteIfExists(uploadRoot.resolve(photo.storageKey()));
+            } catch (IOException ignored) {
+                // Best-effort cleanup; nothing else to do if the file cannot be removed.
+            }
+        }
     }
 
     /**
@@ -209,15 +228,6 @@ public class PhotoStorageService {
         out.writeBytes("WEBP".getBytes(StandardCharsets.US_ASCII));
         out.writeBytes(body);
         return out.toByteArray();
-    }
-
-    private void cleanupFiles(List<StoredPhoto> stored) {
-        for (StoredPhoto photo : stored) {
-            try {
-                Files.deleteIfExists(uploadRoot.resolve(photo.storageKey()));
-            } catch (IOException ignored) {
-            }
-        }
     }
 
     /**
