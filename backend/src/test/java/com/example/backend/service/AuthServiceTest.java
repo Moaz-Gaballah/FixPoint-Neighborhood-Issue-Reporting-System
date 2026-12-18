@@ -183,7 +183,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void login_inactiveUser_throws401() {
+    void login_inactiveUser_throws403WithDeactivatedMessage() {
         LoginRequest req = new LoginRequest("inactive@example.com", RAW_PASSWORD);
 
         User user = new User();
@@ -194,7 +194,8 @@ class AuthServiceTest {
         when(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
 
         ApiException ex = assertThrows(ApiException.class, () -> authService.login(req));
-        assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatus());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        assertEquals("Your account has been deactivated. Please contact an administrator.", ex.getMessage());
     }
 
     @Test
